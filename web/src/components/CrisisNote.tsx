@@ -1,6 +1,3 @@
-/** The 988 note as plain text, for exported images; the footer renders the same words. */
-export const CRISIS_TEXT = 'If you or someone you know is struggling, you can call or text 988 or chat at 988lifeline.org to reach the 988 Suicide & Crisis Lifeline, any time.'
-
 /** The 988 note, in the footer. "Call", "text" and the number itself are links, so on a phone one tap is enough. */
 export function CrisisNote() {
   // Padding inside the line makes the short words easier to tap without moving the text.

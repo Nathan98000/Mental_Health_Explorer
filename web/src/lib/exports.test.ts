@@ -1,4 +1,3 @@
-import { CRISIS_TEXT } from '../components/CrisisNote'
 import { balanceText, EXPORT_SOURCE, resolveCssVars, serializeSvg, wrapText } from './exports'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -82,11 +81,6 @@ describe('export notes', () => {
   it('draws every note under the chart', () => {
     const out = serializeSvg(chart(), '#fffdf8', { title: 'T', notes }, lookup)
     for (const note of notes) expect(exportText(out, 'note')).toContain(note)
-    expect(out).not.toContain(CRISIS_TEXT.slice(0, 30))
-  })
-  it('ends with the 988 note only for suicide measures', () => {
-    const out = serializeSvg(chart(), '#fffdf8', { title: 'T', notes, crisis: true }, lookup)
-    expect(exportText(out, 'note')).toMatch(/988lifeline\.org to reach the 988 Suicide & Crisis Lifeline, any time\.$/)
   })
   it('ends with the source and the credit, and no address or site name', () => {
     const wide = chart()

@@ -2,7 +2,6 @@
  * Chart exports: a PNG of a chart framed with a title, subtitle and source lines (every var(--token) resolved to a
  * color first), and a citation.
  */
-import { CRISIS_TEXT } from '../components/CrisisNote'
 import { SITE_NAME } from './site'
 
 export function downloadBlob(filename: string, blob: Blob): void {
@@ -64,8 +63,6 @@ export type ExportFrame = {
   subtitle?: string
   /** Sentences drawn between the chart and the source lines (survey changes, gaps). */
   notes?: string[]
-  /** Suicide measures: the 988 note is the last note. */
-  crisis?: boolean
   /** Text colors; the light theme by default. */
   ink?: string
   muted?: string
@@ -175,7 +172,7 @@ export function framedSvg(svg: SVGSVGElement, background: string, frame?: Export
     root.append(chart)
     const line = TOKEN_FALLBACKS['--line']
     let bottom = chartTop + height + 4
-    for (const note of [...(frame.notes ?? []), ...(frame.crisis ? [CRISIS_TEXT] : [])]) {
+    for (const note of frame.notes ?? []) {
       for (const text of wrapText(note, columns(13, REGULAR_CHAR))) {
         bottom += NOTE_LINE
         root.append(svgEl('text', { x: PAD, y: bottom, fill: ink, 'font-size': 13, 'data-export-note': '' }, text))

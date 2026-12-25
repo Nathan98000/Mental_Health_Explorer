@@ -293,7 +293,7 @@ test('Trends is the measure, its choices and the chart on the first screen, with
     const chart = page.locator('[data-testid="trend-chart"] svg')
     expect(await chart.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(page.viewportSize()!.height)
     await expect(page.locator('figure').getByRole('button')).toHaveText(['Download chart (PNG)'])
-    await expect(page.getByRole('main')).not.toContainText(/Felt depressed or lost interest|fell from|fell in every|See the latest estimate|Shaded bands|Larger dots|compared with|Compare from/)
+    await expect(page.getByRole('main')).not.toContainText(/fell from|fell in every|See the latest estimate|Shaded bands|Larger dots|compared with|Compare from/)
     // The one table is the chart's own numbers, for screen readers.
     const table = page.getByRole('main').getByRole('table')
     await expect(table).toHaveCount(1)
@@ -377,12 +377,12 @@ test('on phones the group comparison is readable and fits, and the measures are 
   await expectTargetSize(page)
 })
 
-test('a downloaded chart carries its notes, the 988 note, the source and the credit', async ({ page }) => {
+test('a downloaded chart carries its titles, the source and the credit, and no 988 note', async ({ page }) => {
   await page.goto('trends/young_adult/suicide_thoughts')
   await settled(page)
   const { filename, texts, markup } = await downloadedChart(page)
   expect(filename).toBe('young-adult-suicide-thoughts-trend.png')
-  expect(texts.join(' ')).toContain('988lifeline.org')
+  expect(texts.join(' ')).not.toMatch(/988|struggling/)
   expect(texts.join(' ')).not.toMatch(/95%|confidence/)
   // The titles are the page's own: no wording about what went up or down.
   expect(texts[0]).toBe('Seriously thought about suicide in the past year')
@@ -421,6 +421,26 @@ test('Trends offers splits beside the chart, or above it on a phone', async ({ p
   }
   await expect(page).toHaveURL(/\?split=metro$/)
   await expect(figure.locator('[data-testid="trend-chart"] [data-group]')).toHaveCount(3)
+})
+
+test('Trends ends with About this measure, lined up with the chart', async ({ page }, testInfo) => {
+  await page.goto('trends/teen/mde_any_treatment')
+  await settled(page)
+  const about = page.getByRole('region', { name: 'About this measure' })
+  const definition = about.getByText(/^Among teens who had a major depressive episode/)
+  await expect(definition).toBeVisible()
+  // The heading over the chart says who the percentages are of, so no note repeats it.
+  await expect(page.locator('figure').getByRole('heading')).toContainText('who had a major depressive episode in the past year')
+  await expect(page.getByRole('main')).not.toContainText('Percentages are out of')
+  await expect(page.locator('figure').getByRole('listitem')).toHaveCount(0)
+  if (!testInfo.project.name.startsWith('mobile')) {
+    const card = (await page.locator('figure').locator('..').boundingBox())!
+    expect(Math.abs((await definition.boundingBox())!.x - card.x)).toBeLessThanOrEqual(2)
+  }
+  await page.goto('trends/young_adult/ami_py')
+  await settled(page)
+  await expect(page.getByText(/it is not a diagnosis/)).toHaveCount(1)
+  await expect(about.getByRole('listitem')).toHaveText([/it is not a diagnosis/])
 })
 
 test('988 can be called or texted with one tap', async ({ page }) => {
@@ -485,7 +505,7 @@ test("the explorer's one download is the picture with its number", async ({ page
   const text = [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join(' ')
   expect(text).toContain('Share of U.S. teens ages 12–17 who seriously thought about suicide in the past year, 2024')
   expect(text).toContain('10%')
-  expect(text).toContain('988lifeline.org')
+  expect(text).not.toMatch(/988|struggling/)
   expect(text).toMatch(/Source: SAMHSA, National Survey on Drug Use and Health \(NSDUH\) Chart by Nathan Nguyen, X: @NathanDNguyen$/)
   expect(markup).not.toMatch(/github|localhost|Mental Health Explorer/i)
 })

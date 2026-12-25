@@ -341,10 +341,6 @@ export default function Methods() {
             <Panel>
               <p className="m-0 wrap-anywhere text-base">{cite}</p>
             </Panel>
-            <p className="m-0 max-w-[75ch] text-sm text-ink-2">
-              Data: Substance Abuse and Mental Health Services Administration, Center for Behavioral Health Statistics and Quality. National Survey
-              on Drug Use and Health 2021–2024 public use file.
-            </p>
           </Section>
         </div>
       </div>

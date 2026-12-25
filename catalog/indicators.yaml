@@ -147,8 +147,7 @@ indicators:
     universe: { YMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    trend_notes:
-      - Percentages are out of teens with a past-year major depressive episode.
+    method_note: Percentages are out of teens with a past-year major depressive episode.
     codebook: YMDETXRX
     status: launch
 
@@ -167,8 +166,7 @@ indicators:
     universe: { YMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    trend_notes:
-      - Percentages are out of teens with a past-year major depressive episode.
+    method_note: Percentages are out of teens with a past-year major depressive episode.
     codebook: YTXMDEYR
     status: launch
 
@@ -187,8 +185,7 @@ indicators:
     universe: { YMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    trend_notes:
-      - Percentages are out of teens with a past-year major depressive episode.
+    method_note: Percentages are out of teens with a past-year major depressive episode.
     codebook: YRXMDEYR
     status: launch
 
@@ -443,8 +440,7 @@ indicators:
     "no": [2]
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    trend_notes:
-      - Asked only of teens who attended school in the past year.
+    method_note: Asked only of teens who attended school in the past year.
     codebook: SCHFELT
     status: launch
 
@@ -460,8 +456,7 @@ indicators:
     "no": [2]
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    trend_notes:
-      - Asked only of teens who attended school in the past year.
+    method_note: Asked only of teens who attended school in the past year.
     codebook: AVGGRADE
     status: launch
 
@@ -477,8 +472,7 @@ indicators:
     "no": [2]
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    trend_notes:
-      - Asked only of teens who attended school in the past year.
+    method_note: Asked only of teens who attended school in the past year.
     codebook: TCHGJOB
     status: launch
 
@@ -508,8 +502,7 @@ indicators:
     "no": [2]
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    trend_notes:
-      - Asked only of teens who attended school in the past year.
+    method_note: Asked only of teens who attended school in the past year.
     codebook: PARCHKHW
     status: launch
 
@@ -525,8 +518,7 @@ indicators:
     "no": [2]
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    trend_notes:
-      - Asked only of teens who attended school in the past year.
+    method_note: Asked only of teens who attended school in the past year.
     codebook: PARHLPHW
     status: launch
 
@@ -802,8 +794,7 @@ indicators:
     universe: { AMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    trend_notes:
-      - Percentages are out of young adults with a past-year major depressive episode.
+    method_note: Percentages are out of young adults with a past-year major depressive episode.
     codebook: AMDETXRX
     status: launch
 

@@ -1,12 +1,13 @@
 import { startTransition, useEffect, useId, useMemo, useOptimistic } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { AboutMeasure } from '../components/AboutMeasure'
 import { CohortSwitcher } from '../components/CohortSwitcher'
 import { Filters } from '../components/Filters'
 import { MeasurePicker } from '../components/MeasurePicker'
 import { Notices } from '../components/Notices'
 import { Loading, LoadError } from '../components/Status'
 import { TrendChart } from '../components/TrendChart'
-import { cohortInfo, firstYear, isSuicideMeasure, latestYear, topicLabel, withUniverse, type Catalog } from '../lib/catalog'
+import { cohortInfo, firstYear, latestYear, topicLabel, withUniverse, type Catalog } from '../lib/catalog'
 import { loadEstimates } from '../lib/data'
 import { capitalize, safeFilename } from '../lib/exports'
 import { resolveTrends, splitGroups, trendsCohortPath, trendsPath, type TrendsState } from '../lib/routes'
@@ -70,7 +71,6 @@ function TrendsView({ catalog, state, notices }: ViewProps) {
       navigate(trendsPath(cohort, indicator.id, { split: id }), { replace: true })
     })
   const by = split ? `, by ${split.label.toLowerCase()}` : ''
-  const suicide = isSuicideMeasure(indicator.id)
 
   return (
     <>
@@ -90,8 +90,7 @@ function TrendsView({ catalog, state, notices }: ViewProps) {
         <MeasurePicker catalog={catalog} cohort={cohort} indicator={indicator} hrefFor={(id) => trendsPath(cohort, id, { split: split?.id })} />
       </Filters>
 
-      {/* The negative margin takes back most of the footer's, as on Explore. */}
-      <div className="-mb-12 mt-6 grid gap-x-10 gap-y-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
+      <div className="mt-6 grid gap-x-10 gap-y-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
         <SplitPicker options={[{ id: '', label: NO_SPLIT }, ...splitGroups(catalog, cohort)]} value={chosen} onChange={choose} />
         <div className="min-w-0 rounded-2xl bg-surface p-4 shadow-[0_2px_0_var(--line),0_12px_32px_-18px_rgba(30,34,64,0.35)] ring-1 ring-line sm:p-6">
           {shard.status === 'loading' ? (
@@ -109,12 +108,14 @@ function TrendsView({ catalog, state, notices }: ViewProps) {
               notes={data.notes}
               download={{
                 filename: safeFilename(`${cohort}-${indicator.id}-trend${split ? `-by-${split.id}` : ''}`),
-                crisis: suicide,
+                notes: indicator.caveats,
               }}
             />
           )}
         </div>
       </div>
+
+      <AboutMeasure indicator={indicator} />
     </>
   )
 }

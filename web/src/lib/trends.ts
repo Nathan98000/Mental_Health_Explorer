@@ -44,10 +44,10 @@ export function trendData(catalog: Catalog, shard: EstimateShard, state: TrendsS
   if (gaps.length) notes.push(`Not available in ${joinYears(gaps)}.`)
   for (const [label, years] of suppressedBy) notes.push(`${label}: not shown for ${joinYears(years)} because there were not enough responses to report it reliably.`)
   const annotations: Annotation[] = []
-  for (const caveat of [...indicator.caveats, ...indicator.trend_notes]) {
-    const year = Number(YEAR_IN_TEXT.exec(caveat)?.[1])
-    if (SURVEY_YEARS.includes(year) && indicator.years.includes(year) && !gaps.length) annotations.push({ year, label: caveat })
-    else notes.push(caveat)
+  for (const note of indicator.trend_notes) {
+    const year = Number(YEAR_IN_TEXT.exec(note)?.[1])
+    if (SURVEY_YEARS.includes(year) && indicator.years.includes(year) && !gaps.length) annotations.push({ year, label: note })
+    else notes.push(note)
   }
   return { series: series.map((s) => s.label), rows, notes, annotations }
 }

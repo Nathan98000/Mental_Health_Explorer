@@ -20,8 +20,8 @@ type Props = {
   annotations?: Annotation[]
   /** Plain notes under the chart (gaps, suppressed points). */
   notes?: string[]
-  /** The downloaded image: its file name, and whether it carries the 988 note. It has the titles the page shows. */
-  download: { filename: string; crisis?: boolean }
+  /** The downloaded image: its file name, and notes the page has elsewhere. It has the titles the page shows. */
+  download: { filename: string; notes?: string[] }
 }
 
 /** The downloaded image is always this wide, whatever screen it is saved from. */
@@ -68,7 +68,7 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
     return () => document.removeEventListener('pointerdown', close)
   }, [tip])
 
-  const exportNotes = [...annotations.map((a) => `Survey change: ${a.label}`), ...notes]
+  const exportNotes = [...annotations.map((a) => `Survey change: ${a.label}`), ...notes, ...(download.notes ?? [])]
   return (
     <figure className="m-0" aria-labelledby={ids.heading} aria-describedby={notes.length || annotations.length ? ids.notes : undefined}>
       <h2 id={ids.heading} className="m-0 font-display text-h2 font-bold text-ink">{title.split(/(\d+–\d+)/).map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part))}</h2>
@@ -133,7 +133,7 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
         <DownloadPng
           getSvg={() => exportRef.current}
           filename={download.filename}
-          frame={{ title: measure, subtitle: title, notes: exportNotes, crisis: download.crisis }}
+          frame={{ title: measure, subtitle: title, notes: exportNotes }}
         />
       </div>
     </figure>

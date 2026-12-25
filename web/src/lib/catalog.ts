@@ -20,9 +20,9 @@ export type Indicator = {
   definition: string
   source: string
   years: number[]
-  /** Shown on Explore and Trends, and in the Methods table. */
+  /** Shown with the definition on Explore and Trends, and in the Methods table. */
   caveats: string[]
-  /** Shown on Trends and in the Methods table, not on Explore. */
+  /** Shown under the Trends chart and in the Methods table, not on Explore. */
   trend_notes: string[]
   /** Shown only in the Methods table, such as how the answers were processed. */
   method_note: string | null
@@ -129,9 +129,4 @@ export function latestYear(indicator: Pick<Indicator, 'years'>): number {
 
 export function firstYear(indicator: Pick<Indicator, 'years'>): number {
   return Math.min(...indicator.years)
-}
-
-/** Suicide measures get a 988 note beside every chart and are never ranked. */
-export function isSuicideMeasure(indicator: string): boolean {
-  return indicator.startsWith('suicide_')
 }

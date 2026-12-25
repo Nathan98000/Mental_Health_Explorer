@@ -28,12 +28,15 @@ afterEach(() => {
 })
 
 describe('Trends page', () => {
-  it('is the measure, its choices and the chart: no subtitle, headline, years, link to Explore or table', async () => {
+  it('is the measure, its choices, the chart and what the measure means: no subtitle, headline, years, link to Explore or table', async () => {
     renderAt('/trends/teen/mde_py')
     expect(await screen.findByRole('img', { name: 'Major depressive episode in the past year: Teens ages 12–17, 2021–2024' })).toBeInTheDocument()
     const main = within(screen.getByRole('main'))
-    expect(main.queryByText(/two weeks|fell from|See the latest estimate|compared with|Compare from|Compare to|Shaded bands/)).not.toBeInTheDocument()
+    expect(main.queryByText(/fell from|See the latest estimate|compared with|Compare from|Compare to|Shaded bands/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('figure')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Download chart (PNG)'])
+    // The definition is only in the section below the chart.
+    const definition = main.getByText(catalog.indicators.find((i) => i.cohort === 'teen' && i.id === 'mde_py')!.definition)
+    expect(definition.closest('section')).toBe(screen.getByRole('region', { name: 'About this measure' }))
   })
   it('offers measures by topic instead of one long list, those without 2024 included', async () => {
     renderAt('/trends/teen/mde_py')

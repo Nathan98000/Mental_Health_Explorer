@@ -26,12 +26,14 @@ describe('trendData', () => {
     expect(data.notes.join(' ')).not.toContain('were added in 2022')
     expect(data.annotations).toEqual([])
   })
-  it('says who was asked when it was not everyone', () => {
-    const { state } = resolveTrends(catalog, 'teen', 'liked_school', new URLSearchParams())
-    const data = trendData(catalog, makeShard('teen', 'liked_school', YEARS, YEARS.map((y) => ({ yearSet: String(y), p: 0.7 }))), state)
-    expect(data.notes).toEqual(['Asked only of teens who attended school in the past year.'])
+  it('leaves who was asked to the heading, and what the measure means to "About this measure"', () => {
+    for (const [cohort, id] of [['teen', 'liked_school'], ['teen', 'mde_any_treatment'], ['young_adult', 'mde_any_treatment'], ['young_adult', 'ami_py']] as const) {
+      const { state } = resolveTrends(catalog, cohort, id, new URLSearchParams())
+      const data = trendData(catalog, makeShard(cohort, id, YEARS, YEARS.map((y) => ({ yearSet: String(y), p: 0.4 }))), state)
+      expect([...data.notes, ...data.annotations], id).toEqual([])
+    }
   })
-  it('turns a caveat that names a collected year into a chart annotation', () => {
+  it('turns a note that names a collected year into a chart annotation', () => {
     const { state } = resolveTrends(catalog, 'teen', 'suicide_thoughts', new URLSearchParams('split=sex'))
     const cells = ['male', 'female'].flatMap((level) => YEARS.map((y) => ({ yearSet: String(y), group: 'sex', level, p: level === 'male' ? 0.08 : 0.17 })))
     const data = trendData(catalog, makeShard('teen', 'suicide_thoughts', YEARS, cells), state)

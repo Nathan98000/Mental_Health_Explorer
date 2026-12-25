@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { AboutMeasure } from '../components/AboutMeasure'
 import { CohortSwitcher } from '../components/CohortSwitcher'
 import { DownloadPng } from '../components/DownloadPng'
 import { EstimateCard } from '../components/EstimateCard'
@@ -9,7 +10,7 @@ import { MeasurePicker } from '../components/MeasurePicker'
 import { Notices } from '../components/Notices'
 import { PeopleChart } from '../components/PeopleChart'
 import { Loading, LoadError } from '../components/Status'
-import { cohortInfo, EXPLORE_YEAR, firstYear, isSuicideMeasure, latestYear, onExplore, topicLabel, type Catalog } from '../lib/catalog'
+import { cohortInfo, EXPLORE_YEAR, firstYear, latestYear, onExplore, topicLabel, type Catalog } from '../lib/catalog'
 import { loadEstimates } from '../lib/data'
 import { safeFilename } from '../lib/exports'
 import { exploreCohortPath, explorePath, resolveExplore, trendsPath, type ExploreState } from '../lib/routes'
@@ -50,7 +51,6 @@ function Results({ catalog, state }: Omit<ViewProps, 'notices'>) {
               frame={{
                 title: indicator.label,
                 subtitle: `${imageSubtitle(indicator, info.phrase)}, ${EXPLORE_YEAR}`,
-                crisis: isSuicideMeasure(indicator.id),
               }}
             />
           </EstimateCard>
@@ -108,21 +108,7 @@ function ExploreView({ catalog, state, notices }: ViewProps) {
         </p>
       )}
 
-      {/* The same two columns as the group comparison, so the text lines up with the charts above it. The negative margin
-          takes back most of the footer's, leaving the same space below the text as above it. */}
-      <section className="-mb-12 mt-10 grid gap-x-10 gap-y-2 border-t border-line pt-8 sm:mt-12 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-baseline" aria-labelledby="about-measure">
-        <h2 id="about-measure" className="m-0 font-display text-h2 font-bold text-ink">About this measure</h2>
-        <div className="min-w-0 max-w-[46rem] lg:max-w-none">
-          <p className="m-0 text-pretty text-ink lg:text-balance lg:text-base">{indicator.definition}</p>
-          {indicator.caveats.length ? (
-            <ul className="mt-2 mb-0 list-disc space-y-1 pl-5 text-sm text-ink-2">
-              {indicator.caveats.map((c) => (
-                <li key={c} className="text-pretty">{c}</li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      </section>
+      <AboutMeasure indicator={indicator} />
     </>
   )
 }

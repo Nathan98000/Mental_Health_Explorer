@@ -1,7 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import App from './App'
-import { CRISIS_TEXT } from './components/CrisisNote'
 import { Loading } from './components/Status'
 import { clearCache } from './lib/data'
 import { HEADLINES } from './lib/headlines'
@@ -109,7 +108,7 @@ describe('App', () => {
     const text = (screen.getByRole('main').textContent ?? '').replace(/\s+/g, ' ')
     expect(text).toContain('has 232,441 respondents')
     expect(text).toContain('recalculated all 246 figures')
-    expect(text).not.toMatch(/data files were generated|only for statistical purposes/)
+    expect(text).not.toMatch(/data files were generated|only for statistical purposes|Center for Behavioral Health Statistics/)
   })
 
   it('has the 988 note once, at the bottom of every page, and nothing else in the footer', async () => {
@@ -117,7 +116,7 @@ describe('App', () => {
     for (const path of ['/', '/methods', '/explore/teen/mde_py', '/trends/teen/mde_py', '/explore/teen/suicide_thoughts', '/trends/teen/suicide_thoughts', '/nowhere']) {
       const { unmount } = renderAt(path)
       await screen.findByRole('heading', { level: 1 })
-      expect(screen.getByRole('contentinfo').textContent, path).toBe(CRISIS_TEXT)
+      expect(screen.getByRole('contentinfo').textContent, path).toBe('If you or someone you know is struggling, you can call or text 988 or chat at 988lifeline.org to reach the 988 Suicide & Crisis Lifeline, any time.')
       expect(screen.getAllByTestId('crisis-note'), path).toHaveLength(1)
       expect(screen.queryByRole('link', { name: 'Source code on GitHub' }), path).toBeNull()
       unmount()
