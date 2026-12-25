@@ -1,5 +1,6 @@
 import * as Plot from '@observablehq/plot'
 import { createElement, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { axisLabel, fitAxis } from '../lib/axis'
 import type { ExportLegendItem } from '../lib/exports'
 import { formatPct, formatRange, formatShare } from '../lib/format'
 import { dodgeLabels, LABEL_GAP, LABEL_OFFSET, labelMarginRight, NARROW_MARGIN_RIGHT, NARROW_WIDTH, truncateLabel } from '../lib/labels'
@@ -49,7 +50,7 @@ const HEIGHT = 340
 const EXPORT_HEIGHT = 400
 /** With more series than this, confidence intervals become per-point rules instead of overlapping bands. */
 const BAND_MAX_SERIES = 2
-const MARGIN = { top: 16, bottom: 32, left: 44 }
+const MARGIN = { top: 16, bottom: 32, left: 48 }
 const SVG_NS = 'http://www.w3.org/2000/svg'
 /** With this many series or more, each series' dots get their own shape, so lines can be told apart without color. */
 const SYMBOL_MIN_SERIES = 3
@@ -215,7 +216,8 @@ export function TrendChart({ title, measure, describedBy, rows, series, years, c
       // Only the final year gets an end label; a series with no point there gets none.
       const ends = narrow ? [] : shown.filter((r) => r.year === years[years.length - 1])
       const starts = narrow ? [] : series.flatMap((s) => shown.filter((r) => r.series === s).sort((a, b) => a.year - b.year).slice(0, 1)).filter((r) => r.year === Math.min(...shown.map((d) => d.year)) && r.year !== years[years.length - 1])
-      const yMax = Math.max(0.05, ...shown.map((r) => r.hi)) * 1.15
+      const axis = fitAxis(shown.map((r) => r.lo), shown.map((r) => r.hi), 6)
+      const ticks = axis.ticks.map((t) => t / 100)
       // 95% intervals: shaded bands for one or two series, per-point rules when bands would overlap.
       const intervals: Plot.Markish[] =
         series.length <= BAND_MAX_SERIES
@@ -227,8 +229,7 @@ export function TrendChart({ title, measure, describedBy, rows, series, years, c
               ),
             )
       const marks: Plot.Markish[] = [
-        Plot.gridY({ stroke: theme.grid, strokeOpacity: 1, ticks: 5 }),
-        Plot.ruleY([0], { stroke: theme.grid, strokeOpacity: 1 }),
+        Plot.gridY(ticks, { stroke: theme.grid, strokeOpacity: 1 }),
         ...intervals,
         // One line per series, so each can carry its own sideways shift.
         ...series.map((s) => Plot.lineY(rows.filter((r) => r.series === s), { x: 'year', y: 'p', stroke: 'series', strokeWidth: 2.5, dx: look.get(s)?.dx })),
@@ -254,7 +255,7 @@ export function TrendChart({ title, measure, describedBy, rows, series, years, c
         style: { fontFamily: 'Inter Variable, system-ui, sans-serif', fontSize: '13px', color: theme.ink2, background: 'transparent' },
         ariaLabel: measure ? `${measure}: ${title}` : title,
         x: { type: 'point', domain: [...years], tickFormat: (d: number) => String(d), label: null, padding: 0, insetLeft: starts.length ? INSET.left : INSET.narrow, insetRight: ends.length ? INSET.right : INSET.narrow, tickSize: 0 },
-        y: { domain: [0, yMax], tickFormat: (d: number) => `${Math.round(d * 100)}%`, label: null, ticks: 5, tickSize: 0 },
+        y: { domain: [axis.min / 100, axis.max / 100], tickFormat: (_: number, i: number) => axisLabel(axis.ticks[i], axis), label: null, ticks, tickSize: 0 },
         color: { domain: series, range: colors },
         marks,
       })

@@ -2,7 +2,8 @@ import { useId, type ReactNode } from 'react'
 import type { Group, Level } from '../lib/catalog'
 import type { Cell } from '../lib/data'
 import { formatPct, formatRange, formatShare } from '../lib/format'
-import { axisTicks, reported, roundsAlike } from '../lib/groups'
+import { axisLabel, type Axis } from '../lib/axis'
+import { reported, roundsAlike } from '../lib/groups'
 import type { VsOverallKind } from '../lib/takeaways'
 import { SuppressedValue } from './SuppressedValue'
 
@@ -18,8 +19,8 @@ type Props = {
   everyone: string
   /** What the last column compares with, e.g. "all teens". */
   versus: string
-  /** The axis maximum in percent, shared by every chart on the page. */
-  maxPct: number
+  /** The axis, shared by every chart on the page. */
+  scale: Axis
   /** Everyone's value gets one decimal, because a row rounds to the same number but is Higher or Lower. */
   precise: boolean
 }
@@ -45,10 +46,10 @@ const PHONE_PLOT = 'w-[calc(100%/0.52)] sm:hidden'
  * One group's chart. Every level is a row: its estimate as a dot, its 95% interval as a bar, the number, and whether it
  * differs from everyone (only when both tests say so). Everyone comes first and is also the line down the plot.
  */
-export function GroupDotPlot({ group, rows, overall, everyone, versus, maxPct, precise }: Props) {
+export function GroupDotPlot({ group, rows, overall, everyone, versus, scale, precise }: Props) {
   const titleId = useId()
-  const ticks = axisTicks(maxPct)
-  const at = (pct: number) => `${Math.min(100, (pct * 100) / maxPct)}%`
+  const { min, max, ticks } = scale
+  const at = (pct: number) => `${((pct - min) * 100) / (max - min)}%`
   const pos = (p: number) => at(p * 100)
   const reference = () => (reported(overall) ? <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-ink-2" style={{ left: pos(overall.p) }} /> : null)
 
@@ -60,10 +61,10 @@ export function GroupDotPlot({ group, rows, overall, everyone, versus, maxPct, p
       </>
     ) : null
   const axis = (className: string) => (
-    <div className={`relative h-4 text-xs font-normal text-muted ${className}`} aria-hidden="true" data-axis-max={maxPct}>
+    <div className={`relative h-4 text-xs font-normal text-muted ${className}`} aria-hidden="true" data-axis={`${min}-${max}`}>
       {ticks.map((t, i) => (
         <span key={t} className={`absolute ${i === 0 ? 'max-sm:translate-x-0' : i === ticks.length - 1 ? 'max-sm:-translate-x-full' : ''} -translate-x-1/2`} style={{ left: at(t) }}>
-          {t}%
+          {axisLabel(t, scale)}
         </span>
       ))}
     </div>

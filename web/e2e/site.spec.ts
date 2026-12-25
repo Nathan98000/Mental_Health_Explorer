@@ -496,6 +496,29 @@ test('on phones the group tables put the bar under the label and fit', async ({ 
   await expectNoHorizontalScroll(page)
 })
 
+test('chart scales fit the data instead of starting at zero', async ({ page }) => {
+  await page.goto('explore/teen/parents_proud')
+  await settled(page)
+  const axis = (await page.locator('[data-axis]').first().getAttribute('data-axis'))!.split('-').map(Number)
+  expect(axis[0]).toBeGreaterThanOrEqual(50)
+  await page.goto('trends/teen/parents_proud')
+  await settled(page)
+  const chart = page.locator('figure svg[role="img"]')
+  await expect(chart).toBeVisible()
+  await expect(chart.getByText('0%', { exact: true })).toHaveCount(0)
+})
+
+test('how skipped answers were filled in is said on Methods only', async ({ page }) => {
+  for (const path of ['explore/teen/mh_phone_video', 'trends/teen/mh_phone_video', 'explore/young_adult/suicide_thoughts']) {
+    await page.goto(path)
+    await settled(page)
+    await expect(page.getByRole('main')).not.toContainText('SAMHSA filled in')
+  }
+  await page.goto('methods')
+  await settled(page)
+  await expect(page.getByRole('main')).toContainText('SAMHSA filled in a statistically estimated answer')
+})
+
 test('the filters show the whole choice on wide screens', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
   for (const path of ['trends/teen/suicide_plan', 'trends/teen/mde_py?split=family_income']) {

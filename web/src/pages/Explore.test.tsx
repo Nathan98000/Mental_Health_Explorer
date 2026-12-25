@@ -151,7 +151,7 @@ describe('group comparisons', () => {
     expect(box('Age')).toBeChecked()
     expect(box('Sex')).toBeChecked()
     expect(screen.getAllByRole('table').map((t) => t.getAttribute('data-group'))).toEqual(['age_band', 'sex'])
-    expect(new Set([...document.querySelectorAll('[data-axis-max]')].map((n) => n.getAttribute('data-axis-max'))).size).toBe(1)
+    expect(new Set([...document.querySelectorAll('[data-axis]')].map((n) => n.getAttribute('data-axis'))).size).toBe(1)
     const key = screen.getByRole('list', { name: 'Key' })
     expect(within(key).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Estimate', '95% CI', 'All teens, 15%'])
     expect(screen.queryByText(/the likely range for the true number/)).not.toBeInTheDocument()

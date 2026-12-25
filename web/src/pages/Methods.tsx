@@ -63,6 +63,9 @@ function yearsText(years: number[]): string {
   return contiguous && sorted.length > 1 ? `${sorted[0]}–${sorted[sorted.length - 1]}` : sorted.join(', ')
 }
 
+/** Everything to know about a measure's data, in one paragraph. */
+const notes = (i: Indicator) => [...i.caveats, i.method_note].filter(Boolean).join(' ')
+
 function Dictionary({ catalog }: { catalog: Catalog }) {
   const [query, setQuery] = useState('')
   const id = useId()
@@ -107,7 +110,7 @@ function Dictionary({ catalog }: { catalog: Catalog }) {
                   <p className="m-0">{measureName(i)}</p>
                   <p className="m-0 mt-1 text-sm text-ink-2">{yearsText(i.years)} · <code>{i.source}</code></p>
                   <p className="m-0 mt-2 text-sm text-ink">{i.definition}</p>
-                  {i.caveats.length ? <p className="m-0 mt-1 text-xs text-muted">{i.caveats.join(' ')}</p> : null}
+                  {notes(i) ? <p className="m-0 mt-1 text-xs text-muted">{notes(i)}</p> : null}
                 </li>
               ))}
             </ul>
@@ -131,7 +134,7 @@ function Dictionary({ catalog }: { catalog: Catalog }) {
                         <td className={td}>{info.label}</td>
                         <td className={`${td} min-w-72`}>
                           {i.definition}
-                          {i.caveats.length ? <span className="block text-xs text-muted">{i.caveats.join(' ')}</span> : null}
+                          {notes(i) ? <span className="block text-xs text-muted">{notes(i)}</span> : null}
                         </td>
                         <td className={td}><code>{i.source}</code></td>
                         <td className={`${td} whitespace-nowrap`}>{yearsText(i.years)}</td>

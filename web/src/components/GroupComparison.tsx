@@ -2,7 +2,8 @@ import { startTransition, useOptimistic, type CSSProperties } from 'react'
 import { cohortInfo, EXPLORE_YEAR, groupsFor, levelsFor, withUniverse, type Catalog, type Group, type Indicator } from '../lib/catalog'
 import { findCell, vsOverall, type Cohort, type EstimateShard } from '../lib/data'
 import { formatPct, formatShare } from '../lib/format'
-import { labelColumnRem, niceMaxPct, reported, roundsAlike } from '../lib/groups'
+import { fitAxis } from '../lib/axis'
+import { labelColumnRem, reported, roundsAlike } from '../lib/groups'
 import { vsOverallKind } from '../lib/takeaways'
 import { GroupDotPlot, type LevelRow } from './GroupDotPlot'
 
@@ -41,7 +42,8 @@ export function GroupComparison({ catalog, cohort, indicator, shard, compare, on
     }),
   }))
   const rows = charts.flatMap((c) => c.rows)
-  const maxPct = niceMaxPct([overall, ...rows.map((r) => r.cell)].filter(reported).map((c) => c.hi))
+  const drawn = [overall, ...rows.map((r) => r.cell)].filter(reported)
+  const scale = fitAxis(drawn.map((c) => c.lo), drawn.map((c) => c.hi), 4)
   const precise = rows.some((r) => roundsAlike(r.cell, overall, r.kind))
   // A measure asked only of some people names them once, above the charts, instead of in every row.
   const everyone = indicator.universe_phrase ? 'Everyone in this measure' : `All ${info.people}`
@@ -91,7 +93,7 @@ export function GroupComparison({ catalog, cohort, indicator, shard, compare, on
             </ul>
             <div className="mt-4 space-y-4">
               {charts.map(({ group, rows: levels }) => (
-                <GroupDotPlot key={group.id} group={group} rows={levels} overall={overall} everyone={everyone} versus={versus} maxPct={maxPct} precise={precise} />
+                <GroupDotPlot key={group.id} group={group} rows={levels} overall={overall} everyone={everyone} versus={versus} scale={scale} precise={precise} />
               ))}
             </div>
           </div>

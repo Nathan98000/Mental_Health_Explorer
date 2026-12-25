@@ -10,6 +10,9 @@ export function describeSparkline(points: SparkPoint[], years: readonly number[]
   }).join(', ')
 }
 
+/** The least a tile's chart spans from top to bottom, as a share of its highest value, so a small change still looks small. */
+const MIN_SPAN = 0.35
+
 export type SparkGeometry = {
   x: (year: number) => number
   y: (p: number) => number
@@ -18,11 +21,18 @@ export type SparkGeometry = {
   dots: { year: number; p: number; cx: number; cy: number }[]
 }
 
-/** Pixel geometry of a sparkline: the line breaks at every year without a value. */
+/**
+ * Pixel geometry of a sparkline: the line breaks at every year without a value. The scale is fitted to the values, not from
+ * zero, with the values in the middle when they span less than MIN_SPAN.
+ */
 export function sparklineGeometry(points: SparkPoint[], years: readonly number[], width: number, height: number, pad: { x: number; top: number; bottom: number }): SparkGeometry {
-  const max = Math.max(0.01, ...points.map((d) => d.p ?? 0)) * 1.1
+  const values = points.flatMap((d) => (d.p === null ? [] : [d.p]))
+  const top = Math.max(0.01, ...values)
+  const low = values.length ? Math.min(...values) : 0
+  const span = Math.max(top - low, top * MIN_SPAN)
+  const min = (top + low - span) / 2
   const x = (year: number) => pad.x + ((width - 2 * pad.x) * years.indexOf(year)) / Math.max(1, years.length - 1)
-  const y = (p: number) => height - pad.bottom - ((height - pad.top - pad.bottom) * p) / max
+  const y = (p: number) => height - pad.bottom - ((height - pad.top - pad.bottom) * (p - min)) / span
   const segments: string[] = []
   const dots: SparkGeometry['dots'] = []
   let current: string[] = []

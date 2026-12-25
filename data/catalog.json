@@ -404,6 +404,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -422,6 +423,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -440,6 +442,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -461,6 +464,7 @@
     "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates.",
     "Beginning in 2022 the teen suicide questions were moved to a different section of the interview, which may affect comparisons with 2021."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -482,6 +486,7 @@
     "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates.",
     "Beginning in 2022 the teen suicide questions were moved to a different section of the interview, which may affect comparisons with 2021."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -500,6 +505,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -518,6 +524,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -538,6 +545,7 @@
    "caveats": [
     "Percentages are out of teens with a past-year major depressive episode."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -558,6 +566,7 @@
    "caveats": [
     "Percentages are out of teens with a past-year major depressive episode."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -578,6 +587,7 @@
    "caveats": [
     "Percentages are out of teens with a past-year major depressive episode."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -596,6 +606,7 @@
    "caveats": [
     "The mental health treatment questions were redesigned in 2022; this summary measure is available only for 2022 and 2023 in the combined file."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -614,6 +625,7 @@
    "caveats": [
     "Available only for 2022 and 2023 in the combined file."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -630,9 +642,8 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Asked from 2022 on. When someone skipped the question, SAMHSA filled in a statistically estimated answer."
-   ],
+   "caveats": [],
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
   {
@@ -649,9 +660,8 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Asked from 2022 on. When someone skipped the question, SAMHSA filled in a statistically estimated answer."
-   ],
+   "caveats": [],
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
   {
@@ -668,9 +678,8 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Asked from 2022 on. When someone skipped the question, SAMHSA filled in a statistically estimated answer."
-   ],
+   "caveats": [],
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
   {
@@ -689,6 +698,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -707,6 +717,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -725,6 +736,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -743,6 +755,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -762,6 +775,7 @@
    "caveats": [
     "Nicotine vaping questions were added in 2022."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -781,6 +795,7 @@
    "caveats": [
     "Nicotine vaping questions were added in 2022."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -800,6 +815,7 @@
    "caveats": [
     "Nicotine vaping questions were added in 2022, so this combined measure starts in 2022."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -818,6 +834,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -836,6 +853,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -856,6 +874,7 @@
    "caveats": [
     "Asked only of teens who attended school in the past year."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -876,6 +895,7 @@
    "caveats": [
     "Asked only of teens who attended school in the past year."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -896,6 +916,7 @@
    "caveats": [
     "Asked only of teens who attended school in the past year."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -914,6 +935,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -934,6 +956,7 @@
    "caveats": [
     "Asked only of teens who attended school in the past year."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -954,6 +977,7 @@
    "caveats": [
     "Asked only of teens who attended school in the past year."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -972,6 +996,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -990,6 +1015,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1008,6 +1034,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1026,6 +1053,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1044,6 +1072,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1062,6 +1091,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1082,6 +1112,7 @@
    "caveats": [
     "\"Some difficulty\" counts as no, following the Washington Group threshold for functional difficulty; people who skipped the question are left out."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1100,6 +1131,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1118,6 +1150,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1135,9 +1168,8 @@
     2023,
     2024
    ],
-   "caveats": [
-    "When someone skipped the question, SAMHSA filled in a statistically estimated answer."
-   ],
+   "caveats": [],
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
   {
@@ -1155,9 +1187,8 @@
     2023,
     2024
    ],
-   "caveats": [
-    "When someone skipped the question, SAMHSA filled in a statistically estimated answer."
-   ],
+   "caveats": [],
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
   {
@@ -1175,9 +1206,8 @@
     2023,
     2024
    ],
-   "caveats": [
-    "When someone skipped the question, SAMHSA filled in a statistically estimated answer."
-   ],
+   "caveats": [],
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
   {
@@ -1196,6 +1226,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1216,6 +1247,7 @@
    "caveats": [
     "Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1236,6 +1268,7 @@
    "caveats": [
     "Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1256,6 +1289,7 @@
    "caveats": [
     "Mental illness is estimated from survey answers with a statistical model developed using clinical interviews."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1276,6 +1310,7 @@
    "caveats": [
     "Percentages are out of young adults with a past-year major depressive episode."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1294,6 +1329,7 @@
    "caveats": [
     "The mental health treatment questions were redesigned in 2022; this summary measure is available only for 2022 and 2023 in the combined file."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1312,6 +1348,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1330,6 +1367,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1348,6 +1386,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1366,6 +1405,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1385,6 +1425,7 @@
    "caveats": [
     "Nicotine vaping questions were added in 2022."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1404,6 +1445,7 @@
    "caveats": [
     "Nicotine vaping questions were added in 2022."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1423,6 +1465,7 @@
    "caveats": [
     "Nicotine vaping questions were added in 2022, so this combined measure starts in 2022."
    ],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1441,6 +1484,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1459,6 +1503,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   },
   {
@@ -1477,6 +1522,7 @@
     2024
    ],
    "caveats": [],
+   "method_note": null,
    "status": "launch"
   }
  ]

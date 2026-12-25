@@ -228,8 +228,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023, 2024]
-    caveats:
-      - Asked from 2022 on. When someone skipped the question, SAMHSA filled in a statistically estimated answer.
+    caveats: []
+    method_note: When someone skipped the question, SAMHSA filled in a statistically estimated answer.
     codebook: IRMHTPHVID
     status: launch
 
@@ -243,8 +243,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023, 2024]
-    caveats:
-      - Asked from 2022 on. When someone skipped the question, SAMHSA filled in a statistically estimated answer.
+    caveats: []
+    method_note: When someone skipped the question, SAMHSA filled in a statistically estimated answer.
     codebook: IRMHTERED
     status: launch
 
@@ -258,8 +258,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023, 2024]
-    caveats:
-      - Asked from 2022 on. When someone skipped the question, SAMHSA filled in a statistically estimated answer.
+    caveats: []
+    method_note: When someone skipped the question, SAMHSA filled in a statistically estimated answer.
     codebook: IRMHTRXMED
     status: launch
 
@@ -669,8 +669,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2021, 2022, 2023, 2024]
-    caveats:
-      - When someone skipped the question, SAMHSA filled in a statistically estimated answer.
+    caveats: []
+    method_note: When someone skipped the question, SAMHSA filled in a statistically estimated answer.
     codebook: IRSUICTHNK
     status: launch
 
@@ -684,8 +684,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2021, 2022, 2023, 2024]
-    caveats:
-      - When someone skipped the question, SAMHSA filled in a statistically estimated answer.
+    caveats: []
+    method_note: When someone skipped the question, SAMHSA filled in a statistically estimated answer.
     codebook: IRSUIPLANYR
     status: launch
 
@@ -699,8 +699,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2021, 2022, 2023, 2024]
-    caveats:
-      - When someone skipped the question, SAMHSA filled in a statistically estimated answer.
+    caveats: []
+    method_note: When someone skipped the question, SAMHSA filled in a statistically estimated answer.
     codebook: IRSUITRYYR
     status: launch
 

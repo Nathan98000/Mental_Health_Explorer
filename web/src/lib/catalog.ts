@@ -21,6 +21,8 @@ export type Indicator = {
   source: string
   years: number[]
   caveats: string[]
+  /** How the answers were processed, for the Methods table only. */
+  method_note: string | null
   status: 'launch'
 }
 export type Catalog = { cohorts: CohortInfo[]; topics: Topic[]; groups: Group[]; indicators: Indicator[] }
