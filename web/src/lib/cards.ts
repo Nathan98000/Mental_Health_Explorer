@@ -10,5 +10,10 @@ export function showsCrisisNote(pathname: string): boolean {
   return /^\/(?:explore|trends)\/[^/]+\/suicide_/.test(pathname)
 }
 
+/** Whether the footer names the data source and links to the code: not on Explore, Trends or Methods. */
+export function showsSource(pathname: string): boolean {
+  return !/^\/(?:explore|trends|methods)(?:\/|$)/.test(pathname)
+}
+
 /** The small rounded button under a chart. */
 export const SMALL_BUTTON = 'rounded-full border border-line bg-surface px-3 py-1 text-sm font-medium text-ink-2 hover:bg-surface-tint hover:text-ink'

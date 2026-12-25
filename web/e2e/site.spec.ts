@@ -432,7 +432,7 @@ test('Methods ends with how to cite, folds the long parts and stays short', asyn
   test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
   await page.goto('methods')
   await settled(page)
-  await expect(page.locator('#key-terms, #groups')).toHaveCount(0)
+  await expect(page.locator('#key-terms, #groups, #how-computed')).toHaveCount(0)
   await expect(page.locator('main section').last()).toHaveAttribute('aria-labelledby', 'how-to-cite')
   expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThan(5500)
   const teens = page.locator('details[data-cohort="teen"]')
@@ -635,7 +635,7 @@ test('Methods explains itself with pictures, and its table fits the screen', asy
   await settled(page)
   await expect(page.getByRole('note', { name: 'In short' }).locator('svg')).toHaveCount(3)
   // A drawing in every section that used to be only text.
-  for (const id of ['data-source', 'how-computed', 'suppression', 'validation']) {
+  for (const id of ['data-source', 'suppression', 'validation']) {
     expect(await page.locator(`section[aria-labelledby="${id}"] svg`).count(), id).toBeGreaterThan(0)
   }
   await page.getByText('Show the table').click()

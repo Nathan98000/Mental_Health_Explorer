@@ -84,13 +84,6 @@ export type TrendTest = { yearA: number; yearB: number; diff: number; se: number
 export type YearAvailability = { collected: boolean; n_valid: number }
 export type Availability = Record<string, Record<string, Record<string, YearAvailability>>>
 
-export type Manifest = {
-  generated: string
-  pipeline_sha: string | null
-  catalog_hash: string
-  files: Record<string, { bytes: number; sha256: string }>
-}
-
 const cache = new Map<string, Promise<unknown>>()
 
 /** Fetch a JSON file once; a failed fetch is forgotten so it can be retried. */
@@ -133,10 +126,6 @@ export function loadCatalog(): Promise<Catalog> {
 
 export function loadAvailability(): Promise<Availability> {
   return loadJson<Availability>(dataUrl('availability.json'))
-}
-
-export function loadManifest(): Promise<Manifest> {
-  return loadJson<Manifest>(dataUrl('manifest.json'))
 }
 
 export function cellAt(shard: EstimateShard, i: number): Cell {

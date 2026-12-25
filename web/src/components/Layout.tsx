@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
-import { showsCrisisNote } from '../lib/cards'
+import { showsCrisisNote, showsSource } from '../lib/cards'
 import { EARLY_PREVIEW } from '../lib/site'
 import { Footer } from './Footer'
 import { Header } from './Header'
@@ -25,7 +25,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 has-data-variant:min-h-screen sm:px-6">
         {children}
       </main>
-      <Footer crisisNote={!showsCrisisNote(pathname)} />
+      <Footer crisisNote={!showsCrisisNote(pathname)} source={showsSource(pathname)} />
     </div>
   )
 }

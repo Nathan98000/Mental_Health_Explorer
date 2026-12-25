@@ -84,7 +84,7 @@ describe('App', () => {
     renderAt('/methods')
     await screen.findByRole('heading', { level: 2, name: 'Data source' })
     const sections = screen.getAllByRole('heading', { level: 2 }).map((h) => h.id)
-    expect(sections).toEqual(['data-source', 'how-computed', 'suppression', 'teen-suicide', 'differences', 'limitations', 'validation', 'dictionary', 'availability', 'how-to-cite'])
+    expect(sections).toEqual(['data-source', 'suppression', 'teen-suicide', 'differences', 'limitations', 'validation', 'dictionary', 'availability', 'how-to-cite'])
     const links = within(screen.getByRole('navigation', { name: 'On this page' })).getAllByRole('link')
     expect(links.map((a) => a.getAttribute('href'))).toEqual(sections.map((id) => `#${id}`))
   })
@@ -94,38 +94,45 @@ describe('App', () => {
     renderAt('/methods')
     await screen.findByRole('heading', { level: 2, name: 'Data source' })
     const text = (screen.getByRole('main').textContent ?? '').replace(/\s+/g, ' ')
-    // A confidence level describes the method over many samples, not the odds for one interval.
-    expect(text).toContain('about 95% of the ranges calculated this way would contain the true value')
-    expect(text).not.toMatch(/most likely falls|95% (chance|sure|certain|likely|probability)/i)
-    // The test is about samples when nothing changed; it proves no change real, and finding none proves nothing.
-    expect(text).toContain('without a true change, a gap at least this large would turn up in fewer than 5% of samples')
-    expect(text).toContain('which doesn’t prove there was none')
-    expect(text).not.toMatch(/due to chance|call a change real/i)
+    // Loose wordings of confidence and significance that were on the page once.
+    expect(text).not.toMatch(/most likely falls|95% (chance|sure|certain|likely|probability)|due to chance|call a change real/i)
     // All three of SAMHSA's reasons for leaving out a number.
     for (const reason of ['Fewer than 50 respondents', 'above 0.175', 'exactly 0% or 100%']) expect(text).toContain(reason)
     // Each year has a new sample, so no group is a cohort.
     expect(text).not.toMatch(/cohort/i)
   })
 
-  it('draws the figures on Methods from facts that add up', async () => {
+  it('states the counts on Methods from facts that add up, without file dates or terms of use', async () => {
     mockData({ 'catalog.json': catalog })
     renderAt('/methods')
     await screen.findByRole('heading', { level: 2, name: 'Data source' })
-    const example = screen.getByRole('img', { name: /They stand for 1, 4, 2, 5 and 3 people/ })
-    // One figure for each person stood for: 15 in all, 3 of them behind a yes.
-    expect(example.querySelectorAll('path')).toHaveLength(15)
-    expect(example.querySelectorAll('[data-filled]')).toHaveLength(3)
     const text = (screen.getByRole('main').textContent ?? '').replace(/\s+/g, ' ')
-    expect(text).toContain('The estimate is 3 out of 15, or 20%.')
-    expect(text).toContain('would give 2 out of 5, or 40%')
     expect(text).toContain('has 232,441 respondents')
     expect(text).toContain('recalculated all 246 figures')
+    expect(text).not.toMatch(/data files were generated|only for statistical purposes/)
   })
 
   it('always shows the 988 crisis line', () => {
     mockData({})
     renderAt('/')
     expect(screen.getAllByText('988').length).toBeGreaterThan(0)
+  })
+
+  it('leaves the data line and the code link out of the footer on Explore, Trends and Methods', async () => {
+    mockData(allShards())
+    for (const [path, shown] of [['/', true], ['/methods', false], ['/methods/', false], ['/explore/teen/mde_py', false], ['/trends/teen/mde_py', false]] as const) {
+      const { unmount } = renderAt(path)
+      await screen.findByRole('heading', { level: 1 })
+      const footer = within(screen.getByRole('contentinfo'))
+      expect(footer.queryAllByText(/^Data: Substance Abuse/), path).toHaveLength(shown ? 1 : 0)
+      expect(footer.queryAllByRole('link', { name: 'Source code on GitHub' }), path).toHaveLength(shown ? 1 : 0)
+      expect(footer.getByTestId('crisis-note'), path).toBeInTheDocument()
+      unmount()
+    }
+    // A suicide measure has the 988 note above its chart, so nothing is left for a footer.
+    renderAt('/trends/teen/suicide_thoughts')
+    expect(await screen.findByRole('complementary', { name: 'Support' })).toBeInTheDocument()
+    expect(screen.queryByRole('contentinfo')).toBeNull()
   })
 
   it('words the 988 note the same in the footer and in the strip above a suicide chart', async () => {

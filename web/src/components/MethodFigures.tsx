@@ -8,8 +8,6 @@ import { formatCount, formatShare } from '../lib/format'
 import { CHECKED, FILES, RESPONDENTS, RESPONSE_RATES } from '../lib/methods'
 import { PersonMark } from './PersonMark'
 
-const NOTE = 'm-0 text-sm text-ink-2'
-
 /* ------------------------------------------------------------------ from a sample to an estimate */
 
 /** Which of the crowd's figures are drawn into the sample: spread out, in no pattern. */
@@ -145,62 +143,6 @@ export function ResponseFigure() {
         <figcaption className="mt-3 text-base text-ink"><strong className="font-bold">{RESPONSE_RATES.interview}%</strong> of the people then selected completed the interview.</figcaption>
       </figure>
     </div>
-  )
-}
-
-/* ------------------------------------------------------------------ weighting */
-
-/** Five made-up respondents: what they said, and how many people each stands for. */
-const WEIGHTED = [
-  { yes: true, weight: 1 },
-  { yes: false, weight: 4 },
-  { yes: true, weight: 2 },
-  { yes: false, weight: 5 },
-  { yes: false, weight: 3 },
-]
-
-/** A worked example: five answers, the people behind them, and the percentage that comes out. */
-export function WeightingFigure() {
-  const yes = WEIGHTED.filter((r) => r.yes)
-  const people = WEIGHTED.reduce((sum, r) => sum + r.weight, 0)
-  const yesPeople = yes.reduce((sum, r) => sum + r.weight, 0)
-  const percent = (a: number, b: number) => `${Math.round((100 * a) / b)}%`
-  const rowHeight = 27
-  const bottom = 20 + Math.max(...WEIGHTED.map((r) => r.weight)) * rowHeight
-  const steps = [
-    <>Five people answer. <strong className="font-bold">Two say yes.</strong></>,
-    <>Those two stand for <strong className="font-bold">{yesPeople} people</strong>. All five together stand for <strong className="font-bold">{people} people</strong>.</>,
-    <>The estimate is {yesPeople} out of {people}, or <strong className="font-bold">{percent(yesPeople, people)}</strong>.</>,
-  ]
-  return (
-    <figure className="m-0 grid items-center gap-x-10 gap-y-6 sm:grid-cols-2">
-      <svg viewBox={`0 0 330 ${bottom + 26}`} className="block h-auto w-full" role="img" aria-label="Five people answered. They stand for 1, 4, 2, 5 and 3 people. The first and third said yes." fontFamily="Inter Variable, Inter, system-ui, sans-serif" fontSize={14}>
-        {WEIGHTED.map((r, i) => {
-          const x = 33 + i * 66
-          return (
-            <g key={i}>
-              <text x={x} y={bottom - r.weight * rowHeight - 6} textAnchor="middle" fill="var(--ink-2)">{r.weight} {r.weight === 1 ? 'person' : 'people'}</text>
-              {Array.from({ length: r.weight }, (_, k) => <PersonMark key={k} x={x} y={bottom - (k + 1) * rowHeight + 1} scale={0.64} filled={r.yes} />)}
-              <line x1={x - 24} x2={x + 24} y1={bottom + 2} y2={bottom + 2} stroke="var(--ink)" strokeOpacity={0.25} strokeWidth={1.5} />
-              <text x={x} y={bottom + 20} textAnchor="middle" fill="var(--ink)" fontWeight={r.yes ? 700 : 400}>{r.yes ? 'Yes' : 'No'}</text>
-            </g>
-          )
-        })}
-      </svg>
-      <figcaption>
-        <ol className="m-0 flex list-none flex-col gap-3 p-0 text-base text-ink">
-          {steps.map((step, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="tabular flex size-6 shrink-0 items-center justify-center rounded-full bg-data/12 text-sm font-bold text-ink" aria-hidden="true">{i + 1}</span>
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
-        <p className={`${NOTE} mt-4 pl-9`}>
-          Counting only the answers would give {yes.length} out of {WEIGHTED.length}, or {percent(yes.length, WEIGHTED.length)}. That would ignore how many people each answer stands for.
-        </p>
-      </figcaption>
-    </figure>
   )
 }
 

@@ -8,12 +8,11 @@ import {
   SuicideAnswersFigure,
   SuppressionFigure,
   ValidationFigure,
-  WeightingFigure,
 } from '../components/MethodFigures'
 import { ScrollTable } from '../components/ScrollTable'
 import { Loading, LoadError } from '../components/Status'
 import { cohortInfo, onExplore, SURVEY_YEARS, type Catalog, type Indicator } from '../lib/catalog'
-import { loadAvailability, loadEstimates, loadManifest, type Availability, type Cohort, type Manifest } from '../lib/data'
+import { loadAvailability, loadEstimates, type Availability, type Cohort } from '../lib/data'
 import { citation } from '../lib/exports'
 import { formatCount } from '../lib/format'
 import { CHECKED_TOTAL, RESPONDENT_TOTAL } from '../lib/methods'
@@ -28,7 +27,6 @@ const REPO_URL = 'https://github.com/Nathan98000/Mental_Health_Explorer'
 /** The page's sections, in order; the jump links at the top follow this list. */
 const SECTIONS = {
   'data-source': 'Data source',
-  'how-computed': 'How the estimates are computed',
   suppression: 'When a number is not shown',
   'teen-suicide': 'How teen suicide questions are counted',
   differences: 'Why numbers can differ from SAMHSA’s reports',
@@ -223,20 +221,10 @@ function AvailabilityMatrix({ catalog, availability }: { catalog: Catalog; avail
   )
 }
 
-function Generated({ manifest }: { manifest: Manifest }) {
-  return (
-    <p className="m-0 text-sm text-ink-2">
-      The data files were generated on {manifest.generated}
-      {manifest.pipeline_sha ? <> from pipeline commit <code>{manifest.pipeline_sha.slice(0, 12)}</code></> : null}.
-    </p>
-  )
-}
-
 export default function Methods() {
   useDocumentTitle('Methods and data dictionary')
   const catalog = useCatalog()
   const availability = useResource('availability', loadAvailability)
-  const manifest = useResource('manifest', loadManifest)
   // The pictures use a real measure, so their numbers always match the rest of the site.
   const example = useResource('estimates/teen/mde_py', () => loadEstimates('teen', 'mde_py'))
   const shard = example.status === 'ready' ? example.data : null
@@ -273,33 +261,6 @@ export default function Methods() {
               Both are weighted response rates. The survey weights adjust for who took part, but with rates this low, the people who answered may
               still differ from those who didn&rsquo;t in ways the weights can&rsquo;t correct.
             </Prose>
-          </Section>
-
-          <Section id="how-computed">
-            <Prose>
-              The survey can&rsquo;t ask everyone, so each person who answers stands for a number of people. Those who were less likely to be
-              picked or to take part stand for more. Here is an example with five people and made-up numbers.
-            </Prose>
-            <Panel><WeightingFigure /></Panel>
-            <Details
-              summary="How we compare numbers"
-              items={[
-                ['Precision', 'A 95% confidence interval is a range that shows how precise an estimate is. If the survey were repeated many times, about 95% of the ranges calculated this way would contain the true value.'],
-                ['Changes over time', 'Two samples can differ even when nothing in the population changed. So we say a number went up or down only if, without a true change, a gap at least this large would turn up in fewer than 5% of samples. Otherwise we say “about the same”: we found no clear change, which doesn’t prove there was none.'],
-                ['Differences between groups', 'We first check whether the groups differ at all, then compare each group with everyone. We say “higher” or “lower” only when both checks meet the same 5% standard. Otherwise we say “similar”.'],
-                ['Chance results', 'With many comparisons, a few will meet the standard by chance: up to about 1 in 20 of those where there is no true difference.'],
-              ]}
-            />
-            <Details
-              summary="Technical details"
-              items={[
-                ['Estimates', 'Weighted proportions for single years, using the file’s one-year analysis weight. The weights account for selection probabilities and nonresponse and are adjusted to population totals.'],
-                ['Missing answers', 'For some measures, including substance use, SAMHSA fills in missing answers by statistical imputation. For the others, people without an answer are left out.'],
-                ['Standard errors', 'Taylor series linearization with the file’s variance strata and primary sampling units. Groups are analyzed as domains of the full sample.'],
-                ['Confidence intervals', 'Calculated on the logit scale with the t distribution and 50 degrees of freedom, so they are not symmetric around the estimate.'],
-                ['Tests', 'Between years, a two-sided t test. Between groups, an adjusted Wald F test that all groups are equal, then a two-sided t test of each group against everyone that accounts for their overlap. All use p < 0.05, with no adjustment for multiple comparisons.'],
-              ]}
-            />
           </Section>
 
           <Section id="suppression">
@@ -382,9 +343,8 @@ export default function Methods() {
             </Panel>
             <p className="m-0 max-w-[75ch] text-sm text-ink-2">
               Data: Substance Abuse and Mental Health Services Administration, Center for Behavioral Health Statistics and Quality. National Survey
-              on Drug Use and Health 2021–2024 public use file. SAMHSA&rsquo;s data may be used only for statistical purposes.
+              on Drug Use and Health 2021–2024 public use file.
             </p>
-            {manifest.status === 'ready' ? <Generated manifest={manifest.data} /> : null}
           </Section>
         </div>
       </div>
