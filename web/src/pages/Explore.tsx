@@ -108,7 +108,7 @@ function ExploreView({ catalog, state, notices }: ViewProps) {
         </p>
       )}
 
-      <AboutMeasure indicator={indicator} />
+      <AboutMeasure definition={indicator.definition} notes={[...indicator.caveats, ...indicator.explore_notes]} />
     </>
   )
 }

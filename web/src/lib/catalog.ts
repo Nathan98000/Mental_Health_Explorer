@@ -22,6 +22,8 @@ export type Indicator = {
   years: number[]
   /** Shown with the definition on Explore and Trends, and in the Methods table. */
   caveats: string[]
+  /** Shown with the definition on Explore, and in the Methods table, not on Trends. */
+  explore_notes: string[]
   /** Shown under the Trends chart and in the Methods table, not on Explore. */
   trend_notes: string[]
   /** Shown only in the Methods table, such as how the answers were processed. */

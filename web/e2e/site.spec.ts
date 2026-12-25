@@ -437,10 +437,16 @@ test('Trends ends with About this measure, lined up with the chart', async ({ pa
     const card = (await page.locator('figure').locator('..').boundingBox())!
     expect(Math.abs((await definition.boundingBox())!.x - card.x)).toBeLessThanOrEqual(2)
   }
-  await page.goto('trends/young_adult/ami_py')
-  await settled(page)
-  await expect(page.getByText(/it is not a diagnosis/)).toHaveCount(1)
-  await expect(about.getByRole('listitem')).toHaveText([/it is not a diagnosis/])
+  // How the answers become an estimate is on Explore and Methods.
+  for (const path of ['young_adult/ami_py', 'teen/difficulty_concentrating']) {
+    await page.goto(`trends/${path}`)
+    await settled(page)
+    await expect(about).toBeVisible()
+    await expect(about.getByRole('listitem')).toHaveCount(0)
+    await page.goto(`explore/${path}`)
+    await settled(page)
+    await expect(about.getByRole('listitem')).toHaveCount(1)
+  }
 })
 
 test('988 can be called or texted with one tap', async ({ page }) => {

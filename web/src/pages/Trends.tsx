@@ -115,7 +115,7 @@ function TrendsView({ catalog, state, notices }: ViewProps) {
         </div>
       </div>
 
-      <AboutMeasure indicator={indicator} />
+      <AboutMeasure definition={indicator.definition} notes={indicator.caveats} />
     </>
   )
 }

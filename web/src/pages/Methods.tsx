@@ -88,7 +88,7 @@ function yearsText(years: number[]): string {
 }
 
 /** Everything to know about a measure's data, in one paragraph. */
-const notes = (i: Indicator) => [...i.caveats, ...i.trend_notes, i.method_note].filter(Boolean).join(' ')
+const notes = (i: Indicator) => [...i.caveats, ...i.explore_notes, ...i.trend_notes, i.method_note].filter(Boolean).join(' ')
 
 function Dictionary({ catalog }: { catalog: Catalog }) {
   const [query, setQuery] = useState('')

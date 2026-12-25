@@ -82,11 +82,12 @@
           "source": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "description": "Source variable in the NSDUH public use file" },
           "years": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "integer", "enum": [2021, 2022, 2023, 2024] } },
           "caveats": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "explore_notes": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Notes for Explore and the Methods table, not for Trends" },
           "trend_notes": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Notes for the Trends chart and the Methods table, not for Explore" },
           "method_note": { "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }], "description": "For the Methods table only, such as how the answers were processed; null when there is nothing to say" },
           "status": { "type": "string", "enum": ["launch"] }
         },
-        "required": ["id", "cohort", "topic", "label", "phrase", "universe_phrase", "definition", "source", "years", "caveats", "trend_notes", "method_note", "status"],
+        "required": ["id", "cohort", "topic", "label", "phrase", "universe_phrase", "definition", "source", "years", "caveats", "explore_notes", "trend_notes", "method_note", "status"],
         "additionalProperties": false
       }
     }

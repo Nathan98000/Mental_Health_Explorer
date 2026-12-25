@@ -621,7 +621,8 @@ indicators:
     "yes": [3]
     "no": [1, 2]
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    explore_notes:
       - "\"Some difficulty\" counts as no, following the Washington Group threshold for functional difficulty; people who skipped the question are left out."
     codebook: LVLDIFMEM2
     status: launch
@@ -738,7 +739,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    explore_notes:
       - Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis.
     codebook: AMIPY
     status: launch
@@ -755,7 +757,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    explore_notes:
       - Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis.
     codebook: SMIPY
     status: launch
@@ -771,7 +774,8 @@ indicators:
     "yes": [1]
     "no": [2]
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    explore_notes:
       - Mental illness is estimated from survey answers with a statistical model developed using clinical interviews.
     codebook: AMISUD5ANY
     status: launch
