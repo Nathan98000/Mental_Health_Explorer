@@ -79,26 +79,27 @@ describe('App', () => {
     }
   })
 
-  it('renders the key terms and how to cite on Methods', async () => {
+  it('orders the sections on Methods from the data source to how to cite', async () => {
     mockData({ 'catalog.json': catalog })
     renderAt('/methods')
-    expect(await screen.findByRole('heading', { level: 2, name: 'Key terms' })).toBeInTheDocument()
-    expect(document.getElementById('key-terms')).not.toBeNull()
-    expect(document.getElementById('how-to-cite')).not.toBeNull()
-    expect(screen.getByRole('navigation', { name: 'On this page' })).toHaveTextContent(/Key terms.*How to cite/)
+    await screen.findByRole('heading', { level: 2, name: 'Data source' })
+    const sections = screen.getAllByRole('heading', { level: 2 }).map((h) => h.id)
+    expect(sections).toEqual(['data-source', 'how-computed', 'suppression', 'teen-suicide', 'differences', 'limitations', 'validation', 'dictionary', 'availability', 'how-to-cite'])
+    const links = within(screen.getByRole('navigation', { name: 'On this page' })).getAllByRole('link')
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(sections.map((id) => `#${id}`))
   })
 
-  it('defines the statistical terms on Methods correctly', async () => {
+  it('words the statistics on Methods correctly', async () => {
     mockData({ 'catalog.json': catalog })
     renderAt('/methods')
-    await screen.findByRole('heading', { level: 2, name: 'Key terms' })
+    await screen.findByRole('heading', { level: 2, name: 'Data source' })
     const text = (screen.getByRole('main').textContent ?? '').replace(/\s+/g, ' ')
     // A confidence level describes the method over many samples, not the odds for one interval.
-    expect(text).toContain('about 95% of the intervals calculated this way would contain the true value')
+    expect(text).toContain('about 95% of the ranges calculated this way would contain the true value')
     expect(text).not.toMatch(/most likely falls|95% (chance|sure|certain|likely|probability)/i)
-    // Significance is about samples when nothing differs; it proves no change real, large or caused.
-    expect(text).toContain('a gap at least this large would turn up in fewer than 5% of samples')
-    expect(text).toContain('not that there is none')
+    // The test is about samples when nothing changed; it proves no change real, and finding none proves nothing.
+    expect(text).toContain('without a true change, a gap at least this large would turn up in fewer than 5% of samples')
+    expect(text).toContain('which doesn’t prove there was none')
     expect(text).not.toMatch(/due to chance|call a change real/i)
     // All three of SAMHSA's reasons for leaving out a number.
     for (const reason of ['Fewer than 50 respondents', 'above 0.175', 'exactly 0% or 100%']) expect(text).toContain(reason)
@@ -109,14 +110,15 @@ describe('App', () => {
   it('draws the figures on Methods from facts that add up', async () => {
     mockData({ 'catalog.json': catalog })
     renderAt('/methods')
-    await screen.findByRole('heading', { level: 2, name: 'Key terms' })
-    const intervals = screen.getByRole('img', { name: /20 samples each give an estimate with a 95% confidence interval/ })
-    expect(intervals.querySelectorAll('circle')).toHaveLength(20)
-    expect(intervals.querySelectorAll('[data-misses]')).toHaveLength(1)
+    await screen.findByRole('heading', { level: 2, name: 'Data source' })
+    const example = screen.getByRole('img', { name: /They stand for 1, 4, 2, 5 and 3 people/ })
+    // One figure for each person stood for: 15 in all, 3 of them behind a yes.
+    expect(example.querySelectorAll('path')).toHaveLength(15)
+    expect(example.querySelectorAll('[data-filled]')).toHaveLength(3)
     const text = (screen.getByRole('main').textContent ?? '').replace(/\s+/g, ' ')
+    expect(text).toContain('The estimate is 3 out of 15, or 20%.')
+    expect(text).toContain('would give 2 out of 5, or 40%')
     expect(text).toContain('has 232,441 respondents')
-    expect(text).toContain('Unweighted: 40%. 2 of the 5 respondents')
-    expect(text).toContain('Weighted: 20%. They stand for 3 of the 15 people')
     expect(text).toContain('recalculated all 246 figures')
   })
 

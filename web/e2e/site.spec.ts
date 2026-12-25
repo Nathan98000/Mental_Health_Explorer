@@ -428,15 +428,13 @@ test('988 can be called or texted with one tap', async ({ page }) => {
   await expect(note.locator('a[href="sms:988"]')).toBeVisible()
 })
 
-test('Methods puts key terms and how to cite near the top, folds the long parts and stays short', async ({ page }, testInfo) => {
+test('Methods ends with how to cite, folds the long parts and stays short', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
   await page.goto('methods')
   await settled(page)
-  await expect(page.locator('#key-terms')).toHaveCount(1)
-  await expect(page.locator('#how-to-cite')).toHaveCount(1)
-  const top = await page.locator('#how-to-cite').evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
-  expect(top).toBeLessThan(2500)
-  expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThan(7000)
+  await expect(page.locator('#key-terms, #groups')).toHaveCount(0)
+  await expect(page.locator('main section').last()).toHaveAttribute('aria-labelledby', 'how-to-cite')
+  expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThan(5500)
   const teens = page.locator('details[data-cohort="teen"]')
   await expect(teens.locator('tbody tr').first()).toBeHidden()
   await teens.locator('summary').click()
@@ -632,19 +630,14 @@ for (const route of ROUTES) {
   })
 }
 
-test('Methods explains its terms with pictures, and the real ones match the trend chart', async ({ page }) => {
+test('Methods explains itself with pictures, and its table fits the screen', async ({ page }) => {
   await page.goto('methods')
   await settled(page)
   await expect(page.getByRole('note', { name: 'In short' }).locator('svg')).toHaveCount(3)
   // A drawing in every section that used to be only text.
-  for (const id of ['key-terms', 'data-source', 'how-computed', 'suppression', 'validation']) {
+  for (const id of ['data-source', 'how-computed', 'suppression', 'validation']) {
     expect(await page.locator(`section[aria-labelledby="${id}"] svg`).count(), id).toBeGreaterThan(0)
   }
-  // Teens' major depressive episodes: 2021 to 2022 is no clear change, 2021 to 2024 is a fall.
-  const figure = page.locator('figure', { hasText: 'Teens with a major depressive episode in the past year' })
-  await expect(figure).toContainText('About the same')
-  await expect(figure).toContainText('Fell')
-  await expect(figure).toContainText('p < 0.001')
   await page.getByText('Show the table').click()
   const table = page.getByRole('table', { name: 'Years each measure is available' })
   await expect(table.getByRole('columnheader', { name: 'Age group' })).toBeVisible()

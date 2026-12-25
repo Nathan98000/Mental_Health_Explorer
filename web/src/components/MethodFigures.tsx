@@ -3,10 +3,9 @@
  * the drawings are decoration for screen readers wherever the text next to them says the same.
  */
 import type { ReactNode } from 'react'
-import { seriesByYear, trendTest, type EstimateShard, type YearPoint } from '../lib/data'
-import { formatCount, formatShare, formatSharePair } from '../lib/format'
+import { seriesByYear, type EstimateShard, type YearPoint } from '../lib/data'
+import { formatCount, formatShare } from '../lib/format'
 import { CHECKED, FILES, RESPONDENTS, RESPONSE_RATES } from '../lib/methods'
-import { changeKind, type ChangeKind } from '../lib/takeaways'
 import { PersonMark } from './PersonMark'
 
 const NOTE = 'm-0 text-sm text-ink-2'
@@ -91,117 +90,6 @@ export function InShort({ shard }: { shard: EstimateShard | null }) {
   )
 }
 
-/* ------------------------------------------------------------------ key terms */
-
-/** Twenty made-up samples: how far each estimate lands from the true value, in standard errors. One is more than two away. */
-const DRAWS = [-0.4, 1.1, 0.3, -1.5, 0.8, -0.2, 1.7, -0.9, 0.1, -1.2, 0.6, 2.6, -0.6, 0.9, -1.8, 0.4, -0.1, 1.3, -0.7, 0.2]
-const SPREAD = [1, 0.92, 1.08, 1, 0.95, 1.1, 0.98, 1.05, 0.9, 1.02, 1.06, 0.94, 1, 1.08, 1.03, 0.92, 1.05, 0.97, 1, 1.1]
-
-/** What "95%" means: 20 samples, 20 intervals, and 19 of them contain the true value. */
-export function IntervalFigure() {
-  const step = 18
-  const unit = 17
-  const middle = 84
-  return (
-    <figure className="m-0">
-      <svg viewBox="0 0 372 160" className="block h-auto w-full" role="img" aria-label="Illustration: 20 samples each give an estimate with a 95% confidence interval. The intervals of 19 contain the true value; one misses it.">
-        <line x1={0} x2={372} y1={middle} y2={middle} stroke="var(--ink)" strokeWidth={1.5} strokeDasharray="5 4" />
-        {DRAWS.map((draw, i) => {
-          const y = middle - draw * unit
-          const half = 2 * unit * SPREAD[i]
-          const misses = Math.abs(draw) > 2 * SPREAD[i]
-          const x = 15 + i * step
-          return (
-            <g key={i} data-misses={misses ? 'true' : undefined}>
-              <line x1={x} x2={x} y1={y - half} y2={y + half} stroke={misses ? 'var(--ink)' : 'var(--data-soft)'} strokeOpacity={misses ? 1 : 0.55} strokeWidth={6} strokeLinecap="round" />
-              <circle cx={x} cy={y} r={4} fill={misses ? 'var(--ink)' : 'var(--data)'} stroke="var(--surface)" strokeWidth={1.5} />
-            </g>
-          )
-        })}
-      </svg>
-      <figcaption className={`${NOTE} mt-2`}>Illustration: 20 samples, 20 intervals. The dashed line is the true value; one interval misses it.</figcaption>
-    </figure>
-  )
-}
-
-const VERDICT: Record<ChangeKind, string> = { fell: 'Fell', rose: 'Rose', same: 'About the same' }
-
-function pText(p: number): string {
-  return p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(p < 0.1 ? 3 : 2)}`
-}
-
-function Comparison({ a, b, pValue, diff, scale }: { a: YearPoint; b: YearPoint; pValue: number; diff: number; scale: (p: number) => number }) {
-  const kind = changeKind(diff, pValue)
-  if (!kind) return null
-  const [ta, tb] = formatSharePair(a.cell.p as number, b.cell.p as number)
-  const points = [
-    { x: 18, d: a, text: ta },
-    { x: 122, d: b, text: tb },
-  ]
-  return (
-    <div>
-      <svg viewBox="0 0 150 150" className="block h-auto w-full max-w-[12rem]" aria-hidden="true" fontFamily="Inter Variable, Inter, system-ui, sans-serif" fontSize={14}>
-        <line x1={18} x2={122} y1={scale(a.cell.p as number)} y2={scale(b.cell.p as number)} stroke="var(--data)" strokeWidth={2.5} strokeDasharray={kind === 'same' ? '2 5' : undefined} strokeLinecap="round" />
-        {points.map(({ x, d, text }) => (
-          <g key={d.year}>
-            <line x1={x} x2={x} y1={scale(d.cell.lo as number)} y2={scale(d.cell.hi as number)} stroke="var(--data-soft)" strokeOpacity={0.55} strokeWidth={8} strokeLinecap="round" />
-            <circle cx={x} cy={scale(d.cell.p as number)} r={5.5} fill="var(--data)" stroke="var(--surface)" strokeWidth={2} />
-            <text x={x} y={scale(d.cell.hi as number) - 11} textAnchor="middle" fill="var(--ink)" fontWeight={650}>{text}</text>
-            <text x={x} y={146} textAnchor="middle" fill="var(--muted)">{d.year}</text>
-          </g>
-        ))}
-      </svg>
-      <p className="m-0 mt-1 text-base font-semibold text-ink">{VERDICT[kind]}</p>
-      <p className={NOTE}>{pText(pValue)}</p>
-    </div>
-  )
-}
-
-/** Two real comparisons of the same measure, one the test supports and one it does not. */
-export function SignificanceFigure({ shard }: { shard: EstimateShard }) {
-  const shown = seriesByYear(shard).filter((d) => !d.cell.suppressed && d.cell.lo !== null && d.cell.hi !== null)
-  if (shown.length < 3) return null
-  const first = shown[0]
-  const pairs = [shown[1], shown[shown.length - 1]].flatMap((b) => {
-    const test = trendTest(shard, null, null, first.year, b.year)
-    return test ? [{ b, test }] : []
-  })
-  const values = [first, ...pairs.map((d) => d.b)]
-  const lo = Math.min(...values.map((d) => d.cell.lo as number))
-  const hi = Math.max(...values.map((d) => d.cell.hi as number))
-  const scale = (p: number) => 28 + ((hi - p) / (hi - lo)) * 92
-  return (
-    <figure className="m-0">
-      <div className="grid grid-cols-2 gap-6">
-        {pairs.map(({ b, test }) => (
-          <Comparison key={b.year} a={first} b={b} pValue={test.pValue} diff={test.diff} scale={scale} />
-        ))}
-      </div>
-      <figcaption className={`${NOTE} mt-3`}>Teens with a major depressive episode in the past year. The bars are 95% confidence intervals.</figcaption>
-    </figure>
-  )
-}
-
-const CORE_SYMPTOMS = ['Depressed mood', 'Loss of interest or pleasure']
-const OTHER_SYMPTOMS = ['Appetite or weight changes', 'Sleep problems', 'Restless or slowed down', 'Tired', 'Feeling worthless', 'Trouble concentrating', 'Thoughts of suicide']
-
-/** The nine symptoms, of which at least five are needed. */
-export function SymptomsFigure() {
-  const chip = 'rounded-full px-3 py-1 text-sm font-medium'
-  return (
-    <div>
-      <p className={NOTE}>At least one of these</p>
-      <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
-        {CORE_SYMPTOMS.map((s) => <li key={s} className={`${chip} bg-data text-surface`}>{s}</li>)}
-      </ul>
-      <p className={`${NOTE} mt-4`}>At least five of all nine</p>
-      <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
-        {OTHER_SYMPTOMS.map((s) => <li key={s} className={`${chip} bg-data/12 text-ink`}>{s}</li>)}
-      </ul>
-    </div>
-  )
-}
-
 /* ------------------------------------------------------------------ the data */
 
 /** Teens, young adults and, faint, the adults this site leaves out. */
@@ -271,34 +159,46 @@ const WEIGHTED = [
   { yes: false, weight: 3 },
 ]
 
-/** Why weights matter: the same five answers give 40% counted once each and 20% weighted. */
+/** A worked example: five answers, the people behind them, and the percentage that comes out. */
 export function WeightingFigure() {
   const yes = WEIGHTED.filter((r) => r.yes)
   const people = WEIGHTED.reduce((sum, r) => sum + r.weight, 0)
   const yesPeople = yes.reduce((sum, r) => sum + r.weight, 0)
   const percent = (a: number, b: number) => `${Math.round((100 * a) / b)}%`
   const rowHeight = 27
-  const bottom = 5 * rowHeight
+  const bottom = 20 + Math.max(...WEIGHTED.map((r) => r.weight)) * rowHeight
+  const steps = [
+    <>Five people answer. <strong className="font-bold">Two say yes.</strong></>,
+    <>Those two stand for <strong className="font-bold">{yesPeople} people</strong>. All five together stand for <strong className="font-bold">{people} people</strong>.</>,
+    <>The estimate is {yesPeople} out of {people}, or <strong className="font-bold">{percent(yesPeople, people)}</strong>.</>,
+  ]
   return (
-    <figure className="m-0 grid items-center gap-x-10 gap-y-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div>
-        <svg viewBox={`0 0 330 ${bottom + 26}`} className="block h-auto w-full" role="img" aria-label="Illustration: five respondents stand for 1, 4, 2, 5 and 3 people. The first and third said yes." fontFamily="Inter Variable, Inter, system-ui, sans-serif" fontSize={14}>
-          {WEIGHTED.map((r, i) => {
-            const x = 33 + i * 66
-            return (
-              <g key={i}>
-                {Array.from({ length: r.weight }, (_, k) => <PersonMark key={k} x={x} y={bottom - (k + 1) * rowHeight + 1} scale={0.64} filled={r.yes} />)}
-                <line x1={x - 22} x2={x + 22} y1={bottom + 2} y2={bottom + 2} stroke="var(--ink)" strokeOpacity={0.25} strokeWidth={1.5} />
-                <text x={x} y={bottom + 20} textAnchor="middle" fill="var(--ink)" fontWeight={r.yes ? 700 : 400}>{r.yes ? 'Yes' : 'No'}</text>
-              </g>
-            )
-          })}
-        </svg>
-      </div>
-      <figcaption className="text-base text-ink">
-        <p className="m-0"><strong className="font-bold">Unweighted: {percent(yes.length, WEIGHTED.length)}.</strong> {yes.length} of the {WEIGHTED.length} respondents said yes.</p>
-        <p className="m-0 mt-2"><strong className="font-bold">Weighted: {percent(yesPeople, people)}.</strong> They stand for {yesPeople} of the {people} people the sample represents.</p>
-        <p className={`${NOTE} mt-2`}>Made-up numbers.</p>
+    <figure className="m-0 grid items-center gap-x-10 gap-y-6 sm:grid-cols-2">
+      <svg viewBox={`0 0 330 ${bottom + 26}`} className="block h-auto w-full" role="img" aria-label="Five people answered. They stand for 1, 4, 2, 5 and 3 people. The first and third said yes." fontFamily="Inter Variable, Inter, system-ui, sans-serif" fontSize={14}>
+        {WEIGHTED.map((r, i) => {
+          const x = 33 + i * 66
+          return (
+            <g key={i}>
+              <text x={x} y={bottom - r.weight * rowHeight - 6} textAnchor="middle" fill="var(--ink-2)">{r.weight} {r.weight === 1 ? 'person' : 'people'}</text>
+              {Array.from({ length: r.weight }, (_, k) => <PersonMark key={k} x={x} y={bottom - (k + 1) * rowHeight + 1} scale={0.64} filled={r.yes} />)}
+              <line x1={x - 24} x2={x + 24} y1={bottom + 2} y2={bottom + 2} stroke="var(--ink)" strokeOpacity={0.25} strokeWidth={1.5} />
+              <text x={x} y={bottom + 20} textAnchor="middle" fill="var(--ink)" fontWeight={r.yes ? 700 : 400}>{r.yes ? 'Yes' : 'No'}</text>
+            </g>
+          )
+        })}
+      </svg>
+      <figcaption>
+        <ol className="m-0 flex list-none flex-col gap-3 p-0 text-base text-ink">
+          {steps.map((step, i) => (
+            <li key={i} className="flex gap-3">
+              <span className="tabular flex size-6 shrink-0 items-center justify-center rounded-full bg-data/12 text-sm font-bold text-ink" aria-hidden="true">{i + 1}</span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+        <p className={`${NOTE} mt-4 pl-9`}>
+          Counting only the answers would give {yes.length} out of {WEIGHTED.length}, or {percent(yes.length, WEIGHTED.length)}. That would ignore how many people each answer stands for.
+        </p>
       </figcaption>
     </figure>
   )
