@@ -383,9 +383,11 @@ test('a downloaded chart carries its notes, the 988 note, the source and the cre
   expect(filename).toBe('young-adult-suicide-thoughts-trend.png')
   expect(texts.join(' ')).toContain('988lifeline.org')
   expect(texts.join(' ')).not.toMatch(/95%|confidence/)
-  // The title is the finding, and the subtitle says what the percentages are of.
-  expect(texts.join(' ')).toContain('No clear change in serious thoughts of suicide among young adults from 2021 to 2024')
-  expect(texts.join(' ')).toContain('Share of U.S. young adults ages 18–25 who seriously thought about suicide in the past year')
+  // The titles are the page's own: no wording about what went up or down.
+  expect(texts[0]).toBe('Seriously thought about suicide in the past year')
+  expect(texts[1]).toBe('Young adults ages 18–25, 2021–2024')
+  expect(texts.slice(0, 2)).toEqual([await page.getByRole('heading', { level: 1 }).textContent(), await page.locator('figure').getByRole('heading').textContent()])
+  expect(texts.join(' ')).not.toMatch(/\b(fell|rose|up from|down from|no clear change)\b/i)
   expect(texts.slice(-2)).toEqual(['Source: SAMHSA, National Survey on Drug Use and Health (NSDUH)', 'Chart by Nathan Nguyen, X: @NathanDNguyen'])
   expect(markup).not.toMatch(/github|localhost|Mental Health Explorer/i)
 })

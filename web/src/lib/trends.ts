@@ -1,9 +1,7 @@
-/** Rows, notes and the finding for the trends page (pure). */
-import { cohortInfo, firstYear, latestYear, levelsFor, SURVEY_YEARS, type Catalog } from './catalog'
-import { findCell, gapYears, trendTest, type Cell, type EstimateShard } from './data'
+/** Rows and notes for the trends page (pure). */
+import { cohortInfo, levelsFor, SURVEY_YEARS, type Catalog } from './catalog'
+import { findCell, gapYears, type EstimateShard } from './data'
 import type { TrendsState } from './routes'
-import { TITLE_SUBJECTS } from './headlines'
-import { changeKind, findingTitle } from './takeaways'
 
 /** One point per series and year the measure was asked; a null `p` is a gap in the line (`suppressed`: too few or too uneven answers to report). */
 export type TrendRow = { year: number; series: string; p: number | null; suppressed: boolean }
@@ -54,32 +52,7 @@ export function trendData(catalog: Catalog, shard: EstimateShard, state: TrendsS
   return { series: series.map((s) => s.label), rows, notes, annotations }
 }
 
-/** The downloaded image's title: what changed from the first year to the latest, in one line where it can be (wording in takeaways.ts). */
-export function trendImageTitle(catalog: Catalog, shard: EstimateShard, state: TrendsState): string {
-  const { indicator, split } = state
-  const [yearA, yearB] = [firstYear(indicator), latestYear(indicator)]
-  const shownP = (cell: Cell | undefined) => (cell && !cell.suppressed ? cell.p : null)
-  return findingTitle({
-    subject: TITLE_SUBJECTS[indicator.id] ?? null,
-    label: indicator.label,
-    people: cohortInfo(catalog, state.cohort).people,
-    yearA,
-    yearB,
-    series: trendSeries(catalog, state).map((s) => {
-      const test = trendTest(shard, s.group, s.level, yearA, yearB)
-      return {
-        kind: test ? changeKind(test.diff, test.pValue) : null,
-        a: shownP(findCell(shard, String(yearA), s.group, s.level)),
-        b: shownP(findCell(shard, String(yearB), s.group, s.level)),
-        noun: split?.id === 'sex' ? s.label.toLowerCase() : null,
-      }
-    }),
-    split: !!split,
-  })
-}
-
-/** The downloaded image's subtitle: what the percentages are of, naming the country, e.g. "Share of U.S. teens ages 12–17 who used marijuana in the past year, by sex". */
-export function imageSubtitle(indicator: Pick<TrendsState['indicator'], 'phrase' | 'universe_phrase'>, population: string, by?: string | null): string {
-  const tail = by ? `, by ${by.toLowerCase()}` : ''
-  return indicator.universe_phrase ? `Among U.S. ${population} ${indicator.universe_phrase}, the share who ${indicator.phrase}${tail}` : `Share of U.S. ${population} who ${indicator.phrase}${tail}`
+/** The subtitle of Explore's downloaded picture: what the percentage is of, naming the country, e.g. "Share of U.S. teens ages 12–17 who used marijuana in the past year". */
+export function imageSubtitle(indicator: Pick<TrendsState['indicator'], 'phrase' | 'universe_phrase'>, population: string): string {
+  return indicator.universe_phrase ? `Among U.S. ${population} ${indicator.universe_phrase}, the share who ${indicator.phrase}` : `Share of U.S. ${population} who ${indicator.phrase}`
 }

@@ -11,7 +11,7 @@ import { cohortInfo, firstYear, isSuicideMeasure, latestYear, topicLabel, withUn
 import { loadEstimates } from '../lib/data'
 import { capitalize, safeFilename } from '../lib/exports'
 import { resolveTrends, splitGroups, trendsCohortPath, trendsPath, type TrendsState } from '../lib/routes'
-import { imageSubtitle, trendData, trendImageTitle } from '../lib/trends'
+import { trendData } from '../lib/trends'
 import { useCatalog } from '../lib/useCatalog'
 import { DocumentTitle } from '../lib/useDocumentTitle'
 import { usePrefetchShard } from '../lib/usePrefetchShard'
@@ -115,7 +115,7 @@ function TrendsView({ catalog, state, notices }: ViewProps) {
               notes={data.notes}
               download={{
                 filename: safeFilename(`${cohort}-${indicator.id}-trend${split ? `-by-${split.id}` : ''}`),
-                frame: { title: trendImageTitle(catalog, estimates, state), subtitle: imageSubtitle(indicator, info.phrase, split?.label), crisis: suicide },
+                crisis: suicide,
               }}
             />
           )}

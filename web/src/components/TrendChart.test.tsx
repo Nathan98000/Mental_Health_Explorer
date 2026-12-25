@@ -12,7 +12,7 @@ const all = rowsOf('All teens', [0.205, 0.19, null, 0.148])
 const bySex = [...rowsOf('Male', [0.12, 0.11, 0.09, 0.082]), ...rowsOf('Female', [0.3, 0.28, 0.28, 0.22])]
 
 function renderChart(props: Partial<ComponentProps<typeof TrendChart>> = {}) {
-  render(<TrendChart title="Teens ages 12–17, 2021–2024" measure="Depression" rows={all} series={['All teens']} years={SURVEY_YEARS} download={{ filename: 'depression', frame: { title: 'Depression' } }} {...props} />)
+  render(<TrendChart title="Teens ages 12–17, 2021–2024" measure="Depression" rows={all} series={['All teens']} years={SURVEY_YEARS} download={{ filename: 'depression' }} {...props} />)
   return screen.getByRole('img', { name: `Depression: ${props.title ?? 'Teens ages 12–17, 2021–2024'}` })
 }
 

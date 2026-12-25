@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from 'react'
-import type { ExportFrame } from '../lib/exports'
 import { formatPct } from '../lib/format'
 import { groupColors, useChartTheme } from '../lib/theme'
 import { NAME_LINE, trendLayout } from '../lib/trendLayout'
@@ -11,7 +10,7 @@ import { TrendPlot } from './TrendPlot'
 type Props = {
   /** The heading over the chart: who, by what, and when. */
   title: string
-  /** The measure, which leads the drawing's accessible name. */
+  /** The measure, as the page's own title: it leads the drawing's accessible name and titles the downloaded image. */
   measure: string
   rows: TrendRow[]
   /** Series names in fixed display order. */
@@ -21,8 +20,8 @@ type Props = {
   annotations?: Annotation[]
   /** Plain notes under the chart (gaps, suppressed points). */
   notes?: string[]
-  /** The downloaded image: its file name and what it is framed with besides the notes. */
-  download: { filename: string; frame: Pick<ExportFrame, 'title' | 'subtitle' | 'crisis'> }
+  /** The downloaded image: its file name, and whether it carries the 988 note. It has the titles the page shows. */
+  download: { filename: string; crisis?: boolean }
 }
 
 /** The downloaded image is always this wide, whatever screen it is saved from. */
@@ -134,10 +133,7 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
         <DownloadPng
           getSvg={() => exportRef.current}
           filename={download.filename}
-          frame={{
-            ...download.frame,
-            notes: exportNotes,
-          }}
+          frame={{ title: measure, subtitle: title, notes: exportNotes, crisis: download.crisis }}
         />
       </div>
     </figure>

@@ -1,4 +1,4 @@
-import { changeKind, countWord, findingTitle, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind } from './takeaways'
+import { changeKind, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind } from './takeaways'
 
 const level = { p: 0.14837, population: 'teens ages 12–17', phrase: 'had a major depressive episode in the past year' }
 
@@ -43,28 +43,6 @@ describe('tileChange', () => {
   })
 })
 
-describe('findingTitle', () => {
-  const base = { subject: 'Major depressive episodes', label: 'Major depressive episode in the past year', people: 'teens', yearA: 2021, yearB: 2024 }
-  const s = (kind: 'fell' | 'rose' | 'same' | null, noun: string | null = null) => ({ kind, a: 0.205, b: 0.148, noun })
-  it('says what one line did, with its values', () => {
-    expect(findingTitle({ ...base, series: [s('fell')], split: false })).toBe('Major depressive episodes fell among teens from 21% in 2021 to 15% in 2024')
-    expect(findingTitle({ ...base, series: [s('same')], split: false })).toBe('No clear change in major depressive episodes among teens from 2021 to 2024')
-    expect(findingTitle({ ...base, subject: null, series: [s('rose')], split: false })).toBe('Major depressive episode in the past year: up from 21% in 2021 to 15% in 2024')
-    expect(findingTitle({ ...base, subject: null, series: [s('same')], split: false })).toBe('Major depressive episode in the past year: no clear change from 2021 to 2024')
-  })
-  it('names two groups and counts more', () => {
-    expect(findingTitle({ ...base, series: [s('fell', 'male'), s('fell', 'female')], split: true })).toBe('Major depressive episodes fell among male and female teens from 2021 to 2024')
-    expect(findingTitle({ ...base, series: [s('same', 'male'), s('fell', 'female')], split: true })).toBe('Major depressive episodes fell among female teens from 2021 to 2024, with no clear change among male teens')
-    expect(findingTitle({ ...base, series: [s('fell'), s('fell'), s('fell')], split: true })).toBe('Major depressive episodes fell in every group shown from 2021 to 2024')
-    expect(findingTitle({ ...base, series: [s('fell'), s('same'), s('fell'), s(null)], split: true })).toBe('Major depressive episodes fell in two of the four groups shown from 2021 to 2024')
-    expect(findingTitle({ ...base, series: [s('same'), s('same'), s('same')], split: true })).toBe('No clear change in major depressive episodes in any group shown from 2021 to 2024')
-  })
-  it('is only the label when nothing can be compared', () => {
-    expect(findingTitle({ ...base, series: [s(null)], split: false })).toBe(base.label)
-    expect(findingTitle({ ...base, series: [s(null), s(null)], split: true })).toBe(base.label)
-  })
-})
-
 describe('vsOverallKind', () => {
   it('needs both tests for higher or lower, and is null without a test', () => {
     expect(vsOverallKind(true, 0.069, 0)).toBe('higher')
@@ -72,15 +50,6 @@ describe('vsOverallKind', () => {
     expect(vsOverallKind(false, 0.069, 0)).toBe('similar')
     expect(vsOverallKind(true, 0.01, 0.4)).toBe('similar')
     expect(vsOverallKind(true, null, null)).toBeNull()
-  })
-})
-
-describe('countWord', () => {
-  it('spells out one to ten and keeps larger numbers as digits', () => {
-    expect(countWord(1)).toBe('one')
-    expect(countWord(4)).toBe('four')
-    expect(countWord(10)).toBe('ten')
-    expect(countWord(11)).toBe('11')
   })
 })
 
@@ -111,7 +80,6 @@ describe('wording', () => {
       tileChange('fell', 0.2, 2021, 0.15),
       tileChange('rose', 0.2, 2021, 0.25),
       tileChange('same', 0.2, 2021, 0.19),
-      ...(['fell', 'rose', 'same'] as const).map((kind) => findingTitle({ subject: 'Marijuana use', label: 'Marijuana use', people: 'teens', yearA: 2021, yearB: 2024, series: [{ kind, a: 0.2, b: 0.1 }], split: false })),
       SUPPRESSED_TAKEAWAY,
       IMPRECISE_TAKEAWAY,
       SAME_ANSWER_TAKEAWAY,
