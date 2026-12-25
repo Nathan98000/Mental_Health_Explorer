@@ -6,8 +6,8 @@ const VARIANTS = {
   box: 'mt-5 rounded-2xl bg-surface p-6 ring-1 ring-line',
   /** The estimate card on Explore. */
   card: 'min-h-[28rem] rounded-2xl bg-surface p-5 ring-1 ring-line sm:min-h-[39rem] sm:p-8 lg:min-h-[19.5rem]',
-  /** The chart inside the trend card: heading, legend, the 320 px plot, caption and downloads. */
-  chart: 'min-h-[32rem]',
+  /** The chart inside the trend card: heading, the 260 px plot and the download. */
+  chart: 'min-h-[24rem]',
 } as const
 
 export function Loading({ what = 'the estimates', variant = 'box', className = '' }: { what?: string; variant?: keyof typeof VARIANTS; className?: string }) {

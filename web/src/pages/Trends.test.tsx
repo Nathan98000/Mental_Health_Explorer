@@ -1,0 +1,59 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import App from '../App'
+import { clearCache } from '../lib/data'
+import { flatShard, mockData, readCatalog, teenMdeShard } from '../test/fixtures'
+
+const catalog = readCatalog()
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => {
+  mockData({
+    'catalog.json': catalog,
+    'estimates/teen/mde_py.json': teenMdeShard(),
+    'estimates/teen/mh_treatment.json': flatShard('teen', 'mh_treatment', [2022, 2023]),
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  clearCache()
+})
+
+describe('Trends page', () => {
+  it('is the measure, its choices and the chart: no subtitle, headline, years, link to Explore or table', async () => {
+    renderAt('/trends/teen/mde_py')
+    expect(await screen.findByRole('img', { name: 'Major depressive episode in the past year: Teens ages 12–17, 2021–2024' })).toBeInTheDocument()
+    const main = within(screen.getByRole('main'))
+    expect(main.queryByText(/two weeks|fell from|See the latest estimate|compared with|Compare from|Compare to|Shaded bands/)).not.toBeInTheDocument()
+    expect(within(screen.getByRole('figure')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Download chart (PNG)'])
+  })
+  it('offers measures by topic instead of one long list, those without 2024 included', async () => {
+    renderAt('/trends/teen/mde_py')
+    await screen.findByRole('figure')
+    expect(screen.getByRole('link', { name: 'Major depressive episode in the past year', current: 'page' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Getting help' }))
+    const treatment = catalog.indicators.find((i) => i.cohort === 'teen' && i.id === 'mh_treatment')!
+    expect(screen.getByRole('link', { name: treatment.label })).toHaveAttribute('href', '/trends/teen/mh_treatment')
+    // The only menu left is the short one for splits on small screens.
+    expect(screen.getAllByRole('combobox')).toHaveLength(1)
+  })
+  it('splits the chart by one group at a time', async () => {
+    renderAt('/trends/teen/mde_py')
+    await screen.findByRole('figure')
+    expect(screen.getByRole('radio', { name: 'No split' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Sex' }))
+    const chart = await screen.findByRole('img', { name: /Teens ages 12–17, by sex, 2021–2024/ })
+    expect([...chart.querySelectorAll('[data-panel]')].map((p) => p.getAttribute('data-panel'))).toEqual(['Male', 'Female'])
+    expect(screen.getByRole('radio', { name: 'Sex' })).toBeChecked()
+    // Links to other measures keep the split.
+    expect(screen.getByRole('link', { name: 'Made a suicide plan in the past year' })).toHaveAttribute('href', '/trends/teen/suicide_plan?split=sex')
+  })
+})

@@ -268,7 +268,6 @@ export default function Methods() {
           </Section>
 
           <Section id="how-to-cite">
-            <p>To cite a number or chart, use &ldquo;Copy citation&rdquo; on the measure&rsquo;s Trends page.</p>
             <p className="wrap-anywhere border-l-4 border-line pl-4 text-sm">To cite this page: {cite}</p>
             <p>
               Data: Substance Abuse and Mental Health Services Administration, Center for Behavioral Health Statistics and Quality. National Survey

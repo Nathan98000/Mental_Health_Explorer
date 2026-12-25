@@ -8,13 +8,10 @@ import {
   cohortInfo,
   EXPLORE_YEAR,
   findIndicator,
-  firstYear,
   groupsFor,
   indicatorsFor,
   isCohort,
-  latestYear,
   levelsFor,
-  SURVEY_YEARS,
   type Catalog,
   type Group,
   type Indicator,
@@ -27,7 +24,7 @@ export const DEFAULT_INDICATOR = 'mde_py'
 export const DEFAULT_COMPARE: readonly string[] = ['age_band', 'sex']
 /** ?compare= when every comparison is switched off. */
 const COMPARE_NONE = 'none'
-/** Trends can be split by groups with at most this many levels (the 5-slot chart palette). */
+/** Trends can be split by groups with at most this many levels, so their charts fit side by side. */
 export const MAX_SPLIT_LEVELS = 5
 
 export function parseCohort(value: string | null | undefined): Cohort | null {
@@ -50,8 +47,8 @@ export function resolveIndicator(catalog: Catalog, cohortParam: string | undefin
 
 /** Explore is always everyone in EXPLORE_YEAR; the visitor chooses which groups to compare, shown in catalog order. */
 export type ExploreState = { cohort: Cohort; indicator: Indicator; compare: Group[] }
-/** `yearsChosen`: the URL names two valid years to compare. Links to another measure or cohort carry the years only then; a default stays that measure's own. */
-export type TrendsState = { cohort: Cohort; indicator: Indicator; split: Group | null; yearA: number; yearB: number; yearsChosen: boolean }
+/** Trends always shows every year the measure was asked. */
+export type TrendsState = { cohort: Cohort; indicator: Indicator; split: Group | null }
 /** `normalized` is the canonical URL of `state`; when the address bar differs the page replaces it and shows `notices`. */
 export type Resolved<T> = { normalized: string; notices: string[]; state: T }
 
@@ -59,12 +56,6 @@ function withSearch(path: string, search: URLSearchParams): string {
   // Commas are allowed in a query and read better than %2C.
   const query = search.toString().replaceAll('%2C', ',')
   return query ? `${path}?${query}` : path
-}
-
-/** "Not available in 2021; showing 2024." when a requested year is not in the file for this measure, otherwise the generic fallback. */
-function yearNotice(indicator: Indicator, requested: string[], fallback: string, showing: string): string {
-  const missing = requested.map(Number).filter((y) => SURVEY_YEARS.includes(y) && !indicator.years.includes(y))
-  return missing.length ? `Not available in ${missing.join(' and ')}; showing ${showing}.` : `${fallback}; showing ${showing}.`
 }
 
 export function resolveExplore(catalog: Catalog, cohortParam: string | undefined, indicatorParam: string | undefined, search: URLSearchParams): Resolved<ExploreState> {
@@ -103,29 +94,13 @@ export function resolveTrends(catalog: Catalog, cohortParam: string | undefined,
   const splitParam = search.get('split')
   const split = splitGroups(catalog, cohort).find((g) => g.id === splitParam) ?? null
   if (splitParam && !split) notices.push(`We can't split this chart that way; showing all ${cohortInfo(catalog, cohort).people}.`)
-  const aParam = search.get('a')
-  const bParam = search.get('b')
-  let yearA = Number(aParam)
-  let yearB = Number(bParam)
-  const validYears = indicator.years.includes(yearA) && indicator.years.includes(yearB) && yearA < yearB
-  if (!validYears) {
-    yearA = firstYear(indicator)
-    yearB = latestYear(indicator)
-  }
-  const asked = aParam !== null || bParam !== null
-  if (asked && !validYears) notices.push(yearNotice(indicator, [aParam, bParam].filter((v): v is string => v !== null), "We couldn't compare those years", `${yearA} to ${yearB}`))
-  const state: TrendsState = { cohort, indicator, split, yearA, yearB, yearsChosen: validYears }
-  const normalized = trendsPath(cohort, indicator.id, { split: split?.id ?? null, ...(validYears ? { yearA, yearB } : {}) })
-  return { normalized, notices, state }
+  // Links made when this page compared two chosen years (?a=2022&b=2024) open the same chart, which has those years too.
+  return { normalized: trendsPath(cohort, indicator.id, { split: split?.id }), notices, state: { cohort, indicator, split } }
 }
 
-export function trendsPath(cohort: Cohort, indicator: string, options: { split?: string | null; yearA?: number; yearB?: number } = {}): string {
+export function trendsPath(cohort: Cohort, indicator: string, options: { split?: string | null } = {}): string {
   const search = new URLSearchParams()
   if (options.split) search.set('split', options.split)
-  if (options.yearA !== undefined && options.yearB !== undefined) {
-    search.set('a', String(options.yearA))
-    search.set('b', String(options.yearB))
-  }
   return withSearch(`/trends/${cohort}/${indicator}`, search)
 }
 
@@ -136,12 +111,11 @@ export function exploreCohortPath(catalog: Catalog, state: ExploreState, cohort:
   return explorePath(cohort, indicator.id, { compare: compare.length || !state.compare.length ? compare : undefined })
 }
 
-/** The trends URL for another cohort: the same measure, split and chosen years wherever that cohort has them too. */
+/** The trends URL for another cohort: the same measure and split wherever that cohort has them too. */
 export function trendsCohortPath(catalog: Catalog, state: TrendsState, cohort: Cohort): string {
   const indicator = defaultIndicator(catalog, cohort, state.indicator.id)
-  const split = state.split && splitGroups(catalog, cohort).some((g) => g.id === state.split?.id) ? state.split.id : null
-  const years = state.yearsChosen && indicator.years.includes(state.yearA) && indicator.years.includes(state.yearB) ? { yearA: state.yearA, yearB: state.yearB } : {}
-  return trendsPath(cohort, indicator.id, { split, ...years })
+  const split = splitGroups(catalog, cohort).find((g) => g.id === state.split?.id)
+  return trendsPath(cohort, indicator.id, { split: split?.id })
 }
 
 /** The cohort a location is about: the /explore or /trends path segment, or ?cohort= on the overview. */
@@ -153,11 +127,4 @@ export function cohortFromLocation(pathname: string, search: string): Cohort | n
 /** The indicator named in an /explore or /trends path, e.g. "suicide_plan", or null elsewhere. Not checked against the catalog. */
 export function indicatorFromLocation(pathname: string): string | null {
   return /^\/(?:explore|trends)\/[^/?]+\/([^/?]+)/.exec(pathname)?.[1] ?? null
-}
-
-/** The absolute URL of a site path (origin + base path), for citations. */
-export function absoluteUrl(path: string): string {
-  const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-  const origin = typeof window === 'undefined' ? '' : window.location.origin
-  return `${origin}${base}${path}`
 }

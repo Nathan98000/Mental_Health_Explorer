@@ -93,50 +93,6 @@ export function countWord(n: number): string {
   return ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n)
 }
 
-const CHANGE_VERB: Record<ChangeKind, string> = { fell: 'fell', rose: 'rose', same: 'was about the same' }
-
-export type TrendHeadlineInput = {
-  /** The cohort phrase, e.g. "teens ages 12–17". */
-  cohort: string
-  /** The cohort phrase with the measure's denominator clause, e.g. "teens ages 12–17 who had a major depressive episode in the past year". */
-  people: string
-  /** The measure's denominator clause, or null when it is asked of everyone. */
-  universe: string | null
-  phrase: string
-  yearA: number
-  yearB: number
-  /** One entry per series: its change kind (null when not testable) and its values in the two years. */
-  series: { kind: ChangeKind | null; a: number | null; b: number | null }[]
-  split: boolean
-}
-
-/** One series' change: "fell from 21% in 2021 to 15% in 2024" / "was about the same in 2024 (15%) as in 2021 (16%)". */
-function changeClause(kind: ChangeKind, a: number, b: number, yearA: number, yearB: number): string {
-  const [fa, fb] = formatSharePair(a, b)
-  if (kind === 'same') return `was about the same in ${yearB} (${fb}) as in ${yearA} (${fa})`
-  return `${kind} from ${fa} in ${yearA} to ${fb} in ${yearB}`
-}
-
-/** The answer-first sentence above a trend chart; changes are named only when the test says so. */
-export function trendHeadlineSentence({ cohort, people, universe, phrase, yearA, yearB, series, split }: TrendHeadlineInput): string {
-  if (!split) {
-    const s = series[0]
-    if (!s || !s.kind || s.a === null || s.b === null) return `The ${yearA} and ${yearB} estimates for ${people} can't be compared.`
-    const clause = changeClause(s.kind, s.a, s.b, yearA, yearB)
-    return universe ? `Among ${cohort} ${universe}, the share who ${phrase} ${clause}.` : `The share of ${people} who ${phrase} ${clause}.`
-  }
-  const lead = universe ? `From ${yearA} to ${yearB}, among ${cohort} ${universe}, the share who ${phrase}` : `From ${yearA} to ${yearB}, the share of ${people} who ${phrase}`
-  const testable = series.filter((s) => s.kind !== null)
-  const untestable = series.length - testable.length
-  if (!testable.length) return `The ${yearA} and ${yearB} estimates for ${people} can't be compared in any group shown.`
-  const counts = (['fell', 'rose', 'same'] as const).map((kind) => ({ kind, n: testable.filter((s) => s.kind === kind).length })).filter((c) => c.n > 0)
-  const tail = untestable ? `; ${countWord(untestable)} could not be compared` : ''
-  if (counts.length === 1 && !untestable) return `${lead} ${CHANGE_VERB[counts[0].kind]} in every group shown.`
-  const clauses = counts.map((c, i) => (i === 0 ? `${CHANGE_VERB[c.kind]} in ${countWord(c.n)} of the ${countWord(series.length)} groups shown` : `${CHANGE_VERB[c.kind]} in ${countWord(c.n)}`))
-  const joined = clauses.length === 1 ? clauses[0] : `${clauses.slice(0, -1).join(', ')} and ${clauses[clauses.length - 1]}`
-  return `${lead} ${joined}${tail}.`
-}
-
 export type FindingTitleInput = {
   /** The measure as a sentence's subject, e.g. "Past-year marijuana use", or null to lead with its label. */
   subject: string | null
@@ -151,7 +107,7 @@ export type FindingTitleInput = {
 }
 
 /**
- * The title of a downloaded trend chart: what the chart shows, by the same tests as the page's headline, e.g.
+ * The title of a downloaded trend chart: what the chart shows, with changes named only when the test says so, e.g.
  * "Major depressive episodes fell among male and female teens from 2021 to 2024". Just the measure's label when nothing can be compared.
  */
 export function findingTitle({ subject, label, people, yearA, yearB, series, split }: FindingTitleInput): string {

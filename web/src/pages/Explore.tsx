@@ -94,7 +94,7 @@ function ExploreView({ catalog, state, notices }: ViewProps) {
           <span className="mb-1 block text-sm font-semibold text-ink-2">Age group</span>
           <CohortSwitcher catalog={catalog} cohort={cohort} hrefFor={(c) => exploreCohortPath(catalog, state, c)} />
         </div>
-        <MeasurePicker catalog={catalog} cohort={cohort} indicator={indicator} hrefFor={(id) => explorePath(cohort, id, { compare: chosen })} />
+        <MeasurePicker catalog={catalog} cohort={cohort} indicator={indicator} hrefFor={(id) => explorePath(cohort, id, { compare: chosen })} shows={onExplore} />
       </Filters>
       {isSuicideMeasure(indicator.id) ? (
         <div className="mt-6">

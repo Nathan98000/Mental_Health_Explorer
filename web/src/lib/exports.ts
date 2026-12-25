@@ -1,47 +1,9 @@
 /**
- * Chart exports: CSV of the rows behind a view, SVG and PNG of a chart framed with a title,
- * subtitle, legend and source lines (every var(--token) resolved to a color first), and a citation.
+ * Chart exports: a PNG of a chart framed with a title, subtitle and source lines (every var(--token) resolved to a
+ * color first), and a citation.
  */
 import { CRISIS_TEXT } from '../components/CrisisNote'
 import { SITE_NAME } from './site'
-import { symbolShape, type SymbolName } from './symbols'
-
-export type CsvRow = {
-  cohort: string
-  /** Indicator id, e.g. "mde_py". */
-  measure: string
-  /** The measure's label from the catalog, e.g. "Major depressive episode in the past year". */
-  measureLabel: string
-  /** The year or span the row pools, e.g. "2024" or "2021–2024". */
-  years: string
-  population: string
-  p: number | null
-  lo: number | null
-  hi: number | null
-  n: number
-  suppressed: boolean
-  /** The analysis weight variable in the public use file. */
-  weight: string
-}
-
-export const CSV_COLUMNS = ['cohort', 'measure', 'measure_label', 'years', 'population', 'estimate_pct', 'ci_low_pct', 'ci_high_pct', 'responses', 'suppressed', 'weight_variable'] as const
-
-function csvField(value: string | number | boolean | null): string {
-  if (value === null) return ''
-  const text = String(value)
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-}
-
-/** A proportion as a percentage with one decimal, e.g. 0.14837 -> "14.8"; empty when missing. */
-function pct(value: number | null): string {
-  return value === null ? '' : (value * 100).toFixed(1)
-}
-
-/** CSV text with a byte-order mark first, so spreadsheet apps read the en dashes as UTF-8. */
-export function toCsv(rows: CsvRow[]): string {
-  const lines = rows.map((r) => [r.cohort, r.measure, r.measureLabel, r.years, r.population, pct(r.p), pct(r.lo), pct(r.hi), r.n, r.suppressed, r.weight].map(csvField).join(','))
-  return '\ufeff' + [CSV_COLUMNS.join(','), ...lines].join('\n') + '\n'
-}
 
 export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob)
@@ -52,10 +14,6 @@ export function downloadBlob(filename: string, blob: Blob): void {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-export function downloadText(filename: string, text: string, type: string): void {
-  downloadBlob(filename, new Blob([text], { type }))
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -79,11 +37,6 @@ export const TOKEN_FALLBACKS: Record<string, string> = {
   '--accent': '#0e6e6d',
   '--data': '#0e6e6d',
   '--sun': '#ffc857',
-  '--series-1': '#2a78d6',
-  '--series-2': '#eb6834',
-  '--series-3': '#15915f',
-  '--series-4': '#b57a00',
-  '--series-5': '#d9598c',
 }
 
 export type CssVarLookup = (name: string) => string | undefined
@@ -105,17 +58,12 @@ export function resolveCssVars(text: string, lookup: CssVarLookup): string {
   return out
 }
 
-/** A legend entry; `symbol` draws the series' dot shape on the swatch line. */
-export type ExportLegendItem = { label: string; color: string; symbol?: SymbolName }
-
 export type ExportFrame = {
   title: string
   /** What is measured and for whom, e.g. "Share of U.S. teens ages 12–17 who used marijuana in the past year, by sex". */
   subtitle?: string
-  /** How to read the chart, in smaller type under the subtitle, e.g. "Shaded bands show 95% confidence intervals." */
+  /** How to read the chart, in smaller type under the subtitle, e.g. "Bars show 95% confidence intervals." */
   hint?: string
-  /** Given when there are several series. */
-  legend?: ExportLegendItem[]
   /** Sentences drawn between the chart and the source lines (survey changes, gaps). */
   notes?: string[]
   /** Suicide measures: the 988 note is the last note. */
@@ -139,7 +87,6 @@ function chartSize(svg: SVGSVGElement): { width: number; height: number } {
 const PAD = 20
 /** Space added on each side of the chart, so its axis labels line up with the text above and below. */
 const CHART_PAD = 12
-const CHAR_WIDTH = 6.5
 const NOTE_LINE = 17
 /** Wrapped lines of about the same length, so a title never leaves one word alone on its last line. */
 export function balanceText(text: string, max: number): string[] {
@@ -190,7 +137,7 @@ export function wrapText(text: string, max: number): string[] {
   return lines
 }
 
-/** A stand-alone copy of the chart (var() resolved, explicit size), framed with a title, subtitle, legend and source lines. */
+/** A stand-alone copy of the chart (var() resolved, explicit size), framed with a title, subtitle and source lines. */
 export function framedSvg(svg: SVGSVGElement, background: string, frame?: ExportFrame, lookup: CssVarLookup = rootCssVarLookup()): { markup: string; width: number; height: number } {
   const { width: chartWidth, height } = chartSize(svg)
   const width = frame ? chartWidth + 2 * CHART_PAD : chartWidth
@@ -230,24 +177,6 @@ export function framedSvg(svg: SVGSVGElement, background: string, frame?: Export
         root.append(svgEl('text', { x: PAD, y, fill: muted, 'font-size': 13, 'data-export-hint': '' }, text))
       })
     }
-    if (frame.legend?.length) {
-      y += 24
-      let x = PAD
-      for (const item of frame.legend) {
-        const itemWidth = 24 + item.label.length * CHAR_WIDTH + 18
-        if (x > PAD && x + itemWidth > width - PAD) {
-          x = PAD
-          y += 18
-        }
-        root.append(svgEl('line', { x1: x, y1: y - 4, x2: x + 18, y2: y - 4, stroke: item.color, 'stroke-width': 2.5 }))
-        if (item.symbol) {
-          const shape = symbolShape(item.symbol, x + 9, y - 4)
-          root.append(svgEl(shape.tag, { ...shape.attrs, fill: item.color }))
-        }
-        root.append(svgEl('text', { x: x + 24, y, fill: ink, 'font-size': 12, 'data-export-legend': '' }, item.label))
-        x += itemWidth
-      }
-    }
     chartTop = y + 12
     chart.setAttribute('x', String(CHART_PAD))
     chart.setAttribute('y', String(chartTop))
@@ -277,13 +206,9 @@ export function framedSvg(svg: SVGSVGElement, background: string, frame?: Export
   return { markup: new XMLSerializer().serializeToString(root), width, height: total }
 }
 
-/** Stand-alone SVG markup for a chart: namespaces, an explicit size, an opaque background and, with a frame, the title, legend and source lines. */
+/** Stand-alone SVG markup for a chart: namespaces, an explicit size, an opaque background and, with a frame, the title and source lines. */
 export function serializeSvg(svg: SVGSVGElement, background: string, frame?: ExportFrame, lookup?: CssVarLookup): string {
   return framedSvg(svg, background, frame, lookup).markup
-}
-
-export function downloadSvg(svg: SVGSVGElement, filename: string, background: string, frame: ExportFrame): void {
-  downloadText(filename, serializeSvg(svg, background, frame), 'image/svg+xml')
 }
 
 export function downloadPng(svg: SVGSVGElement, filename: string, background: string, frame: ExportFrame, scale = 2): Promise<void> {
@@ -309,7 +234,7 @@ export function downloadPng(svg: SVGSVGElement, filename: string, background: st
   })
 }
 
-/** A citation for a chart or page, with the data source and access date. */
+/** A citation for a page, with the data source and access date. */
 export function citation({ title, url, accessed = new Date() }: { title: string; url: string; accessed?: Date }): string {
   const date = accessed.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
   return `${SITE_NAME}. “${title}.” Estimates computed from SAMHSA, National Survey on Drug Use and Health 2021–2024 public use file. ${url}. Accessed ${date}.`

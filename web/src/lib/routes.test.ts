@@ -1,5 +1,5 @@
 import { readCatalog } from '../test/fixtures'
-import { absoluteUrl, cohortFromLocation, indicatorFromLocation, exploreCohortPath, explorePath, resolveExplore, resolveTrends, splitGroups, trendsCohortPath, trendsPath } from './routes'
+import { cohortFromLocation, indicatorFromLocation, exploreCohortPath, explorePath, resolveExplore, resolveTrends, splitGroups, trendsCohortPath, trendsPath } from './routes'
 
 const catalog = readCatalog()
 const q = (s: string) => new URLSearchParams(s)
@@ -68,21 +68,16 @@ describe('explorePath and trendsPath', () => {
     expect(explorePath('teen', 'mde_py', { compare: ['sex', 'metro'] })).toBe('/explore/teen/mde_py?compare=sex,metro')
     expect(explorePath('teen', 'mde_py', { compare: [] })).toBe('/explore/teen/mde_py?compare=none')
     expect(trendsPath('teen', 'suicide_thoughts', { split: 'sex' })).toBe('/trends/teen/suicide_thoughts?split=sex')
-    expect(trendsPath('teen', 'mde_py', { split: null, yearA: 2022, yearB: 2024 })).toBe('/trends/teen/mde_py?a=2022&b=2024')
-  })
-  it('absoluteUrl prefixes the origin and base path', () => {
-    expect(absoluteUrl('/explore/teen/mde_py?year=2024')).toBe(`${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/explore/teen/mde_py?year=2024`)
+    expect(trendsPath('teen', 'mde_py', { split: null })).toBe('/trends/teen/mde_py')
   })
 })
 
 describe('resolveTrends', () => {
-  it('defaults to the first and latest collected years with no split', () => {
+  it('defaults to no split', () => {
     const { normalized, notices, state } = resolveTrends(catalog, 'teen', 'nicotine_vape_py', q(''))
     expect(normalized).toBe('/trends/teen/nicotine_vape_py')
     expect(notices).toEqual([])
     expect(state.split).toBeNull()
-    expect(state.yearA).toBe(2022)
-    expect(state.yearB).toBe(2024)
   })
   it('normalizes invalid paths and says what was replaced', () => {
     const { normalized, notices } = resolveTrends(catalog, 'nope', 'nope', q('split=sex'))
@@ -98,25 +93,14 @@ describe('resolveTrends', () => {
     expect(resolveTrends(catalog, 'teen', 'mde_py', q('split=race_ethnicity_5')).state.split).toBeNull()
     expect(resolveTrends(catalog, 'teen', 'mde_py', q('split=')).notices).toEqual([])
   })
-  it('accepts valid comparison years and rejects reversed or uncollected ones', () => {
-    const ok = resolveTrends(catalog, 'teen', 'mde_py', q('a=2022&b=2023'))
-    expect(ok.state).toMatchObject({ yearA: 2022, yearB: 2023 })
-    expect(ok.normalized).toBe('/trends/teen/mde_py?a=2022&b=2023')
-    const reversed = resolveTrends(catalog, 'teen', 'mde_py', q('a=2023&b=2022'))
-    expect(reversed.state).toMatchObject({ yearA: 2021, yearB: 2024 })
-    expect(reversed.normalized).toBe('/trends/teen/mde_py')
-    expect(reversed.state.yearsChosen).toBe(false)
-    expect(reversed.notices).toEqual(["We couldn't compare those years; showing 2021 to 2024."])
-    const notAsked = resolveTrends(catalog, 'teen', 'nicotine_vape_py', q('a=2021&b=2024'))
-    expect(notAsked.state).toMatchObject({ yearA: 2022, yearB: 2024 })
-    expect(notAsked.notices).toEqual(['Not available in 2021; showing 2022 to 2024.'])
+  it('opens old links that compared two years on the whole chart, quietly', () => {
+    for (const years of ['a=2022&b=2023', 'a=2023&b=2022', 'a=1999']) {
+      expect(resolveTrends(catalog, 'teen', 'mde_py', q(`split=sex&${years}`))).toMatchObject({ normalized: '/trends/teen/mde_py?split=sex', notices: [] })
+    }
   })
 })
 
 describe('cohort switching', () => {
-  it('leaves out years the visitor did not choose, so the other cohort shows its own', () => {
-    expect(trendsCohortPath(catalog, resolveTrends(catalog, 'teen', 'mde_py', q('split=sex')).state, 'young_adult')).toBe('/trends/young_adult/mde_py?split=sex')
-  })
   it('keeps the comparisons the other cohort has too', () => {
     const to = (search: string, indicator = 'mde_py') => exploreCohortPath(catalog, resolveExplore(catalog, 'teen', indicator, q(search)).state, 'young_adult')
     expect(to('')).toBe('/explore/young_adult/mde_py')
@@ -126,13 +110,10 @@ describe('cohort switching', () => {
     expect(to('compare=none')).toBe('/explore/young_adult/mde_py?compare=none')
     expect(to('compare=sex', 'liked_school')).toBe('/explore/young_adult/mde_py?compare=sex')
   })
-  it('keeps the split and compared years when the other cohort has them', () => {
-    const bySex = resolveTrends(catalog, 'teen', 'suicide_thoughts', q('split=sex&a=2022&b=2024')).state
-    expect(trendsCohortPath(catalog, bySex, 'young_adult')).toBe('/trends/young_adult/suicide_thoughts?split=sex&a=2022&b=2024')
-    const byParents = resolveTrends(catalog, 'teen', 'mde_py', q('split=parents_in_home')).state
-    expect(trendsCohortPath(catalog, byParents, 'young_adult')).toBe('/trends/young_adult/mde_py')
-    const shortSeries = resolveTrends(catalog, 'young_adult', 'mh_treatment', q('a=2022&b=2023')).state
-    expect(trendsCohortPath(catalog, shortSeries, 'teen')).toBe('/trends/teen/mh_treatment?a=2022&b=2023')
+  it('keeps the split when the other cohort has it', () => {
+    const to = (search: string) => trendsCohortPath(catalog, resolveTrends(catalog, 'teen', 'mde_py', q(search)).state, 'young_adult')
+    expect(to('split=sex')).toBe('/trends/young_adult/mde_py?split=sex')
+    expect(to('split=parents_in_home')).toBe('/trends/young_adult/mde_py')
   })
   it('reads the cohort from the path or the overview query', () => {
     expect(cohortFromLocation('/explore/young_adult/mde_py', '')).toBe('young_adult')

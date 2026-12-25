@@ -1,5 +1,5 @@
 import { CRISIS_TEXT } from '../components/CrisisNote'
-import { balanceText, EXPORT_SOURCE, resolveCssVars, serializeSvg, toCsv, wrapText } from './exports'
+import { balanceText, EXPORT_SOURCE, resolveCssVars, serializeSvg, wrapText } from './exports'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const tokens: Record<string, string> = { '--primary': '#c2410c', '--line': '#ede6da', '--ink': '#1e2240' }
@@ -42,20 +42,18 @@ describe('serializeSvg', () => {
     expect(out).toContain('stroke-width: 2px')
     expect(out).toContain('background:#fffdf8')
   })
-  it('frames the chart with a title, subtitle, reading hint, legend and the source lines', () => {
+  it('frames the chart with a title, subtitle, reading hint and the source lines', () => {
     const out = serializeSvg(
       chart(),
       '#fffdf8',
-      { title: 'Major depressive episode in the past year', subtitle: 'Share of U.S. teens ages 12–17', hint: 'Shaded bands show 95% confidence intervals.', legend: [{ label: 'Male', color: '#2a78d6' }, { label: 'Female', color: '#eb6834' }] },
+      { title: 'Major depressive episode in the past year', subtitle: 'Share of U.S. teens ages 12–17', hint: 'Bars show 95% confidence intervals.' },
       lookup,
     )
     expect(out).not.toContain('var(')
     // A 240-px chart wraps the title; its lines read back as the whole title.
     expect(exportText(out, 'title')).toBe('Major depressive episode in the past year')
     expect(exportText(out, 'subtitle')).toBe('Share of U.S. teens ages 12–17')
-    expect(exportText(out, 'hint')).toBe('Shaded bands show 95% confidence intervals.')
-    expect(out).toContain('>Male</text>')
-    expect(out).toContain('>Female</text>')
+    expect(exportText(out, 'hint')).toBe('Bars show 95% confidence intervals.')
     expect(out).not.toContain('stroke-dasharray')
     for (const line of EXPORT_SOURCE) expect(exportText(out, 'source')).toContain(line)
     // The chart keeps its own size and sits below the header.
@@ -73,11 +71,6 @@ describe('export header', () => {
     const out = serializeSvg(narrow, '#fffdf8', { title }, lookup)
     expect(out.match(/data-export-title=""/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
   })
-  it("draws a legend item's dot shape on its swatch line", () => {
-    const out = serializeSvg(chart(), '#fffdf8', { title: 'T', legend: [{ label: 'A', color: '#2a78d6', symbol: 'triangle' }, { label: 'B', color: '#eb6834' }] }, lookup)
-    expect(out).toMatch(/<polygon[^>]*fill="#2a78d6"/)
-    expect(out.match(/<polygon/g)).toHaveLength(1)
-  })
 })
 
 /** The text of an export's title, subtitle, notes or source lines, its wrapped lines joined back together. */
@@ -86,7 +79,7 @@ function exportText(markup: string, kind: 'title' | 'subtitle' | 'hint' | 'note'
 }
 
 describe('export notes', () => {
-  const notes = ['Shaded bands show 95% confidence intervals.', 'Larger dots mark 2021 and 2024.', 'Survey change: Beginning in 2022, the questions were asked of every teen.']
+  const notes = ['Not available in 2021.', 'Survey change: Beginning in 2022, the questions were asked of every teen.']
   it('draws every note under the chart', () => {
     const out = serializeSvg(chart(), '#fffdf8', { title: 'T', notes }, lookup)
     for (const note of notes) expect(exportText(out, 'note')).toContain(note)
@@ -110,19 +103,5 @@ describe('export notes', () => {
   it('wraps at spaces and breaks a long URL after a slash', () => {
     expect(wrapText('one two three four', 9)).toEqual(['one two', 'three', 'four'])
     expect(wrapText('see https://example.org/trends/teen', 20)).toEqual(['see', 'https://example.org/', 'trends/teen'])
-  })
-})
-
-describe('toCsv', () => {
-  it('writes plain headers, percentages to one decimal, quoted commas and empty nulls', () => {
-    const csv = toCsv([
-      { cohort: 'teen', measure: 'mde_py', measureLabel: 'Major depressive episode in the past year', years: '2024', population: 'teens, ages 12–17', p: 0.14837, lo: 0.13754, hi: 0.15991, n: 10917, suppressed: false, weight: 'ANALWT2_C1' },
-      { cohort: 'teen', measure: 'mde_py', measureLabel: 'Major depressive episode in the past year', years: '2021–2024', population: 'teens ages 12–17', p: null, lo: null, hi: null, n: 40, suppressed: true, weight: 'ANALWT2_C4' },
-    ])
-    expect(csv.startsWith('\ufeff')).toBe(true)
-    const [header, first, second] = csv.slice(1).split('\n')
-    expect(header).toBe('cohort,measure,measure_label,years,population,estimate_pct,ci_low_pct,ci_high_pct,responses,suppressed,weight_variable')
-    expect(first).toBe('teen,mde_py,Major depressive episode in the past year,2024,"teens, ages 12–17",14.8,13.8,16.0,10917,false,ANALWT2_C1')
-    expect(second).toBe('teen,mde_py,Major depressive episode in the past year,2021–2024,teens ages 12–17,,,,40,true,ANALWT2_C4')
   })
 })

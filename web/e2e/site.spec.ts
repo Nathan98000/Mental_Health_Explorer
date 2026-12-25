@@ -16,6 +16,25 @@ const ROUTES = [
   { name: 'methods', path: 'methods' },
 ]
 
+/** Saves the page's chart, and gives the texts drawn on it: the image is drawn from this markup, caught on its way to the canvas. */
+async function downloadedChart(page: Page): Promise<{ filename: string; width: number; texts: string[]; markup: string }> {
+  await page.evaluate(() => {
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      ...src,
+      set(value: string) {
+        if (value.startsWith('data:image/svg+xml')) (window as unknown as { chartMarkup: string }).chartMarkup = decodeURIComponent(value.slice(value.indexOf(',') + 1))
+        src.set!.call(this, value)
+      },
+    })
+  })
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download chart (PNG)' }).click()])
+  const png = readFileSync(await download.path())
+  expect(png.subarray(1, 4).toString()).toBe('PNG')
+  const markup = await page.evaluate(() => (window as unknown as { chartMarkup: string }).chartMarkup)
+  return { filename: download.suggestedFilename(), width: png.readUInt32BE(16), texts: [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]), markup }
+}
+
 /** On phones the filters sit in a collapsed <details>; open it so the controls can be used. */
 async function openFilters(page: Page) {
   const summary = page.getByTestId('filters-summary')
@@ -237,13 +256,13 @@ test('an unknown indicator redirects to the default one', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Major depressive episode in the past year')
 })
 
-test('the vaping trend explains the 2021 gap and offers a table view', async ({ page }) => {
+test('the vaping trend starts in 2022 and says why', async ({ page }) => {
   await page.goto('trends/teen/nicotine_vape_py')
   await settled(page)
   await expect(page.getByText('Not available in 2021.')).toBeVisible()
-  await expect(page.getByRole('img', { name: /Nicotine vaping in the past year/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Show table' }).click()
-  await expect(page.getByRole('row', { name: /^2021/ })).toContainText('Not available')
+  const chart = page.getByRole('img', { name: 'Nicotine vaping in the past year: Teens ages 12–17, 2022–2024' })
+  await expect(chart).toBeVisible()
+  expect(await chart.locator('[data-value]').evaluateAll((els) => els.map((el) => el.getAttribute('data-value')))).toEqual(['2022', '2023', '2024'])
 })
 
 test('the suicide trend carries the 988 note above the chart', async ({ page }) => {
@@ -253,26 +272,48 @@ test('the suicide trend carries the 988 note above the chart', async ({ page }) 
   await expect(page.getByRole('listitem').filter({ hasText: 'Beginning in 2022' })).toBeVisible()
 })
 
-test('trends answer first: the headline, then the chart on the first screen, then one Change column', async ({ page }, testInfo) => {
-  await page.goto('trends/teen/suicide_thoughts?split=sex')
-  await settled(page)
-  await expect(page.getByTestId('trend-headline')).toContainText('fell in every group shown')
-  const top = await page.locator('figure').first().evaluate((el) => el.getBoundingClientRect().top)
-  expect(top).toBeLessThan(page.viewportSize()!.height)
-  await expect(page.getByRole('columnheader', { name: 'Statistically significant?' })).toHaveCount(0)
-  await expect(page.getByRole('row', { name: /^Female/ })).toContainText('Fell')
-  if (testInfo.project.name.startsWith('mobile')) {
-    const region = page.getByRole('region', { name: /compared with .*, as a table$/ })
-    const fits = await region.evaluate((el) => el.scrollWidth <= el.clientWidth)
-    expect(fits).toBe(true)
+test('Trends is the measure, its choices and the chart on the first screen, with one button in it', async ({ page }) => {
+  for (const path of ['trends/teen/mde_py', 'trends/teen/suicide_thoughts?split=sex']) {
+    await page.goto(path)
+    await settled(page)
+    const chart = page.locator('[data-testid="trend-chart"] svg')
+    expect(await chart.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(page.viewportSize()!.height)
+    await expect(page.locator('figure').getByRole('button')).toHaveText(['Download chart (PNG)'])
+    await expect(page.getByRole('main')).not.toContainText(/Had a period of at least|fell from|fell in every|See the latest estimate|Shaded bands|Larger dots|compared with|Compare from/)
+    // The one table is the chart's own numbers, for screen readers.
+    const table = page.getByRole('main').getByRole('table')
+    await expect(table).toHaveCount(1)
+    expect(await table.locator('..').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
   }
 })
 
-test('a trend with no significant change says so and draws every line solid', async ({ page }) => {
-  await page.goto('trends/young_adult/ami_py')
+test('Trends draws one chart per group on one scale, each value above its own interval', async ({ page }) => {
+  await page.goto('trends/teen/mde_py?split=family_income')
   await settled(page)
-  await expect(page.getByTestId('trend-headline')).toContainText('was about the same')
-  await expect(page.locator('figure svg [stroke-dasharray="6 4"]')).toHaveCount(0)
+  const plots = page.locator('[data-testid="trend-chart"] svg [data-panel]')
+  await expect(plots).toHaveCount(4)
+  for (const plot of await plots.all()) {
+    await expect(plot.locator('[data-value]')).toHaveCount(4)
+    const [values, intervals] = await Promise.all(['[data-value]', '[data-interval]'].map((sel) => plot.locator(sel).evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom, height: r.height })))))
+    values.forEach((v, i) => expect(v.bottom).toBeLessThanOrEqual(intervals[i].top + 1))
+    for (const i of intervals) expect(i.height).toBeGreaterThan(3)
+  }
+  await expectNoHorizontalScroll(page)
+})
+
+test('pointing at a dot, or tapping it, gives the exact estimate and interval', async ({ page }, testInfo) => {
+  await page.goto('trends/teen/mde_py')
+  await settled(page)
+  const dot = page.locator('[data-testid="trend-chart"] svg circle').last()
+  await dot.scrollIntoViewIfNeeded()
+  if (testInfo.project.name.startsWith('mobile')) await dot.tap()
+  else await dot.hover()
+  const tip = page.getByTestId('trend-tip')
+  await expect(tip).toHaveText(/^2024: 14\.8%95% CI \d+\.\d% to \d+\.\d%$/)
+  await expectNoHorizontalScroll(page)
+  if (testInfo.project.name.startsWith('mobile')) await page.getByRole('heading', { level: 1 }).tap()
+  else await page.getByRole('heading', { level: 1 }).hover()
+  await expect(tip).toHaveCount(0)
 })
 
 test('a suppressed group says "Not shown" and why', async ({ page }, testInfo) => {
@@ -321,12 +362,10 @@ test('on phones the group comparison is readable and fits, and the measures are 
 test('a downloaded chart carries its notes, the 988 note, the source and the credit', async ({ page }) => {
   await page.goto('trends/young_adult/suicide_thoughts')
   await settled(page)
-  await page.getByText('More formats').click()
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download chart (SVG)' }).click()])
-  const markup = readFileSync(await download.path(), 'utf8')
-  const texts = [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1])
+  const { filename, texts, markup } = await downloadedChart(page)
+  expect(filename).toBe('young-adult-suicide-thoughts-trend.png')
   expect(texts.join(' ')).toContain('988lifeline.org')
-  expect(texts.join(' ')).toContain('confidence interval')
+  expect(texts.join(' ')).toContain('Bars show 95% confidence intervals.')
   // The title is the finding, and the subtitle says what the percentages are of.
   expect(texts.join(' ')).toContain('No clear change in serious thoughts of suicide among young adults from 2021 to 2024')
   expect(texts.join(' ')).toContain('Share of U.S. young adults ages 18–25 who seriously thought about suicide in the past year')
@@ -334,21 +373,34 @@ test('a downloaded chart carries its notes, the 988 note, the source and the cre
   expect(markup).not.toMatch(/github|localhost|Mental Health Explorer/i)
 })
 
-test('changing the measure does not carry over years nobody chose', async ({ page }) => {
-  // The vaping questions start in 2022; marijuana is asked from 2021.
-  await page.goto('trends/teen/nicotine_vape_py')
+test('choosing a measure on Trends keeps the split, and old links that named years still open', async ({ page }) => {
+  await page.goto('trends/teen/nicotine_vape_py?split=sex&a=2023&b=2024')
+  await expect(page).toHaveURL(/\/trends\/teen\/nicotine_vape_py\?split=sex$/)
   await settled(page)
   await openFilters(page)
-  await page.getByLabel('Measure').selectOption('marijuana_py')
-  await expect(page).toHaveURL(/\/trends\/teen\/marijuana_py$/)
+  await page.getByRole('link', { name: 'Marijuana use in the past year' }).click()
+  await expect(page).toHaveURL(/\/trends\/teen\/marijuana_py\?split=sex$/)
   await settled(page)
-  await expect(page.getByTestId('trend-headline')).toContainText(/was about the same in 2024 .* as in 2021 /)
-  // Years the visitor picks do stay.
-  await page.goto('trends/teen/nicotine_vape_py?a=2023&b=2024')
+  await expect(page.getByRole('img', { name: 'Marijuana use in the past year: Teens ages 12–17, by sex, 2021–2024' })).toBeVisible()
+})
+
+test('Trends offers splits beside the chart, or above it on a phone', async ({ page }, testInfo) => {
+  await page.goto('trends/teen/mde_py')
   await settled(page)
-  await openFilters(page)
-  await page.getByLabel('Measure').selectOption('marijuana_py')
-  await expect(page).toHaveURL(/marijuana_py\?a=2023&b=2024$/)
+  const figure = page.locator('figure')
+  if (testInfo.project.name.startsWith('mobile')) {
+    await page.getByLabel('Split by').selectOption('Where they live')
+    const [menu, chart] = [await page.getByLabel('Split by').boundingBox(), await figure.boundingBox()]
+    expect(menu!.y + menu!.height).toBeLessThan(chart!.y)
+  } else {
+    await expect(page.getByRole('combobox')).toHaveCount(0)
+    await page.getByRole('radio', { name: 'Where they live' }).check()
+    const [list, chart] = [await page.getByRole('group', { name: 'Split by' }).boundingBox(), await figure.boundingBox()]
+    expect(list!.x + list!.width).toBeLessThan(chart!.x)
+    expect(chart!.width).toBeLessThan(800)
+  }
+  await expect(page).toHaveURL(/\?split=metro$/)
+  await expect(figure.locator('[data-testid="trend-chart"] [data-panel]')).toHaveCount(3)
 })
 
 test('988 can be called or texted with one tap', async ({ page }) => {
@@ -503,7 +555,7 @@ test('chart scales fit the data instead of starting at zero', async ({ page }) =
   expect(axis[0]).toBeGreaterThanOrEqual(50)
   await page.goto('trends/teen/parents_proud')
   await settled(page)
-  const chart = page.locator('figure svg[role="img"]')
+  const chart = page.locator('[data-testid="trend-chart"] svg')
   await expect(chart).toBeVisible()
   await expect(chart.getByText('0%', { exact: true })).toHaveCount(0)
 })
@@ -526,7 +578,7 @@ test('the filters show the whole choice on wide screens', async ({ page }, testI
     await settled(page)
     await expectSelectsFit(page)
   }
-  const top = await page.locator('figure svg[role="img"]').first().evaluate((el) => el.getBoundingClientRect().top)
+  const top = await page.locator('[data-testid="trend-chart"] svg').first().evaluate((el) => el.getBoundingClientRect().top)
   expect(top).toBeLessThan(720)
 })
 
@@ -547,16 +599,12 @@ test('the "Not shown" note stays on a phone screen', async ({ page }, testInfo) 
   await expectNoHorizontalScroll(page)
 })
 
-test('a chart downloaded on a phone is drawn at desktop width with end labels', async ({ page }, testInfo) => {
-  test.skip(!testInfo.project.name.startsWith('mobile'), 'phone download')
+test('a chart downloads as the same wide picture on a phone and a laptop', async ({ page }) => {
   await page.goto('trends/teen/mde_py?split=family_income')
   await settled(page)
-  await page.getByText('More formats').click()
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download chart (SVG)' }).click()])
-  const markup = readFileSync(await download.path(), 'utf8')
-  expect(Number(/^<svg[^>]*\swidth="(\d+)"/.exec(markup)?.[1])).toBeGreaterThanOrEqual(640)
-  const texts = [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1])
-  expect(texts.join(' ')).toMatch(/\d% \$75,000 or more/)
+  const { width, texts } = await downloadedChart(page)
+  expect(width).toBe(2 * (860 + 24))
+  for (const group of ['Less than $20,000', '$20,000–$49,999', '$50,000–$74,999', '$75,000 or more']) expect(texts).toContain(group)
 })
 
 for (const route of ROUTES) {

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
-import { indicatorsByTopic, onExplore, shortLabel, type Catalog, type Indicator } from '../lib/catalog'
+import { indicatorsByTopic, shortLabel, type Catalog, type Indicator } from '../lib/catalog'
 import type { Cohort } from '../lib/data'
 
 type Props = {
@@ -9,17 +9,18 @@ type Props = {
   /** The measure on the page. */
   indicator: Indicator
   hrefFor: (indicator: string) => string
+  /** Whether the page can show a measure; the others are left out. Every measure by default. */
+  shows?: (indicator: Indicator) => boolean
 }
 
 /**
- * Explore's measure chooser, in two short steps instead of one long list: a row of topics, then links to that topic's
- * measures. Choosing a topic only opens its list; the page changes when a measure is chosen. Measures the page has no year
- * for are left out.
+ * The measure chooser on Explore and Trends, in two short steps instead of one long list: a row of topics, then links to that
+ * topic's measures. Choosing a topic only opens its list; the page changes when a measure is chosen.
  */
-export function MeasurePicker({ catalog, cohort, indicator, hrefFor }: Props) {
+export function MeasurePicker({ catalog, cohort, indicator, hrefFor, shows = () => true }: Props) {
   const ids = { topic: useId(), measure: useId() }
   const topics = indicatorsByTopic(catalog, cohort)
-    .map((t) => ({ ...t, indicators: t.indicators.filter(onExplore) }))
+    .map((t) => ({ ...t, indicators: t.indicators.filter(shows) }))
     .filter((t) => t.indicators.length > 0)
   // The opened topic is remembered for the measure it was opened from, so the list follows the page after navigation.
   const here = `${cohort}/${indicator.id}`
