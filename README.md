@@ -25,6 +25,7 @@ Every number on the site is a survey-weighted estimate that passed a suppression
 | `validation/` | Local-only checks: codebook golden tables, R `survey` cross-check, codebook frequencies, regressions; `REPORT.md` |
 | `data/` | Committed pipeline outputs: estimates, availability, web catalog, manifest and JSON schemas (see `data/README.md`) |
 | `web/` | The website: `/` overview, `/explore/:cohort/:indicator` explorer, `/trends/:cohort/:indicator` trends, `/methods` methods and data dictionary; state lives in the URL (`?compare=`, `?split=`) |
+| `local/` | Not on GitHub (git-ignored): the raw NSDUH file and SAMHSA's codebooks and guides (`survey/`), working notes and design reviews |
 
 ## Running it locally
 
@@ -47,7 +48,7 @@ Pipeline (Python 3.11+):
 ```bash
 pip install -r pipeline/requirements.txt
 python -m pytest -q                                   # estimator + catalog tests (no data needed)
-export NSDUH_RAW="/path/to/NSDUH_2021_2024_Tab.txt"   # the raw file never goes in the repo
+export NSDUH_RAW="$PWD/local/survey/NSDUH_2021_2024_Tab.txt"   # git-ignored: never commit the raw file
 python -m pipeline.ingest --catalog                   # -> pipeline/.cache/catalog.parquet (all rows, catalog columns)
 python -m pipeline.harmonize                          # -> pipeline/.cache/harmonized.parquet + data/availability.json
 python -m pipeline.cube                               # -> data/estimates/{cohort}/{indicator}.json + data/manifest.json (~30 s)

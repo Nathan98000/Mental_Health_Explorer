@@ -8,8 +8,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = REPO_ROOT / "pipeline" / ".cache"      # git-ignored intermediate files
 OUTPUT_DIR = REPO_ROOT / "data"                     # committed outputs used by the site
 
-# The 1.6 GB NSDUH file never enters the repo. Point NSDUH_RAW at it, e.g.
-#   export NSDUH_RAW="$HOME/Downloads/Projects/Youth_Mental_Health/NSDUH_2021_2024_Tab.txt"
+# The 1.6 GB NSDUH file is never committed: it sits in local/, which Git ignores. Point NSDUH_RAW at it, e.g.
+#   export NSDUH_RAW="$PWD/local/survey/NSDUH_2021_2024_Tab.txt"
 RAW_ENV_VAR = "NSDUH_RAW"
 
 # Design variables (combined 2021-2024 PUF codebook, "Weights and Design Variables").
