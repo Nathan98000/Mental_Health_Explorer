@@ -636,5 +636,5 @@ test('Trends opens with the measure, without an eyebrow above it', async ({ page
     return r.height > 0 && r.bottom <= top
   }).length, h1Top)
   expect(above).toBe(0)
-  await expect(page.getByTestId('data-date')).toHaveText(/^Data generated [A-Z][a-z]+ \d{1,2}, \d{4}$/)
+  await expect(page.getByRole('main')).not.toContainText('Data generated')
 })

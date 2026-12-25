@@ -2,7 +2,6 @@ import { startTransition, useEffect, useId, useMemo, useOptimistic } from 'react
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { CohortSwitcher } from '../components/CohortSwitcher'
 import { CrisisNote } from '../components/CrisisNote'
-import { DataDate } from '../components/DataDate'
 import { Filters } from '../components/Filters'
 import { MeasurePicker } from '../components/MeasurePicker'
 import { Notices } from '../components/Notices'
@@ -97,7 +96,8 @@ function TrendsView({ catalog, state, notices }: ViewProps) {
         </div>
       ) : null}
 
-      <div className="mt-6 grid gap-x-10 gap-y-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
+      {/* The negative margin takes back most of the footer's, as on Explore. */}
+      <div className="-mb-12 mt-6 grid gap-x-10 gap-y-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
         <SplitPicker options={[{ id: '', label: NO_SPLIT }, ...splitGroups(catalog, cohort)]} value={chosen} onChange={choose} />
         <div className="min-w-0 rounded-2xl bg-surface p-4 shadow-[0_2px_0_var(--line),0_12px_32px_-18px_rgba(30,34,64,0.35)] ring-1 ring-line sm:p-6">
           {shard.status === 'loading' ? (
@@ -121,8 +121,6 @@ function TrendsView({ catalog, state, notices }: ViewProps) {
           )}
         </div>
       </div>
-      {/* Takes back most of the footer's margin, as on Explore. */}
-      <div className="-mb-12"><DataDate /></div>
     </>
   )
 }

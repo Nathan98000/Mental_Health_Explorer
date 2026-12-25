@@ -21,7 +21,8 @@ export function Layout({ children }: { children: ReactNode }) {
         </p>
       ) : null}
       <Header />
-      <main id="main" className="mx-auto min-h-screen w-full max-w-6xl flex-1 px-4 sm:px-6">
+      {/* A full screen high while anything loads, so the footer does not jump; then only as high as the page. */}
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 has-data-variant:min-h-screen sm:px-6">
         {children}
       </main>
       <Footer crisisNote={!showsCrisisNote(pathname)} />
