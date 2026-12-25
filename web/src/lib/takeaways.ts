@@ -82,48 +82,6 @@ export function tileChange(kind: ChangeKind, priorP: number, priorYear: number, 
   return `About the same as in ${priorYear}`
 }
 
-/** One headline measure for the overview's summary; `kind` is null when its first and latest years could not be tested. */
-export type OverviewItem = {
-  id: string
-  /** Its short name mid-sentence, e.g. "nicotine vaping". */
-  name: string
-  kind: ChangeKind | null
-  firstYear: number | null
-  latestYear: number | null
-}
-
-/** "a", "a and b", "a, b and c"; a shared last word is said once ("marijuana and alcohol use"). */
-function joinNames(names: string[]): string {
-  const uses = names.length > 1 && names.every((n) => n.endsWith(' use'))
-  const list = uses ? names.map((n, i) => (i < names.length - 1 ? n.slice(0, -' use'.length) : n)) : names
-  return list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`
-}
-
-const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`
-
-/**
- * The overview's answer, naming what fell, what rose (each by its tile's test) and what did not change, a sentence for each:
- * "Depression and serious thoughts of suicide fell from 2021 to 2024, and nicotine vaping fell from 2022 to 2024. Marijuana and alcohol use were about the same."
- * Null when no tile has a test.
- */
-export function overviewSummary(items: OverviewItem[]): string | null {
-  const span = (d: OverviewItem) => `from ${d.firstYear} to ${d.latestYear}`
-  const names = (list: OverviewItem[]) => joinNames(list.map((d) => d.name))
-  const of = (kind: ChangeKind | null) => items.filter((d) => d.kind === kind)
-  if (items.every((d) => d.kind === null)) return null
-  const sentences: string[] = []
-  for (const kind of ['fell', 'rose'] as const) {
-    const list = of(kind)
-    const clauses = [...new Set(list.map(span))].map((s) => `${names(list.filter((d) => span(d) === s))} ${kind} ${s}`)
-    if (clauses.length) sentences.push(sentence(clauses.length === 1 ? clauses[0] : `${clauses.slice(0, -1).join(', ')}, and ${clauses[clauses.length - 1]}`))
-  }
-  const same = of('same')
-  if (same.length) sentences.push(sentence(`${names(same)} ${same.length > 1 || same[0].id === 'suicide_thoughts' ? 'were' : 'was'} about the same${sentences.length ? '' : ' in the latest year as in the first year asked'}`))
-  const untested = of(null)
-  if (untested.length) sentences.push(sentence(`${names(untested)} could not be compared`))
-  return sentences.join(' ')
-}
-
 export type VsOverallInput = {
   overallP: number
   /** The level's own value, formatted with the overall value under the pair rule. */

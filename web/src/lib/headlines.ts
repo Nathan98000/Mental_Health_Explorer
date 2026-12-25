@@ -10,20 +10,6 @@ export const HEADLINES: Record<Cohort, readonly string[]> = {
   young_adult: ['mde_py', 'spd_py', 'suicide_thoughts', 'ami_py', 'marijuana_py', 'binge_pm'],
 }
 
-/** Short names for the overview's summary sentence, as they read mid-sentence. The tiles below it carry the full measure names. */
-export const HEADLINE_NAMES: Record<string, string> = {
-  mde_py: 'depression',
-  // Out of teens with depression only, so it is named as a share: the number of teens treated is a different question.
-  mde_any_treatment: 'the share of teens with depression who got treatment',
-  suicide_thoughts: 'serious thoughts of suicide',
-  nicotine_vape_py: 'nicotine vaping',
-  marijuana_py: 'marijuana use',
-  alcohol_pm: 'alcohol use',
-  spd_py: 'serious psychological distress',
-  ami_py: 'any mental illness',
-  binge_pm: 'binge drinking',
-}
-
 /**
  * The measure as the subject of a downloaded chart's title, e.g. "Past-year marijuana use fell among teens…". Measures that
  * don't read naturally this way are left out: their titles start with the measure's full name instead (see findingTitle).

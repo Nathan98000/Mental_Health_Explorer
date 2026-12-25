@@ -1,4 +1,4 @@
-import { changeKind, changeSentence, countWord, findingTitle, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, overviewSummary, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind, vsOverallSentence } from './takeaways'
+import { changeKind, changeSentence, countWord, findingTitle, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind, vsOverallSentence } from './takeaways'
 
 const level = { p: 0.14837, population: 'teens ages 12–17', phrase: 'had a major depressive episode in the past year', when: '2024' }
 
@@ -61,30 +61,6 @@ describe('tileChange', () => {
   })
   it('gives one decimal when a changed value rounds to the same number', () => {
     expect(tileChange('fell', 0.144, 2021, 0.136)).toBe('↓ Down from 14.4% in 2021')
-  })
-})
-
-describe('overviewSummary', () => {
-  const item = (id: string, name: string, kind: 'fell' | 'rose' | 'same' | null, firstYear = 2021) => ({ id, name, kind, firstYear, latestYear: 2024 })
-  it('names what fell, what rose and what stayed about the same, with the years', () => {
-    expect(
-      overviewSummary([
-        item('mde_py', 'depression', 'fell'),
-        item('mde_any_treatment', 'the share of teens with depression who got treatment', 'rose'),
-        item('suicide_thoughts', 'serious thoughts of suicide', 'fell'),
-        item('nicotine_vape_py', 'nicotine vaping', 'fell', 2022),
-        item('marijuana_py', 'marijuana use', 'same'),
-        item('alcohol_pm', 'alcohol use', 'same'),
-      ]),
-    ).toBe('Depression and serious thoughts of suicide fell from 2021 to 2024, and nicotine vaping fell from 2022 to 2024. The share of teens with depression who got treatment rose from 2021 to 2024. Marijuana and alcohol use were about the same.')
-  })
-  it('keeps falls and rises apart', () => {
-    expect(overviewSummary([item('a', 'binge drinking', 'rose'), item('b', 'depression', 'fell')])).toBe('Depression fell from 2021 to 2024. Binge drinking rose from 2021 to 2024.')
-  })
-  it('says so when nothing changed, and names what could not be compared', () => {
-    expect(overviewSummary([item('a', 'depression', 'same'), item('b', 'marijuana use', 'same')])).toBe('Depression and marijuana use were about the same in the latest year as in the first year asked.')
-    expect(overviewSummary([item('a', 'depression', 'fell'), item('b', 'binge drinking', null)])).toBe('Depression fell from 2021 to 2024. Binge drinking could not be compared.')
-    expect(overviewSummary([item('a', 'depression', null)])).toBeNull()
   })
 })
 
@@ -197,7 +173,6 @@ describe('wording', () => {
       tileChange('fell', 0.2, 2021, 0.15),
       tileChange('rose', 0.2, 2021, 0.25),
       tileChange('same', 0.2, 2021, 0.19),
-      overviewSummary((['fell', 'rose', 'same', null] as const).map((kind, i) => ({ id: String(i), name: 'marijuana use', kind, firstYear: 2021, latestYear: 2024 }))) as string,
       ...(['fell', 'rose', 'same'] as const).map((kind) => findingTitle({ subject: 'Marijuana use', label: 'Marijuana use', people: 'teens', yearA: 2021, yearB: 2024, series: [{ kind, a: 0.2, b: 0.1 }], split: false })),
       SUPPRESSED_TAKEAWAY,
       IMPRECISE_TAKEAWAY,

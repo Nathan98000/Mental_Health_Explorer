@@ -115,7 +115,6 @@ for (const route of ROUTES) {
 test('the overview shows the teen depression headline with a "fell" marker', async ({ page }) => {
   await page.goto('')
   await settled(page)
-  await expect(page.getByTestId('overview-summary')).toContainText(/^Depression and serious thoughts of suicide fell from 2021 to 2024/)
   const tile = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Major depressive episode in the past year' }) })
   await expect(tile).toContainText('15%')
   await expect(tile.locator('[data-change="fell"]')).toContainText('Down from')
@@ -125,7 +124,6 @@ test('the overview shows the teen depression headline with a "fell" marker', asy
 test('the overview shows treatment for depression rising, out of teens with depression', async ({ page }) => {
   await page.goto('')
   await settled(page)
-  await expect(page.getByTestId('overview-summary')).toContainText('The share of teens with depression who got treatment rose from 2021 to 2024.')
   const tile = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Treatment or medication for depression' }) })
   await expect(tile.getByTestId('tile-value')).toHaveText('52%')
   await expect(tile.locator('[data-change="rose"]')).toContainText('Up from 42% in 2021')

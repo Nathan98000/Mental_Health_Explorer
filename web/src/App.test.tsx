@@ -39,7 +39,6 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: SITE_NAME })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1, name: /how are young people/i })).toBeInTheDocument()
     const mde = (await screen.findByRole('link', { name: 'Major depressive episode in the past year' })).closest('li')!
-    expect(screen.getByTestId('overview-summary')).toHaveTextContent(/^Depression fell from 2021 to 2024\. The share of teens with depression who got treatment, serious thoughts of suicide, nicotine vaping, marijuana use and alcohol use were about the same\.$/)
     expect(screen.getByRole('heading', { level: 2, name: 'Teens at a glance' })).toBeInTheDocument()
     expect(mde).toHaveTextContent('15%')
     expect(mde).toHaveTextContent('of teens ages 12–17 in 2024')

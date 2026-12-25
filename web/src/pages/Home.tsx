@@ -4,9 +4,9 @@ import { HeadlineTile, type TileTrend } from '../components/HeadlineTile'
 import { Loading, LoadError } from '../components/Status'
 import { cohortInfo, findIndicator, type Catalog } from '../lib/catalog'
 import { seriesByYear, trendTest, type Cohort, type EstimateShard } from '../lib/data'
-import { HEADLINE_NAMES, HEADLINES } from '../lib/headlines'
+import { HEADLINES } from '../lib/headlines'
 import { DEFAULT_COHORT, explorePath, parseCohort, trendsPath } from '../lib/routes'
-import { changeKind, overviewSummary } from '../lib/takeaways'
+import { changeKind } from '../lib/takeaways'
 import { useCatalog } from '../lib/useCatalog'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useEstimates } from '../lib/useEstimates'
@@ -29,24 +29,14 @@ function tileTrend(shard: EstimateShard): TileTrend {
 function Tiles({ catalog, cohort, shards }: { catalog: Catalog; cohort: Cohort; shards: Record<string, EstimateShard> }) {
   const info = cohortInfo(catalog, cohort)
   const ids = HEADLINES[cohort].filter((id) => findIndicator(catalog, cohort, id) && shards[id])
-  const trends = new Map(ids.map((id) => [id, tileTrend(shards[id])]))
-  const summary = overviewSummary([...trends].map(([id, t]) => ({ id, name: HEADLINE_NAMES[id], kind: t.kind, firstYear: t.first?.year ?? null, latestYear: t.latest?.year ?? null })))
   return (
-    <>
-      {summary ? (
-        <p data-testid="overview-summary" className="m-0 mt-1.5 max-w-4xl text-lede text-ink">
-          {summary}
-        </p>
-      ) : null}
-      {/* The gap below each row comes from the cards (LINK_CARD), whose rows line up through a subgrid. */}
-      <ul className="m-0 mt-4 grid list-none gap-x-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
-        {ids.map((id) => {
-          const indicator = findIndicator(catalog, cohort, id)
-          const shard = shards[id]
-          return indicator ? <HeadlineTile key={id} indicator={indicator} shard={shard} cohort={info} trend={trends.get(id) as TileTrend} /> : null
-        })}
-      </ul>
-    </>
+    // The gap below each row comes from the cards (LINK_CARD), whose rows line up through a subgrid.
+    <ul className="m-0 mt-4 grid list-none gap-x-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+      {ids.map((id) => {
+        const indicator = findIndicator(catalog, cohort, id)
+        return indicator ? <HeadlineTile key={id} indicator={indicator} shard={shards[id]} cohort={info} trend={tileTrend(shards[id])} /> : null
+      })}
+    </ul>
   )
 }
 
@@ -60,10 +50,6 @@ export default function Home() {
     <>
       <section className="sm:pt-4" data-testid="hero">
         <h1 className="m-0 font-display text-display font-extrabold tracking-tight text-ink">How are young people in the U.S. doing?</h1>
-        <p className="m-0 mt-2.5 max-w-3xl text-lede text-ink-2">
-          {/* The survey's size waits for wider screens, so a phone's first screen reaches a number. */}
-          What a national survey <span className="hidden sm:inline">of about 58,000 people each year </span>says about depression, suicidal thoughts, substance use and getting help.
-        </p>
         {catalog.status === 'ready' ? (
           <div className="mt-4">
             <CohortSwitcher catalog={catalog.data} cohort={cohort} />

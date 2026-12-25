@@ -14,7 +14,7 @@ type Props = {
   indicator: Indicator
   shard: EstimateShard
   cohort: CohortInfo
-  /** The change the tile reports, worked out by the overview so its summary sentence uses the same rule. */
+  /** The change the tile reports, worked out by the overview from the shard. */
   trend: TileTrend
 }
 
