@@ -27,7 +27,8 @@ export function EstimateCard({ year, cell, population, sentence, children }: Pro
   return (
     <article className="overflow-hidden rounded-2xl bg-surface shadow-[0_2px_0_var(--line),0_12px_32px_-18px_rgba(30,34,64,0.35)] ring-1 ring-line" aria-label="Estimate">
       <div className={picture ? 'grid lg:grid-cols-2' : ''}>
-        <div className="min-w-0 p-5 sm:p-8 lg:self-center">
+        {/* A little above the middle, which keeps the number high on a laptop screen. */}
+        <div className={`min-w-0 p-5 sm:p-8 ${picture ? 'lg:self-center lg:pt-5 lg:pb-11' : ''}`}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {/* The number has the color of the filled figures beside it. */}
             <p
