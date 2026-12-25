@@ -26,3 +26,9 @@ export function axisTicks(maxPct: number): number[] {
 export function roundsAlike(cell: Cell | undefined, overall: Cell | undefined, kind: VsOverallKind | null): boolean {
   return (kind === 'higher' || kind === 'lower') && reported(cell) && reported(overall) && formatShare(cell.p) === formatShare(overall.p)
 }
+
+/** The label column of the comparison charts, in rem: room for the longest label on one line, up to a width where the longest ones wrap. */
+export function labelColumnRem(labels: string[]): number {
+  const longest = Math.max(0, ...labels.map((l) => l.length))
+  return Math.min(12.75, Math.max(6, Math.round((longest * 0.49 + 1) * 4) / 4))
+}

@@ -389,7 +389,8 @@ export function TrendChart({ title, measure, describedBy, rows, series, years, c
           csv={exports.csv}
           filename={exports.filename}
           citation={exports.citation}
-          frame={{ title: exports.title ?? measure ?? title, subtitle: exports.subtitle, hint: exportHint, legend, notes: exportNotes, url: exports.url, crisis: exports.crisis }}
+          frame={{ title: exports.title ?? measure ?? title, subtitle: exports.subtitle, hint: exportHint, legend, notes: exportNotes, crisis: exports.crisis }}
+          url={exports.url}
         />
       ) : null}
     </figure>

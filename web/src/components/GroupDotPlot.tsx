@@ -24,17 +24,20 @@ type Props = {
   precise: boolean
 }
 
+/** A level's label that may wrap, but never inside "(non-Hispanic)". */
+const wrapLabel = (label: string): ReactNode => label.split(/(\(non-Hispanic\))/).map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part))
+
 const KIND_LABEL: Record<VsOverallKind, string> = { higher: 'Higher', lower: 'Lower', similar: 'Similar' }
 
 /**
  * The columns, the same in every chart so they line up down the page: label, plot (from the sm breakpoint up), estimate,
- * comparison. On phones the plot runs across the whole row under the label instead, so it is as wide as the card allows.
+ * comparison. The label column is as wide as the longest label needs (--label-col, set by GroupComparison). On phones the plot runs across the whole row under the label instead, so it is as wide as the card allows.
  */
-const LABEL_COL = 'w-[52%] sm:w-[27%]'
+const LABEL_COL = 'w-[52%] sm:w-(--label-col)'
 const ESTIMATE_COL = 'w-[23%] sm:w-20'
-const VERSUS_COL = 'w-[25%] sm:w-28'
-/** The plot column's own edges, for the gridlines drawn once behind the rows: 5 + 7 rem of columns and the 2.5 rem gap (pr-10). */
-const PLOT_EDGES = 'left-[27%] right-[14.5rem]'
+const VERSUS_COL = 'w-[25%] sm:w-26'
+/** The plot column's own edges, for the gridlines drawn once behind the rows: 5 + 6.5 rem of columns and the 1.5 rem gap (pr-6). */
+const PLOT_EDGES = 'left-(--label-col) right-[13rem]'
 /** A phone plot fills the row, so it is as wide as the table: its cell is 52% of it. */
 const PHONE_PLOT = 'w-[calc(100%/0.52)] sm:hidden'
 
@@ -89,7 +92,7 @@ export function GroupDotPlot({ group, rows, overall, everyone, versus, maxPct, p
           </div>
         ) : null}
       </th>
-      <td className="hidden pr-10 align-middle sm:table-cell" aria-hidden="true">
+      <td className="hidden pr-6 align-middle sm:table-cell" aria-hidden="true">
         <div className="relative h-6">{marks(cell)}</div>
       </td>
       <td className={`tabular py-1.5 pr-2 align-top sm:align-middle ${bold ? 'font-bold' : ''}`}>{estimate(cell, decimal)}</td>
@@ -115,12 +118,13 @@ export function GroupDotPlot({ group, rows, overall, everyone, versus, maxPct, p
             <col className={VERSUS_COL} />
           </colgroup>
           <thead>
-            <tr className="text-left align-bottom text-ink-2">
+            {/* The background keeps the gridlines behind the rows only, however many lines the headings take. */}
+            <tr className="bg-surface text-left align-bottom text-ink-2">
               <th scope="col" className="pb-1 font-semibold">
                 <span className="sr-only">{group.label}</span>
                 {axis(PHONE_PLOT)}
               </th>
-              <td className="hidden pb-1 pr-10 sm:table-cell" aria-hidden="true">{axis('')}</td>
+              <td className="hidden pb-1 pr-6 sm:table-cell" aria-hidden="true">{axis('')}</td>
               {/* On phones the axis runs under these names, across the whole row. */}
               <th scope="col" className="pb-7 pr-2 font-semibold sm:pb-1">Estimate</th>
               <th scope="col" className="pb-7 font-semibold sm:pb-1">vs. {versus}</th>
@@ -128,7 +132,7 @@ export function GroupDotPlot({ group, rows, overall, everyone, versus, maxPct, p
           </thead>
           <tbody>
             {row('everyone', everyone, overall, { bold: true, decimal: precise, kind: null, 'data-overall': '' })}
-            {rows.map(({ level, cell, kind }) => row(level.id, level.label, cell, { decimal: roundsAlike(cell, overall, kind), kind, 'data-level': level.id }))}
+            {rows.map(({ level, cell, kind }) => row(level.id, wrapLabel(level.label), cell, { decimal: roundsAlike(cell, overall, kind), kind, 'data-level': level.id }))}
           </tbody>
         </table>
       </div>

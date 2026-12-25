@@ -7,7 +7,7 @@ type Props = {
   getSvg: () => SVGSVGElement | null
   /** File name without extension. */
   filename: string
-  /** What the image is framed with; the source line is always added. */
+  /** What the image is framed with; the source lines are always added. */
   frame: Omit<ExportFrame, 'ink' | 'muted'>
 }
 

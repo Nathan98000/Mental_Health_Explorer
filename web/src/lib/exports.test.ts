@@ -1,5 +1,5 @@
 import { CRISIS_TEXT } from '../components/CrisisNote'
-import { balanceText, EXPORT_SOURCE, exportSource, resolveCssVars, serializeSvg, toCsv, wrapText } from './exports'
+import { balanceText, EXPORT_SOURCE, resolveCssVars, serializeSvg, toCsv, wrapText } from './exports'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const tokens: Record<string, string> = { '--primary': '#c2410c', '--line': '#ede6da', '--ink': '#1e2240' }
@@ -57,9 +57,7 @@ describe('serializeSvg', () => {
     expect(out).toContain('>Male</text>')
     expect(out).toContain('>Female</text>')
     expect(out).not.toContain('stroke-dasharray')
-    expect(exportText(out, 'source')).toContain(EXPORT_SOURCE)
-    expect(exportText(out, 'source')).toMatch(/Chart: Mental Health Explorer$/)
-    expect(out).not.toContain('Early preview')
+    for (const line of EXPORT_SOURCE) expect(exportText(out, 'source')).toContain(line)
     // The chart keeps its own size and sits below the header.
     expect(out).toMatch(/<svg[^>]*width="240"[^>]*height="72"[^>]*y="\d+"/)
     expect(Number(/<svg[^>]*\sheight="(\d+)"/.exec(out)?.[1])).toBeGreaterThan(72)
@@ -89,21 +87,21 @@ function exportText(markup: string, kind: 'title' | 'subtitle' | 'hint' | 'note'
 
 describe('export notes', () => {
   const notes = ['Shaded bands show 95% confidence intervals.', 'Larger dots mark 2021 and 2024.', 'Survey change: Beginning in 2022, the questions were asked of every teen.']
-  it('draws every note and the page URL under the chart', () => {
-    const out = serializeSvg(chart(), '#fffdf8', { title: 'T', notes, url: 'https://example.org/trends/teen/mde_py' }, lookup)
+  it('draws every note under the chart', () => {
+    const out = serializeSvg(chart(), '#fffdf8', { title: 'T', notes }, lookup)
     for (const note of notes) expect(exportText(out, 'note')).toContain(note)
-    expect(exportText(out, 'source').replace(/ /g, '')).toContain('example.org/trends/teen/mde_py')
     expect(out).not.toContain(CRISIS_TEXT.slice(0, 30))
   })
   it('ends with the 988 note only for suicide measures', () => {
     const out = serializeSvg(chart(), '#fffdf8', { title: 'T', notes, crisis: true }, lookup)
     expect(exportText(out, 'note')).toMatch(/988lifeline\.org to reach the 988 Suicide & Crisis Lifeline, any time\.$/)
   })
-  it('spells the source out and gives the page without its protocol', () => {
-    expect(exportSource('https://example.org/trends/teen/mde_py')).toEqual([
-      'Source: SAMHSA, National Survey on Drug Use and Health (NSDUH), 2021–2024 public use file.',
-      'Chart: Mental Health Explorer · example.org/trends/teen/mde_py',
-    ])
+  it('ends with the source and the credit, and no address or site name', () => {
+    const wide = chart()
+    wide.setAttribute('width', '600')
+    const out = serializeSvg(wide, '#fffdf8', { title: 'T' }, lookup)
+    expect(exportText(out, 'source')).toBe('Source: SAMHSA, National Survey on Drug Use and Health (NSDUH) Chart by Nathan Nguyen, X: @NathanDNguyen')
+    expect(out).not.toMatch(/github|Mental Health Explorer/i)
   })
   it('balances a title over its lines', () => {
     expect(balanceText('one two three four five six', 22)).toEqual(['one two three', 'four five six'])

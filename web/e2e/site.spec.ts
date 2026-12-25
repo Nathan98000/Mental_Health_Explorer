@@ -318,7 +318,7 @@ test('on phones the group comparison is readable and fits, and the measures are 
   await expectTargetSize(page)
 })
 
-test('a downloaded chart carries its notes, the 988 note and the page address', async ({ page }) => {
+test('a downloaded chart carries its notes, the 988 note, the source and the credit', async ({ page }) => {
   await page.goto('trends/young_adult/suicide_thoughts')
   await settled(page)
   await page.getByText('More formats').click()
@@ -327,11 +327,11 @@ test('a downloaded chart carries its notes, the 988 note and the page address', 
   const texts = [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1])
   expect(texts.join(' ')).toContain('988lifeline.org')
   expect(texts.join(' ')).toContain('confidence interval')
-  expect(texts.join('')).toContain('/trends/young_adult/suicide_thoughts')
   // The title is the finding, and the subtitle says what the percentages are of.
   expect(texts.join(' ')).toContain('No clear change in serious thoughts of suicide among young adults from 2021 to 2024')
   expect(texts.join(' ')).toContain('Share of U.S. young adults ages 18–25 who seriously thought about suicide in the past year')
-  expect(texts.join(' ')).toContain('Source: SAMHSA, National Survey on Drug Use and Health (NSDUH), 2021–2024 public use file.')
+  expect(texts.slice(-2)).toEqual(['Source: SAMHSA, National Survey on Drug Use and Health (NSDUH)', 'Chart by Nathan Nguyen, X: @NathanDNguyen'])
+  expect(markup).not.toMatch(/github|localhost|Mental Health Explorer/i)
 })
 
 test('changing the measure does not carry over years nobody chose', async ({ page }) => {
@@ -380,7 +380,6 @@ test('the explorer shows the number high on the page, as a picture of 100 people
   await settled(page)
   const top = await page.getByTestId('estimate-value').evaluate((el) => el.getBoundingClientRect().top)
   expect(top).toBeLessThan(560)
-  await expect(page.getByTestId('data-date')).toHaveText(/^Data generated [A-Z][a-z]+ \d{1,2}, \d{4}$/)
   const picture = page.getByTestId('people-chart')
   // By role, so the hidden copy that the download is drawn from is not counted.
   const people = picture.getByRole('img', { name: 'Picture of 100 teens ages 12–17, with 15 colored in.' })
@@ -417,6 +416,8 @@ test("the explorer's one download is the picture with its number", async ({ page
   expect(text).toContain('Share of U.S. teens ages 12–17 who seriously thought about suicide in the past year, 2024')
   expect(text).toContain('10%')
   expect(text).toContain('988lifeline.org')
+  expect(text).toMatch(/Source: SAMHSA, National Survey on Drug Use and Health \(NSDUH\) Chart by Nathan Nguyen, X: @NathanDNguyen$/)
+  expect(markup).not.toMatch(/github|localhost|Mental Health Explorer/i)
 })
 
 test('navigation keeps the measure', async ({ page }) => {
@@ -468,6 +469,18 @@ test('the group comparison is compact: one heading per table and short rows', as
     const heights = await comparisonRowHeights(page)
     expect(heights.length).toBeGreaterThan(0)
     expect(Math.max(...heights)).toBeLessThanOrEqual(72)
+    // The charts stand beside the choices instead of stretching across the page, and short labels leave no wide gap before the plot.
+    const main = (await page.getByRole('main').boundingBox())!
+    const chart = (await page.locator('[data-comparison="sex"]').boundingBox())!
+    const choices = (await page.getByRole('group', { name: 'Choose one or more' }).boundingBox())!
+    expect(chart.width).toBeLessThan(main.width * 0.75)
+    expect(choices.x + choices.width).toBeLessThan(chart.x)
+    // The definition below lines up with the charts.
+    const definition = (await page.getByText(/^Had a period of at least two weeks/).boundingBox())!
+    expect(Math.abs(definition.x - chart.x)).toBeLessThanOrEqual(2)
+    expect(Math.abs(definition.width - chart.width)).toBeLessThanOrEqual(2)
+    const label = (await page.locator('[data-comparison="sex"] [data-group-label]').first().boundingBox())!
+    expect(label.width).toBeLessThan(120)
   }
 })
 

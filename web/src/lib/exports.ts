@@ -3,7 +3,7 @@
  * subtitle, legend and source lines (every var(--token) resolved to a color first), and a citation.
  */
 import { CRISIS_TEXT } from '../components/CrisisNote'
-import { EARLY_PREVIEW, SITE_NAME } from './site'
+import { SITE_NAME } from './site'
 import { symbolShape, type SymbolName } from './symbols'
 
 export type CsvRow = {
@@ -60,8 +60,8 @@ export function downloadText(filename: string, text: string, type: string): void
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const EXPORT_FONT = 'Inter Variable, Inter, system-ui, sans-serif'
-/** The data source under every exported image, spelled out for readers who see only the image. */
-export const EXPORT_SOURCE = 'Source: SAMHSA, National Survey on Drug Use and Health (NSDUH), 2021–2024 public use file.'
+/** The lines under every exported image, for readers who see only the image: the data source, then who made the chart. */
+export const EXPORT_SOURCE = ['Source: SAMHSA, National Survey on Drug Use and Health (NSDUH)', 'Chart by Nathan Nguyen, X: @NathanDNguyen'] as const
 
 /** The tokens SVGs use, for when a computed style is unavailable (tests, detached documents). */
 export const TOKEN_FALLBACKS: Record<string, string> = {
@@ -120,8 +120,6 @@ export type ExportFrame = {
   notes?: string[]
   /** Suicide measures: the 988 note is the last note. */
   crisis?: boolean
-  /** The page the chart is from, given under the source. */
-  url?: string
   /** Text colors; the light theme by default. */
   ink?: string
   muted?: string
@@ -190,11 +188,6 @@ export function wrapText(text: string, max: number): string[] {
   }
   if (line) lines.push(line)
   return lines
-}
-
-/** The lines under every exported image: the data source, then the site and the page's address (and, while the site is in preview, a note saying so). */
-export function exportSource(url?: string): string[] {
-  return [EXPORT_SOURCE, [`Chart: ${SITE_NAME}`, url?.replace(/^https?:\/\//, ''), EARLY_PREVIEW ? 'Early preview' : null].filter(Boolean).join(' · ')]
 }
 
 /** A stand-alone copy of the chart (var() resolved, explicit size), framed with a title, subtitle, legend and source lines. */
@@ -271,7 +264,7 @@ export function framedSvg(svg: SVGSVGElement, background: string, frame?: Export
     bottom += 8
     root.append(svgEl('line', { x1: PAD, x2: width - PAD, y1: bottom, y2: bottom, stroke: line, 'stroke-width': 1 }))
     bottom += 6
-    for (const text of exportSource(frame.url).flatMap((s) => wrapText(s, columns(12, REGULAR_CHAR)))) {
+    for (const text of EXPORT_SOURCE.flatMap((s) => wrapText(s, columns(12, REGULAR_CHAR)))) {
       bottom += NOTE_LINE
       root.append(svgEl('text', { x: PAD, y: bottom, fill: muted, 'font-size': 12, 'data-export-source': '' }, text))
     }

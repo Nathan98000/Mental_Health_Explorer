@@ -10,12 +10,14 @@ type Props = {
   /** Base file name without extension. */
   filename: string
   citation: string
-  /** What the exported image is framed with: title, subtitle, legend, notes, the 988 note and the page URL; the source line is always added. */
-  frame: Omit<ExportFrame, 'ink' | 'muted' | 'source'>
+  /** What the exported image is framed with: title, subtitle, legend, notes and the 988 note; the source lines are always added. */
+  frame: Omit<ExportFrame, 'ink' | 'muted'>
+  /** The page to share; the address bar's by default. */
+  url?: string
 }
 
 /** Download buttons for a chart (data as CSV, the chart as PNG, SVG under "More formats") and a copyable citation. */
-export function ChartExports({ getSvg, csv, filename, citation, frame }: Props) {
+export function ChartExports({ getSvg, csv, filename, citation, frame, url }: Props) {
   const theme = useChartTheme()
   const [message, setMessage] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -44,7 +46,7 @@ export function ChartExports({ getSvg, csv, filename, citation, frame }: Props) 
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   const share = async () => {
     try {
-      await navigator.share({ title: frame.title, url: frame.url ?? window.location.href })
+      await navigator.share({ title: frame.title, url: url ?? window.location.href })
       setMessage(null)
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('Sharing is not available here; copy the address instead.')

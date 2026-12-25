@@ -69,6 +69,7 @@ describe('Explore page', () => {
     expect(screen.queryByTestId('measure-definition')).not.toBeInTheDocument()
     expect(screen.getAllByText(/^Had a period of at least two weeks/)).toHaveLength(1)
     expect(screen.getByText(/^Had a period of at least two weeks/).closest('section')).toHaveTextContent(/^About this measure/)
+    expect(screen.queryByText(/Measured as|Source variable|Data generated/)).toBeNull()
   })
   it('says "Not shown" with the reason for a suppressed estimate, and has no image to download', async () => {
     const reasons = { 'estimate is 0% or 100%': "Everyone surveyed in this group gave the same answer, so this can't be estimated reliably.", 'estimate is too imprecise': 'This estimate is too imprecise to report reliably.' }

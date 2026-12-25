@@ -1,5 +1,5 @@
 import type { Cell } from './data'
-import { axisTicks, niceMaxPct, roundsAlike } from './groups'
+import { axisTicks, labelColumnRem, niceMaxPct, roundsAlike } from './groups'
 
 describe('niceMaxPct', () => {
   it('picks the first nice maximum at or above the largest value', () => {
@@ -31,5 +31,13 @@ describe('roundsAlike', () => {
     expect(roundsAlike(cell(0.484), cell(0.476), 'similar')).toBe(false)
     expect(roundsAlike(cell(0.49), cell(0.476), 'higher')).toBe(false)
     expect(roundsAlike(undefined, cell(0.476), 'higher')).toBe(false)
+  })
+})
+
+describe('labelColumnRem', () => {
+  it('fits the longest label, within limits', () => {
+    expect(labelColumnRem(['All teens', '12–13', 'Male'])).toBe(6)
+    expect(labelColumnRem(['All young adults', 'Male'])).toBe(8.75)
+    expect(labelColumnRem(['All teens', 'Native Hawaiian or Pacific Islander (non-Hispanic)'])).toBe(12.75)
   })
 })

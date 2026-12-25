@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { ChartExports } from './ChartExports'
 
-const props = { csv: 'a\n', filename: 'chart', citation: 'Cite me.', frame: { title: 'Major depressive episode in the past year', url: 'https://example.org/explore/teen/mde_py' } }
+const props = { csv: 'a\n', filename: 'chart', citation: 'Cite me.', frame: { title: 'Major depressive episode in the past year' }, url: 'https://example.org/explore/teen/mde_py' }
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -24,6 +24,6 @@ describe('ChartExports', () => {
     vi.stubGlobal('navigator', { ...navigator, share })
     render(<ChartExports {...props} />)
     await userEvent.click(screen.getByRole('button', { name: 'Share' }))
-    expect(share).toHaveBeenCalledWith({ title: props.frame.title, url: props.frame.url })
+    expect(share).toHaveBeenCalledWith({ title: props.frame.title, url: props.url })
   })
 })

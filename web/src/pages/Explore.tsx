@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { CohortSwitcher } from '../components/CohortSwitcher'
 import { CrisisNote } from '../components/CrisisNote'
-import { DataDate } from '../components/DataDate'
 import { DownloadPng } from '../components/DownloadPng'
 import { EstimateCard } from '../components/EstimateCard'
 import { Filters } from '../components/Filters'
@@ -14,7 +13,7 @@ import { Loading, LoadError } from '../components/Status'
 import { cohortInfo, EXPLORE_YEAR, firstYear, isSuicideMeasure, latestYear, onExplore, topicLabel, type Catalog } from '../lib/catalog'
 import { loadEstimates } from '../lib/data'
 import { safeFilename } from '../lib/exports'
-import { absoluteUrl, exploreCohortPath, explorePath, resolveExplore, trendsPath, type ExploreState } from '../lib/routes'
+import { exploreCohortPath, explorePath, resolveExplore, trendsPath, type ExploreState } from '../lib/routes'
 import { exploreSummary } from '../lib/summary'
 import { imageSubtitle } from '../lib/trends'
 import { useCatalog } from '../lib/useCatalog'
@@ -22,10 +21,10 @@ import { DocumentTitle } from '../lib/useDocumentTitle'
 import { usePrefetchShard } from '../lib/usePrefetchShard'
 import { useResource } from '../lib/useResource'
 
-type ViewProps = { catalog: Catalog; state: ExploreState; normalized: string; notices: string[] }
+type ViewProps = { catalog: Catalog; state: ExploreState; notices: string[] }
 
 /** The number for everyone and the group comparisons. */
-function Results({ catalog, state, normalized }: Omit<ViewProps, 'notices'>) {
+function Results({ catalog, state }: Omit<ViewProps, 'notices'>) {
   const { cohort, indicator, compare } = state
   const navigate = useNavigate()
   const info = cohortInfo(catalog, cohort)
@@ -52,7 +51,6 @@ function Results({ catalog, state, normalized }: Omit<ViewProps, 'notices'>) {
               frame={{
                 title: indicator.label,
                 subtitle: `${imageSubtitle(indicator, info.phrase)}, ${EXPLORE_YEAR}`,
-                url: absoluteUrl(normalized),
                 crisis: isSuicideMeasure(indicator.id),
               }}
             />
@@ -77,7 +75,7 @@ function Results({ catalog, state, normalized }: Omit<ViewProps, 'notices'>) {
   )
 }
 
-function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
+function ExploreView({ catalog, state, notices }: ViewProps) {
   const { cohort, indicator, compare } = state
   const info = cohortInfo(catalog, cohort)
   const chosen = compare.map((g) => g.id)
@@ -105,7 +103,7 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
       ) : null}
 
       {onExplore(indicator) ? (
-        <Results catalog={catalog} state={state} normalized={normalized} />
+        <Results catalog={catalog} state={state} />
       ) : (
         // Left out of the picker, but old links and the menu on its Trends page still lead here.
         <p className="m-0 mt-6 rounded-2xl bg-surface p-4 text-ink ring-1 ring-line sm:p-6" data-testid="not-available">
@@ -116,21 +114,20 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
         </p>
       )}
 
-      <section className="mt-10 max-w-3xl border-t border-line pt-8 sm:mt-12" aria-labelledby="about-measure">
+      {/* The same two columns as the group comparison, so the text lines up with the charts above it. The negative margin
+          takes back most of the footer's, leaving the same space below the text as above it. */}
+      <section className="-mb-12 mt-10 grid gap-x-10 gap-y-2 border-t border-line pt-8 sm:mt-12 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-baseline" aria-labelledby="about-measure">
         <h2 id="about-measure" className="m-0 font-display text-h2 font-bold text-ink">About this measure</h2>
-        <p className="m-0 mt-2 text-ink">{indicator.definition}</p>
-        <p className="m-0 mt-2 text-sm text-ink-2">
-          Measured as: {indicator.universe_phrase ? `among ${info.people} ${indicator.universe_phrase}, those who ${indicator.phrase}` : `${info.people} who ${indicator.phrase}`}. Source variable{' '}
-          <code className="rounded bg-surface-cool px-1">{indicator.source}</code> in the NSDUH public use file.
-        </p>
-        {indicator.caveats.length ? (
-          <ul className="mt-2 mb-0 list-disc space-y-1 pl-5 text-sm text-ink-2">
-            {indicator.caveats.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        ) : null}
-        <DataDate />
+        <div className="min-w-0 max-w-[46rem] lg:max-w-none">
+          <p className="m-0 text-pretty text-ink lg:text-balance lg:text-base">{indicator.definition}</p>
+          {indicator.caveats.length ? (
+            <ul className="mt-2 mb-0 list-disc space-y-1 pl-5 text-sm text-ink-2">
+              {indicator.caveats.map((c) => (
+                <li key={c} className="text-pretty">{c}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
       </section>
     </>
   )
@@ -156,5 +153,5 @@ export default function Explore() {
   const carried = (location.state as { notices?: string[] } | null)?.notices ?? []
   const notices = resolved.notices.length ? resolved.notices : carried
   // No key: the measure picker stays in place, and keeps the keyboard's position, when the measure changes.
-  return <ExploreView catalog={catalog.data} state={resolved.state} normalized={resolved.normalized} notices={notices} />
+  return <ExploreView catalog={catalog.data} state={resolved.state} notices={notices} />
 }
