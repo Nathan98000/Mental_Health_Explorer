@@ -35,7 +35,7 @@ const KEY_TERMS: [string, string][] = [
   ['Share (percentage)', 'The percentage of a group who answered yes, for example 15% of teens ages 12–17. Some measures are out of a smaller group, such as teens who had a major depressive episode; the line under each number says which group.'],
   ['95% confidence interval', 'Because the survey asks a sample of people rather than everyone, every estimate has some uncertainty. The 95% confidence interval is the range the true value most likely falls in. A wide interval usually means few people in that group answered.'],
   ['Statistically significant', 'We say a number fell, rose, or is higher or lower than another only when a statistical test shows the difference is unlikely to be due to chance (p < 0.05). Otherwise we say it is about the same or similar. A significant difference doesn’t explain why it happened.'],
-  ['Not reported', 'When too few people in a group answered, or an estimate is too imprecise, we leave the number out rather than show something misleading. Tap or hover over the dash to see why.'],
+  ['Not shown', 'When too few people in a group answered, or an estimate is too imprecise, we leave the number out rather than show something misleading. Tap or hover over “Not shown” to see why.'],
   ['Not available', 'The measure is not in the data for that year.'],
   ['Years combined', 'Combining years gives more answers for small groups. The result is an average for one year in that span.'],
   ['Past year, past month', 'The 12 months, or the 30 days, before the survey interview.'],
@@ -318,7 +318,7 @@ export default function Methods() {
             <p>
               Following Table 11.1 of the public use file users&rsquo; guide, an estimate is suppressed when it is based on fewer than 50 respondents,
               when it is too imprecise (its relative standard error on the log scale is above the guide&rsquo;s threshold), or when no one in the group
-              answered the question. A suppressed estimate appears as a dash; hovering or focusing it shows the reason.
+              answered the question. A suppressed estimate appears as &ldquo;Not shown&rdquo;; hovering or focusing it shows the reason.
             </p>
           </Section>
 

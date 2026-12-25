@@ -1,6 +1,6 @@
 /**
  * Chart exports: CSV of the rows behind a view, SVG and PNG of a chart framed with a title,
- * subtitle, legend and source line (every var(--token) resolved to a color first), and a citation.
+ * subtitle, legend and source lines (every var(--token) resolved to a color first), and a citation.
  */
 import { CRISIS_TEXT } from '../components/CrisisNote'
 import { EARLY_PREVIEW, SITE_NAME } from './site'
@@ -60,8 +60,8 @@ export function downloadText(filename: string, text: string, type: string): void
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const EXPORT_FONT = 'Inter Variable, Inter, system-ui, sans-serif'
-/** The source line under every exported image. */
-export const EXPORT_SOURCE = `Source: SAMHSA NSDUH 2021–2024 public use file · ${SITE_NAME}`
+/** The data source under every exported image, spelled out for readers who see only the image. */
+export const EXPORT_SOURCE = 'Source: SAMHSA, National Survey on Drug Use and Health (NSDUH), 2021–2024 public use file.'
 
 /** The tokens SVGs use, for when a computed style is unavailable (tests, detached documents). */
 export const TOKEN_FALLBACKS: Record<string, string> = {
@@ -111,17 +111,18 @@ export type ExportLegendItem = { label: string; color: string; symbol?: SymbolNa
 
 export type ExportFrame = {
   title: string
-  /** Population and years, e.g. "Teens ages 12–17, by sex · 2021–2024". */
+  /** What is measured and for whom, e.g. "Share of U.S. teens ages 12–17 who used marijuana in the past year, by sex". */
   subtitle?: string
+  /** How to read the chart, in smaller type under the subtitle, e.g. "Shaded bands show 95% confidence intervals." */
+  hint?: string
   /** Given when there are several series. */
   legend?: ExportLegendItem[]
-  /** Sentences drawn between the chart and the source line (intervals, survey changes, gaps). */
+  /** Sentences drawn between the chart and the source lines (survey changes, gaps). */
   notes?: string[]
   /** Suicide measures: the 988 note is the last note. */
   crisis?: boolean
-  /** The page the chart is from, added to the source line. */
+  /** The page the chart is from, given under the source. */
   url?: string
-  source?: string
   /** Text colors; the light theme by default. */
   ink?: string
   muted?: string
@@ -139,11 +140,29 @@ function chartSize(svg: SVGSVGElement): { width: number; height: number } {
 }
 
 const PAD = 20
+/** Space added on each side of the chart, so its axis labels line up with the text above and below. */
+const CHART_PAD = 12
 const CHAR_WIDTH = 6.5
-const NOTE_LINE = 16
-/** Rough character widths of the 18 px title and the 13 px subtitle, for wrapping. */
-const TITLE_CHAR_WIDTH = 10
-const SUBTITLE_CHAR_WIDTH = 7
+const NOTE_LINE = 17
+/** Wrapped lines of about the same length, so a title never leaves one word alone on its last line. */
+export function balanceText(text: string, max: number): string[] {
+  let lines = wrapText(text, max)
+  for (let columns = max - 1; columns > 0; columns--) {
+    const tighter = wrapText(text, columns)
+    if (tighter.length > lines.length) break
+    lines = tighter
+  }
+  return lines
+}
+
+/** Average character width as a share of the font size, bold and regular, for wrapping. */
+const BOLD_CHAR = 0.53
+const REGULAR_CHAR = 0.54
+/** Title and subtitle sizes: larger on a wide image, so they stay readable when it is scaled down. */
+function headingSizes(width: number): { title: number; subtitle: number } {
+  if (width >= 800) return { title: 24, subtitle: 16 }
+  return width >= 600 ? { title: 20, subtitle: 14 } : { title: 18, subtitle: 13 }
+}
 
 /** Upper-case the first letter, e.g. "teens ages 12–17 · 2024" -> "Teens ages 12–17 · 2024". */
 export function capitalize(text: string): string {
@@ -174,20 +193,21 @@ export function wrapText(text: string, max: number): string[] {
   return lines
 }
 
-/** The line under every exported image: the data source, the page and, while the site is in preview, a note saying so. */
-export function exportSource(url?: string): string {
-  return [EXPORT_SOURCE, url, EARLY_PREVIEW ? 'Early preview' : null].filter(Boolean).join(' · ')
+/** The lines under every exported image: the data source, then the site and the page's address (and, while the site is in preview, a note saying so). */
+export function exportSource(url?: string): string[] {
+  return [EXPORT_SOURCE, [`Chart: ${SITE_NAME}`, url?.replace(/^https?:\/\//, ''), EARLY_PREVIEW ? 'Early preview' : null].filter(Boolean).join(' · ')]
 }
 
-/** A stand-alone copy of the chart (var() resolved, explicit size), framed with a title, subtitle, legend and source line. */
+/** A stand-alone copy of the chart (var() resolved, explicit size), framed with a title, subtitle, legend and source lines. */
 export function framedSvg(svg: SVGSVGElement, background: string, frame?: ExportFrame, lookup: CssVarLookup = rootCssVarLookup()): { markup: string; width: number; height: number } {
-  const { width, height } = chartSize(svg)
+  const { width: chartWidth, height } = chartSize(svg)
+  const width = frame ? chartWidth + 2 * CHART_PAD : chartWidth
   const chart = svg.cloneNode(true) as SVGSVGElement
   for (const node of [chart, ...chart.querySelectorAll('*')]) {
     for (const attr of [...node.attributes]) if (attr.value.includes('var(')) node.setAttribute(attr.name, resolveCssVars(attr.value, lookup))
   }
   chart.removeAttribute('class')
-  chart.setAttribute('width', String(width))
+  chart.setAttribute('width', String(chartWidth))
   chart.setAttribute('height', String(height))
   chart.setAttribute('style', `background:${background};${resolveCssVars(svg.getAttribute('style') ?? '', lookup)}`)
 
@@ -199,15 +219,23 @@ export function framedSvg(svg: SVGSVGElement, background: string, frame?: Export
   if (frame) {
     const ink = frame.ink ?? TOKEN_FALLBACKS['--ink']
     const muted = frame.muted ?? TOKEN_FALLBACKS['--muted']
+    const size = headingSizes(width)
+    const columns = (fontSize: number, share: number) => Math.max(12, Math.floor((width - 2 * PAD) / (fontSize * share)))
     let y = PAD
-    wrapText(frame.title, Math.max(12, Math.floor((width - 2 * PAD) / TITLE_CHAR_WIDTH))).forEach((text, i) => {
-      y += i === 0 ? 18 : 22
-      root.append(svgEl('text', { x: PAD, y, fill: ink, 'font-size': 18, 'font-weight': 700, 'data-export-title': '' }, text))
+    balanceText(frame.title, columns(size.title, BOLD_CHAR)).forEach((text, i) => {
+      y += Math.round(size.title * (i === 0 ? 1 : 1.25))
+      root.append(svgEl('text', { x: PAD, y, fill: ink, 'font-size': size.title, 'font-weight': 700, 'data-export-title': '' }, text))
     })
     if (frame.subtitle) {
-      wrapText(frame.subtitle, Math.max(16, Math.floor((width - 2 * PAD) / SUBTITLE_CHAR_WIDTH))).forEach((text, i) => {
-        y += i === 0 ? 20 : 17
-        root.append(svgEl('text', { x: PAD, y, fill: muted, 'font-size': 13, 'data-export-subtitle': '' }, text))
+      balanceText(frame.subtitle, columns(size.subtitle, REGULAR_CHAR)).forEach((text, i) => {
+        y += Math.round(size.subtitle * (i === 0 ? 1.65 : 1.35))
+        root.append(svgEl('text', { x: PAD, y, fill: ink, 'font-size': size.subtitle, 'data-export-subtitle': '' }, text))
+      })
+    }
+    if (frame.hint) {
+      wrapText(frame.hint, columns(13, REGULAR_CHAR)).forEach((text, i) => {
+        y += i === 0 ? 22 : 17
+        root.append(svgEl('text', { x: PAD, y, fill: muted, 'font-size': 13, 'data-export-hint': '' }, text))
       })
     }
     if (frame.legend?.length) {
@@ -229,23 +257,26 @@ export function framedSvg(svg: SVGSVGElement, background: string, frame?: Export
       }
     }
     chartTop = y + 12
-    chart.setAttribute('x', '0')
+    chart.setAttribute('x', String(CHART_PAD))
     chart.setAttribute('y', String(chartTop))
     root.append(chart)
-    const max = Math.max(20, Math.floor((width - 2 * PAD) / CHAR_WIDTH))
-    let line = chartTop + height + 4
+    const line = TOKEN_FALLBACKS['--line']
+    let bottom = chartTop + height + 4
     for (const note of [...(frame.notes ?? []), ...(frame.crisis ? [CRISIS_TEXT] : [])]) {
-      for (const text of wrapText(note, max)) {
-        line += NOTE_LINE
-        root.append(svgEl('text', { x: PAD, y: line, fill: ink, 'font-size': 12, 'data-export-note': '' }, text))
+      for (const text of wrapText(note, columns(13, REGULAR_CHAR))) {
+        bottom += NOTE_LINE
+        root.append(svgEl('text', { x: PAD, y: bottom, fill: ink, 'font-size': 13, 'data-export-note': '' }, text))
       }
-      line += 4
+      bottom += 5
     }
-    for (const text of wrapText(frame.source ?? exportSource(frame.url), Math.floor((width - 2 * PAD) / 6))) {
-      line += 15
-      root.append(svgEl('text', { x: PAD, y: line, fill: muted, 'font-size': 11, 'data-export-source': '' }, text))
+    bottom += 8
+    root.append(svgEl('line', { x1: PAD, x2: width - PAD, y1: bottom, y2: bottom, stroke: line, 'stroke-width': 1 }))
+    bottom += 6
+    for (const text of exportSource(frame.url).flatMap((s) => wrapText(s, columns(12, REGULAR_CHAR)))) {
+      bottom += NOTE_LINE
+      root.append(svgEl('text', { x: PAD, y: bottom, fill: muted, 'font-size': 12, 'data-export-source': '' }, text))
     }
-    total = line + PAD
+    total = bottom + PAD
   } else {
     root.append(chart)
   }
@@ -254,7 +285,7 @@ export function framedSvg(svg: SVGSVGElement, background: string, frame?: Export
   return { markup: new XMLSerializer().serializeToString(root), width, height: total }
 }
 
-/** Stand-alone SVG markup for a chart: namespaces, an explicit size, an opaque background and, with a frame, the title, legend and source line. */
+/** Stand-alone SVG markup for a chart: namespaces, an explicit size, an opaque background and, with a frame, the title, legend and source lines. */
 export function serializeSvg(svg: SVGSVGElement, background: string, frame?: ExportFrame, lookup?: CssVarLookup): string {
   return framedSvg(svg, background, frame, lookup).markup
 }

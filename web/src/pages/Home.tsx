@@ -4,7 +4,7 @@ import { HeadlineTile, type TileTrend } from '../components/HeadlineTile'
 import { Loading, LoadError } from '../components/Status'
 import { cohortInfo, findIndicator, type Catalog } from '../lib/catalog'
 import { seriesByYear, trendTest, type Cohort, type EstimateShard } from '../lib/data'
-import { HEADLINES, SUBSET_OF } from '../lib/headlines'
+import { HEADLINE_NAMES, HEADLINES, SUBSET_OF } from '../lib/headlines'
 import { DEFAULT_COHORT, explorePath, parseCohort, trendsPath } from '../lib/routes'
 import { changeKind, overviewSummary } from '../lib/takeaways'
 import { useCatalog } from '../lib/useCatalog'
@@ -36,16 +36,16 @@ function Tiles({ catalog, cohort, shards }: { catalog: Catalog; cohort: Cohort; 
   const info = cohortInfo(catalog, cohort)
   const ids = HEADLINES[cohort].filter((id) => findIndicator(catalog, cohort, id) && shards[id])
   const trends = new Map(ids.map((id) => [id, tileTrend(shards[id])]))
-  const latestYears = new Set([...trends.values()].flatMap((t) => (t.latest ? [t.latest.year] : [])))
-  const summary = overviewSummary([...trends.values()].map((t) => t.kind), latestYears.size === 1 ? [...latestYears][0] : null)
+  const summary = overviewSummary([...trends].map(([id, t]) => ({ id, name: HEADLINE_NAMES[id], kind: t.kind, firstYear: t.first?.year ?? null, latestYear: t.latest?.year ?? null, partOf: SUBSET_OF[id] })))
   return (
     <>
       {summary ? (
-        <p data-testid="overview-summary" className="m-0 mt-3 max-w-3xl text-lede text-ink">
+        <p data-testid="overview-summary" className="m-0 mt-1.5 max-w-4xl text-lede text-ink">
           {summary}
         </p>
       ) : null}
-      <ul className="mt-5 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+      {/* The gap below each row comes from the cards (LINK_CARD), whose rows line up through a subgrid. */}
+      <ul className="m-0 mt-4 grid list-none gap-x-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
         {ids.map((id) => {
           const indicator = findIndicator(catalog, cohort, id)
           const shard = shards[id]
@@ -68,26 +68,21 @@ export default function Home() {
   const estimates = useEstimates(cohort, HEADLINES[cohort])
   return (
     <>
-      <section className="pt-4 sm:pt-8" data-testid="hero">
-        <div className="max-w-2xl">
-          <h1 className="m-0 font-display text-display font-extrabold tracking-tight text-ink">
-            How are young people in the U.S. doing?
-          </h1>
-          <p className="m-0 mt-3 text-lede text-ink-2 sm:mt-4">
-            Explore what a national survey of about 58,000 people each year says about depression, suicidal
-            thoughts, substance use and getting help — for teens ages 12–17 and young adults ages 18–25.
-          </p>
-        </div>
+      <section className="sm:pt-4" data-testid="hero">
+        <h1 className="m-0 font-display text-display font-extrabold tracking-tight text-ink">How are young people in the U.S. doing?</h1>
+        <p className="m-0 mt-2.5 max-w-3xl text-lede text-ink-2">
+          {/* The survey's size waits for wider screens, so a phone's first screen reaches a number. */}
+          What a national survey <span className="hidden sm:inline">of about 58,000 people each year </span>says about depression, suicidal thoughts, substance use and getting help.
+        </p>
         {catalog.status === 'ready' ? (
-          <div className="mt-5">
+          <div className="mt-4">
             <CohortSwitcher catalog={catalog.data} cohort={cohort} />
           </div>
         ) : null}
       </section>
 
-      <section className="mt-10 sm:mt-12" aria-labelledby="at-a-glance">
-        <h2 id="at-a-glance" className="m-0 font-display text-h2 font-bold text-ink">At a glance</h2>
-        <p className="m-0 mt-2 max-w-3xl text-ink-2">The latest year for six headline measures, with the change since the first year each was asked. Select a measure to explore it.</p>
+      <section className="mt-5 sm:mt-8" aria-labelledby="at-a-glance">
+        <h2 id="at-a-glance" className="m-0 font-display text-h2 font-bold text-ink">{catalog.status === 'ready' ? `${cohortInfo(catalog.data, cohort).label} at a glance` : 'At a glance'}</h2>
         {catalog.status === 'error' || estimates.status === 'error' ? (
           <LoadError />
         ) : catalog.status === 'loading' || estimates.status === 'loading' ? (
@@ -97,7 +92,7 @@ export default function Home() {
         )}
       </section>
 
-      <section className="mt-10 border-t border-line pt-8 sm:mt-12" aria-labelledby="explore-the-data">
+      <section className="mt-6 border-t border-line pt-8 sm:mt-8" aria-labelledby="explore-the-data">
         <h2 id="explore-the-data" className="m-0 font-display text-h2 font-bold text-ink">Explore the data</h2>
         <ul className="m-0 mt-4 flex list-none flex-wrap gap-x-8 gap-y-3 p-0 text-lede">
           {live.map((item) => (
@@ -109,8 +104,6 @@ export default function Home() {
           ))}
         </ul>
       </section>
-
-      <p className="m-0 mt-10 text-ink-2 sm:mt-12">Coming soon: who&apos;s most affected, what goes together, and an advanced mode.</p>
     </>
   )
 }

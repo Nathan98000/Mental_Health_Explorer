@@ -37,6 +37,14 @@ describe('oneInN', () => {
     expect(oneInN(0.6)).toBeNull()
     expect(oneInN(0)).toBeNull()
   })
+  it('is null below 5% and when the nearest "1 in N" is more than 2 points away', () => {
+    expect(oneInN(0.04)).toBeNull()
+    expect(oneInN(0.05)).toBe('1 in 20')
+    expect(oneInN(0.28)).toBeNull()
+    expect(oneInN(0.31)).toBeNull()
+    expect(oneInN(0.27)).toBe('1 in 4')
+    expect(oneInN(0.32)).toBe('1 in 3')
+  })
 })
 
 describe('formatCount', () => {

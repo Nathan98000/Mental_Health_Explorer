@@ -39,7 +39,9 @@ describe('resolveExplore', () => {
     expect(resolveExplore(catalog, 'teen', 'mde_py', q('year=2022')).state.yearSet).toBe('2022')
     const unknown = resolveExplore(catalog, 'teen', 'mde_py', q('year=2019'))
     expect(unknown.state.yearSet).toBe('2024')
-    expect(unknown.normalized).toBe('/explore/teen/mde_py?year=2024')
+    // A fallback is not the visitor's choice, so it stays out of the URL.
+    expect(unknown.normalized).toBe('/explore/teen/mde_py')
+    expect(unknown.state.yearChosen).toBe(false)
     expect(unknown.notices).toEqual(["We couldn't find that year; showing 2024."])
     const notAsked = resolveExplore(catalog, 'teen', 'nicotine_vape_py', q('year=2021'))
     expect(notAsked.state.yearSet).toBe('2024')
@@ -106,7 +108,8 @@ describe('resolveTrends', () => {
     expect(ok.normalized).toBe('/trends/teen/mde_py?a=2022&b=2023')
     const reversed = resolveTrends(catalog, 'teen', 'mde_py', q('a=2023&b=2022'))
     expect(reversed.state).toMatchObject({ yearA: 2021, yearB: 2024 })
-    expect(reversed.normalized).toBe('/trends/teen/mde_py?a=2021&b=2024')
+    expect(reversed.normalized).toBe('/trends/teen/mde_py')
+    expect(reversed.state.yearsChosen).toBe(false)
     expect(reversed.notices).toEqual(["We couldn't compare those years; showing 2021 to 2024."])
     const notAsked = resolveTrends(catalog, 'teen', 'nicotine_vape_py', q('a=2021&b=2024'))
     expect(notAsked.state).toMatchObject({ yearA: 2022, yearB: 2024 })
@@ -115,11 +118,15 @@ describe('resolveTrends', () => {
 })
 
 describe('cohort switching', () => {
+  it('leaves out years the visitor did not choose, so the other cohort shows its own', () => {
+    expect(exploreCohortPath(catalog, resolveExplore(catalog, 'teen', 'mde_py', q('group=sex&level=female')).state, 'young_adult')).toBe('/explore/young_adult/mde_py?group=sex&level=female')
+    expect(trendsCohortPath(catalog, resolveTrends(catalog, 'teen', 'mde_py', q('split=sex')).state, 'young_adult')).toBe('/trends/young_adult/mde_py?split=sex')
+  })
   it('keeps the year set and population when the other cohort has them', () => {
     const female = resolveExplore(catalog, 'teen', 'mde_py', q('year=2023&group=sex&level=female')).state
     expect(exploreCohortPath(catalog, female, 'young_adult')).toBe('/explore/young_adult/mde_py?year=2023&group=sex&level=female')
     const age = resolveExplore(catalog, 'teen', 'mde_py', q('group=age_band&level=age_14_15')).state
-    expect(exploreCohortPath(catalog, age, 'young_adult')).toBe('/explore/young_adult/mde_py?year=2024')
+    expect(exploreCohortPath(catalog, age, 'young_adult')).toBe('/explore/young_adult/mde_py')
     const teenOnly = resolveExplore(catalog, 'teen', 'liked_school', q('year=all')).state
     expect(exploreCohortPath(catalog, teenOnly, 'young_adult')).toBe('/explore/young_adult/mde_py?year=all')
   })
@@ -127,7 +134,7 @@ describe('cohort switching', () => {
     const bySex = resolveTrends(catalog, 'teen', 'suicide_thoughts', q('split=sex&a=2022&b=2024')).state
     expect(trendsCohortPath(catalog, bySex, 'young_adult')).toBe('/trends/young_adult/suicide_thoughts?split=sex&a=2022&b=2024')
     const byParents = resolveTrends(catalog, 'teen', 'mde_py', q('split=parents_in_home')).state
-    expect(trendsCohortPath(catalog, byParents, 'young_adult')).toBe('/trends/young_adult/mde_py?a=2021&b=2024')
+    expect(trendsCohortPath(catalog, byParents, 'young_adult')).toBe('/trends/young_adult/mde_py')
     const shortSeries = resolveTrends(catalog, 'young_adult', 'mh_treatment', q('a=2022&b=2023')).state
     expect(trendsCohortPath(catalog, shortSeries, 'teen')).toBe('/trends/teen/mh_treatment?a=2022&b=2023')
   })

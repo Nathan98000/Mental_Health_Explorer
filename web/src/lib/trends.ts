@@ -4,7 +4,8 @@ import { cohortInfo, levelsFor, populationPhrase, SURVEY_YEARS, withUniverse, ty
 import { findCell, gapYears, trendTest, type Cell, type EstimateShard, type TrendTest } from './data'
 import type { CsvRow } from './exports'
 import type { TrendsState } from './routes'
-import { changeKind, trendHeadlineSentence, type ChangeKind } from './takeaways'
+import { TITLE_SUBJECTS } from './headlines'
+import { changeKind, findingTitle, trendHeadlineSentence, type ChangeKind } from './takeaways'
 
 export type TrendSeries = { label: string; group: string | null; level: string | null; population: string }
 
@@ -96,4 +97,24 @@ export function trendHeadline(catalog: Catalog, state: TrendsState, comps: Compa
     series: comps.map((c) => ({ kind: c.kind, a: shownP(c.a), b: shownP(c.b) })),
     split: !!state.split,
   })
+}
+
+/** The downloaded image's title: the finding, in one line where it can be (wording in takeaways.ts). */
+export function trendImageTitle(catalog: Catalog, state: TrendsState, comps: Comparison[]): string {
+  const { indicator, split } = state
+  return findingTitle({
+    subject: TITLE_SUBJECTS[indicator.id] ?? null,
+    label: indicator.label,
+    people: cohortInfo(catalog, state.cohort).people,
+    yearA: state.yearA,
+    yearB: state.yearB,
+    series: comps.map((c) => ({ kind: c.kind, a: shownP(c.a), b: shownP(c.b), noun: split?.id === 'sex' ? c.label.toLowerCase() : null })),
+    split: !!split,
+  })
+}
+
+/** The downloaded image's subtitle: what the percentages are of, naming the country, e.g. "Share of U.S. teens ages 12–17 who used marijuana in the past year, by sex". */
+export function imageSubtitle(indicator: Pick<TrendsState['indicator'], 'phrase' | 'universe_phrase'>, population: string, by?: string | null): string {
+  const tail = by ? `, by ${by.toLowerCase()}` : ''
+  return indicator.universe_phrase ? `Among U.S. ${population} ${indicator.universe_phrase}, the share who ${indicator.phrase}${tail}` : `Share of U.S. ${population} who ${indicator.phrase}${tail}`
 }

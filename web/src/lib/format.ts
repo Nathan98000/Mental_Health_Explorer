@@ -8,13 +8,19 @@ export function formatRange(lo: number, hi: number, digits = 1): string {
   return `${formatPct(lo, digits)} to ${formatPct(hi, digits)}`
 }
 
+/** "1 in N" is used only from this share up (5%)... */
+const ONE_IN_N_MIN = 0.05
+/** ...and only when it is within this many points of the estimate (2), so 28% is never called "1 in 4". */
+const ONE_IN_N_MAX_GAP = 0.02
+
 /**
- * Express a proportion as "1 in N" for plain-language takeaways.
- * Only meaningful for proportions at or below one half; larger values return null.
+ * Express a proportion as "1 in N" for plain-language takeaways, or null when that would misstate it:
+ * above one half, below 5%, or more than 2 points away from the nearest "1 in N".
  */
 export function oneInN(p: number): string | null {
-  if (!(p > 0) || p > 0.5) return null
-  return `1 in ${Math.round(1 / p)}`
+  if (!(p >= ONE_IN_N_MIN) || p > 0.5) return null
+  const n = Math.round(1 / p)
+  return Math.abs(1 / n - p) <= ONE_IN_N_MAX_GAP + 1e-9 ? `1 in ${n}` : null
 }
 
 /** Format a count with thousands separators, e.g. 10917 -> "10,917". */

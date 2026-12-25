@@ -1,6 +1,7 @@
-import type { Ref } from 'react'
+import { useRef, type Ref } from 'react'
 import { formatShare } from '../lib/format'
 import { describeSparkline, sparklineGeometry, type SparkPoint } from '../lib/sparkline'
+import { useElementWidth } from '../lib/useElementWidth'
 
 type Props = {
   points: SparkPoint[]
@@ -12,20 +13,47 @@ type Props = {
   height?: number
 }
 
-/** A small inline line chart with gaps where a year has no value, for the overview tiles. */
-export function Sparkline({ points, years, label, width = 150, height = 44 }: Props) {
-  const pad = 6
-  const { segments, dots } = sparklineGeometry(points, years, width, height, { x: pad, top: pad, bottom: pad })
+type TileProps = Pick<Props, 'points' | 'years'> & {
+  /** What to write over the first and the latest value; the plain rounding rule by default. */
+  ends?: [string, string]
+}
+
+const TILE_HEIGHT = 96
+
+/** An overview tile's chart: as wide as its card, from zero, lightly filled, with the first and latest values and their years written on it. */
+export function Sparkline({ points, years, ends }: TileProps) {
+  const box = useRef<HTMLDivElement>(null)
+  const width = useElementWidth(box, 300)
+  const pad = { x: 22, top: 22, bottom: 20 }
+  const { segments, dots } = sparklineGeometry(points, years, width, TILE_HEIGHT, pad)
+  const baseline = TILE_HEIGHT - pad.bottom
+  const first = dots[0]
+  const last = dots[dots.length - 1]
+  const labeled = first && last ? (first === last ? [{ ...last, text: ends?.[1] ?? formatShare(last.p) }] : [{ ...first, text: ends?.[0] ?? formatShare(first.p) }, { ...last, text: ends?.[1] ?? formatShare(last.p) }]) : []
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label ?? describeSparkline(points, years)} className="shrink-0 overflow-visible">
-      <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} stroke="var(--line)" strokeWidth="1" />
-      {segments.map((d, i) => (
-        <polyline key={i} points={d} fill="none" stroke="var(--data)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      ))}
-      {dots.map((d) => (
-        <circle key={d.year} cx={d.cx} cy={d.cy} r={3} fill="var(--data)" />
-      ))}
-    </svg>
+    // Zero width plus a 100% minimum: the chart fills its card without its own drawn width holding the card open when the window narrows.
+    <div ref={box} className="w-0 min-w-full overflow-hidden">
+      <svg width={width} height={TILE_HEIGHT} viewBox={`0 0 ${width} ${TILE_HEIGHT}`} role="img" aria-label={describeSparkline(points, years)} className="block" fontFamily="Inter Variable, Inter, system-ui, sans-serif" fontSize={13}>
+        {segments.map((d, i) => {
+          const xs = d.split(' ').map((pair) => pair.split(',')[0])
+          return <polygon key={i} points={`${xs[0]},${baseline} ${d} ${xs[xs.length - 1]},${baseline}`} fill="var(--data)" fillOpacity={0.1} />
+        })}
+        <line x1={0} y1={baseline} x2={width} y2={baseline} stroke="var(--line)" strokeWidth="1" />
+        {segments.map((d, i) => (
+          <polyline key={i} points={d} fill="none" stroke="var(--data)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        ))}
+        {dots.map((d) => {
+          const end = d === first || d === last
+          return <circle key={d.year} cx={d.cx} cy={d.cy} r={end ? 4.5 : 3} fill="var(--data)" stroke="var(--surface)" strokeWidth={end ? 1.5 : 0} />
+        })}
+        {labeled.map((d) => (
+          <g key={d.year} textAnchor="middle">
+            <text x={d.cx} y={d.cy - 10} fill="var(--ink)" fontWeight={600}>{d.text}</text>
+            <text x={d.cx} y={TILE_HEIGHT - 4} fill="var(--muted)">{d.year}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
   )
 }
 

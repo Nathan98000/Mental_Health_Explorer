@@ -30,7 +30,7 @@ export function EstimateCard({ when, cell, population, people, sentences, nextSt
   const suppressed = cell.suppressed || cell.p === null
   // One rule for an imprecise estimate (lib/takeaways.ts): the number becomes the range (one decimal, like every interval), badged, and the sentence gives the range too.
   const wide = !suppressed && isWideInterval(cell.lo, cell.hi)
-  const value = suppressed ? 'Not reported' : wide ? `${formatPct(cell.lo as number, 1)}–${formatPct(cell.hi as number, 1)}` : formatShare(cell.p as number)
+  const value = suppressed ? 'Not shown' : wide ? `${formatPct(cell.lo as number, 1)}–${formatPct(cell.hi as number, 1)}` : formatShare(cell.p as number)
   return (
     <article className="rounded-2xl bg-surface p-4 shadow-[0_2px_0_var(--line),0_12px_32px_-18px_rgba(30,34,64,0.35)] ring-1 ring-line sm:p-6" aria-label="Estimate">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

@@ -3,20 +3,22 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { ChartExports } from '../components/ChartExports'
 import { CohortSwitcher } from '../components/CohortSwitcher'
 import { CrisisNote } from '../components/CrisisNote'
+import { DataDate } from '../components/DataDate'
 import { EstimateCard } from '../components/EstimateCard'
 import { Filters } from '../components/Filters'
 import { GroupComparison } from '../components/GroupComparison'
 import { IndicatorSelect } from '../components/IndicatorSelect'
+import { MeasureDefinition } from '../components/MeasureDefinition'
 import { Notices } from '../components/Notices'
 import { LabeledSparkline } from '../components/Sparkline'
 import { Loading, LoadError } from '../components/Status'
-import { cohortInfo, firstYear, groupsFor, isSuicideMeasure, latestYear, levelsFor, SURVEY_YEARS, withUniverse, yearSetLabel, yearSetsFor, yearSetSpan, type Catalog } from '../lib/catalog'
-import { findCell, loadEstimates, loadManifest, seriesByYear, type EstimateShard } from '../lib/data'
-import { capitalize, citation, safeFilename, toCsv, type CsvRow } from '../lib/exports'
-import { formatDate } from '../lib/format'
+import { cohortInfo, firstYear, groupsFor, isSuicideMeasure, latestYear, levelsFor, populationPhrase, SURVEY_YEARS, withUniverse, yearSetLabel, yearSetsFor, yearSetSpan, type Catalog } from '../lib/catalog'
+import { findCell, loadEstimates, seriesByYear, type EstimateShard } from '../lib/data'
+import { citation, safeFilename, toCsv, type CsvRow } from '../lib/exports'
 import { absoluteUrl, exploreCohortPath, explorePath, resolveExplore, splitGroups, trendsPath, type ExploreState } from '../lib/routes'
 import { describeSparkline } from '../lib/sparkline'
 import { exploreSummary } from '../lib/summary'
+import { imageSubtitle } from '../lib/trends'
 import { useCatalog } from '../lib/useCatalog'
 import { DocumentTitle } from '../lib/useDocumentTitle'
 import { usePrefetchShard } from '../lib/usePrefetchShard'
@@ -47,15 +49,17 @@ function csvRows(shard: EstimateShard, state: ExploreState, population: string):
 type ViewProps = { catalog: Catalog; state: ExploreState; normalized: string; notices: string[] }
 
 function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
-  const { cohort, indicator, yearSet, group, level } = state
+  const { cohort, indicator, yearSet, yearChosen, group, level } = state
   const navigate = useNavigate()
-  const ids = { indicator: useId(), year: useId(), population: useId() }
+  const ids = { indicator: useId(), year: useId(), population: useId(), oneGroup: useId() }
   const info = cohortInfo(catalog, cohort)
   const selectClass = 'w-full max-w-full rounded-xl border border-line bg-surface px-3 py-2 text-base text-ink'
   const shard = useResource(`estimates/${cohort}/${indicator.id}`, () => loadEstimates(cohort, indicator.id))
+  // A year the visitor picked is carried along; the default is each measure's own latest year.
+  const chosenYear = yearChosen ? yearSet : undefined
   const go = (next: Partial<{ indicator: string; yearSet: string; population: string }>) => {
     const [g, l] = (next.population ?? (group && level ? `${group.id}:${level.id}` : '')).split(':')
-    navigate(explorePath(cohort, next.indicator ?? indicator.id, { yearSet: next.yearSet ?? yearSet, group: g || null, level: l || null }))
+    navigate(explorePath(cohort, next.indicator ?? indicator.id, { yearSet: next.yearSet ?? chosenYear, group: g || null, level: l || null }))
   }
   const summary = shard.status === 'ready' ? exploreSummary(catalog, shard.data, state) : null
   const series = shard.status === 'ready' ? seriesByYear(shard.data, group?.id ?? null, level?.id ?? null) : []
@@ -76,11 +80,10 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
   const nextSteps = suppressed
     ? [
         ...(yearSet !== 'all' && pooledCell && !pooledCell.suppressed && pooledCell.p !== null ? [{ label: 'Try all years combined', to: allYearsTo }] : []),
-        ...(group && level ? [{ label: 'Try everyone', to: explorePath(cohort, indicator.id, { yearSet }) }] : []),
+        ...(group && level ? [{ label: 'Try everyone', to: explorePath(cohort, indicator.id, { yearSet: chosenYear }) }] : []),
       ]
     : []
 
-  const manifest = useResource('manifest', loadManifest)
   const exportRef = useRef<SVGSVGElement>(null)
   const missing = SURVEY_YEARS.filter((y) => !points.some((d) => d.year === y && d.p !== null))
   const splitOk = group && splitGroups(catalog, cohort).some((g) => g.id === group.id)
@@ -97,8 +100,9 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
       <DocumentTitle title={`${indicator.label} · ${info.label}`} />
       <Notices items={notices} />
       <h1 className="m-0 font-display text-h1 font-extrabold tracking-tight text-ink">{indicator.label}</h1>
-      {manifest.status === 'ready' ? <p className="m-0 mt-1 text-sm text-muted" data-testid="data-date">Data generated {formatDate(manifest.data.generated)}</p> : null}
+      <MeasureDefinition indicator={indicator} />
       <Filters
+        label="Change measure, year or group"
         summary={`${info.label} · ${yearSetSpan(yearSet, indicator.years)} · ${level ? level.label : 'Everyone'}`}
         className="lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start"
       >
@@ -110,7 +114,8 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
           <label htmlFor={ids.indicator} className="mb-1 block text-sm font-semibold text-ink-2">Measure</label>
           <IndicatorSelect id={ids.indicator} catalog={catalog} cohort={cohort} value={indicator.id} onChange={(id) => go({ indicator: id })} />
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        {/* On wide screens these two join the form's own columns, so both rows line up. */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:contents">
           <div className="min-w-0">
             <label htmlFor={ids.year} className="mb-1 block text-sm font-semibold text-ink-2">Years</label>
             <select id={ids.year} value={yearSet} title={yearSetLabel(yearSet, indicator.years)} onChange={(e) => go({ yearSet: e.target.value })} className={selectClass}>
@@ -120,9 +125,13 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
             </select>
           </div>
           <div className="min-w-0">
-            <label htmlFor={ids.population} className="mb-1 block text-sm font-semibold text-ink-2">Population</label>
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-ink-2">
+              <label htmlFor={ids.population} className="font-semibold">Population</label>
+              <span id={ids.oneGroup}>Choose one group at a time</span>
+            </div>
             <select
               id={ids.population}
+              aria-describedby={ids.oneGroup}
               value={group && level ? `${group.id}:${level.id}` : ''}
               title={level ? level.label : `Everyone (${everyone})`}
               onChange={(e) => go({ population: e.target.value })}
@@ -176,7 +185,7 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
                 <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 p-0 text-sm text-ink-2">
                   {missing.map((y) => (
                     <li key={y} className="tabular">
-                      <span className="font-medium text-ink">{y}</span> {indicator.years.includes(y) ? 'Not reported' : 'Not available'}
+                      <span className="font-medium text-ink">{y}</span> {indicator.years.includes(y) ? 'Not shown' : 'Not available'}
                     </li>
                   ))}
                 </ul>
@@ -193,7 +202,7 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
                 csv={toCsv(csvRows(shard.data, state, summary.population))}
                 filename={safeFilename(`${cohort}-${indicator.id}-${summary.population}`)}
                 citation={cite}
-                frame={{ title: indicator.label, subtitle: capitalize(`${population} · ${span}`), url: absoluteUrl(normalized), crisis: isSuicideMeasure(indicator.id) }}
+                frame={{ title: indicator.label, subtitle: `${imageSubtitle(indicator, populationPhrase(catalog, cohort, group, level))}, ${span}`, url: absoluteUrl(normalized), crisis: isSuicideMeasure(indicator.id) }}
               />
             </>
           ) : null}
@@ -201,12 +210,13 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
       </div>
 
       {shard.status === 'ready' && summary ? (
-        <GroupComparison catalog={catalog} cohort={cohort} shard={shard.data} yearSet={yearSet} when={summary.when} people={withUniverse(info.people, indicator)} group={group} level={level} allYearsTo={allYearsTo} />
+        <GroupComparison catalog={catalog} cohort={cohort} indicator={indicator} shard={shard.data} yearSet={yearSet} when={summary.when} group={group} level={level} allYearsTo={allYearsTo} />
       ) : null}
 
       <section className="mt-10 max-w-3xl border-t border-line pt-8 sm:mt-12" aria-labelledby="about-measure">
         <h2 id="about-measure" className="m-0 font-display text-h2 font-bold text-ink">About this measure</h2>
-        <p className="m-0 mt-2 text-ink">{indicator.definition}</p>
+        {/* The definition leads the page, except for suicide measures, whose exact survey wording is given only here. */}
+        {isSuicideMeasure(indicator.id) ? <p className="m-0 mt-2 text-ink">{indicator.definition}</p> : null}
         <p className="m-0 mt-2 text-sm text-ink-2">
           Measured as: {indicator.universe_phrase ? `among ${info.people} ${indicator.universe_phrase}, those who ${indicator.phrase}` : `${info.people} who ${indicator.phrase}`}. Source variable{' '}
           <code className="rounded bg-surface-cool px-1">{indicator.source}</code> in the NSDUH public use file.
@@ -218,6 +228,7 @@ function ExploreView({ catalog, state, normalized, notices }: ViewProps) {
             ))}
           </ul>
         ) : null}
+        <DataDate />
       </section>
     </>
   )

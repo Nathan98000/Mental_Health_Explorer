@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import App from './App'
+import { CRISIS_TEXT } from './components/CrisisNote'
 import { Loading } from './components/Status'
 import { clearCache } from './lib/data'
 import { HEADLINES } from './lib/headlines'
@@ -38,14 +39,15 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: SITE_NAME })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1, name: /how are young people/i })).toBeInTheDocument()
     const mde = (await screen.findByRole('link', { name: 'Major depressive episode in the past year' })).closest('li')!
-    expect(screen.getByTestId('overview-summary')).toHaveTextContent('Of these six measures, one fell and five were about the same between the first year each was asked and 2024.')
+    expect(screen.getByTestId('overview-summary')).toHaveTextContent(/^Depression fell from 2021 to 2024\. Depression with severe impairment, serious thoughts of suicide, nicotine vaping, marijuana use and alcohol use were about the same\.$/)
+    expect(screen.getByRole('heading', { level: 2, name: 'Teens at a glance' })).toBeInTheDocument()
     expect(mde).toHaveTextContent('15%')
     expect(mde).toHaveTextContent('of teens ages 12–17 in 2024')
     expect(mde.querySelector('[data-change="fell"]')).toHaveTextContent('↓ Down from 21% in 2021')
     expect(within(mde).getByRole('link', { name: 'Major depressive episode in the past year' })).toHaveAttribute('href', '/explore/teen/mde_py')
     expect(within(mde).getByRole('img').getAttribute('aria-label')).toMatch(/^2021: 21%, 2022: 19%, 2023: 18%, 2024: 15%$/)
     const same = screen.getByRole('link', { name: 'Alcohol use in the past month' }).closest('li')!
-    expect(same.querySelector('[data-change="same"]')).toHaveTextContent('About the same as in 2021 (10.0%)')
+    expect(same.querySelector('[data-change="same"]')).toHaveTextContent(/^About the same as in 2021$/)
     // Severe depression is part of all depression, which is also on the page.
     const severe = screen.getByRole('link', { name: /with severe impairment/ }).closest('li')!
     expect(within(severe).getByText('Part of the 15% who had a major depressive episode in the past year.')).toBeInTheDocument()
@@ -68,13 +70,12 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i)
   })
 
-  it('shows the early-preview banner on every page without the prototype wording', async () => {
-    mockData({})
+  it('no longer says the site is unfinished', async () => {
+    mockData(allShards())
     for (const path of ['/', '/methods']) {
-      const { unmount } = renderAt(path)
-      const note = (await screen.findAllByRole('note')).find((n) => n.textContent?.startsWith('Early preview'))
-      expect(note).toHaveTextContent('Early preview. This site is still being built; a final review happens before launch.')
-      expect(note?.textContent).not.toMatch(/prototype/i)
+      const { container, unmount } = renderAt(path)
+      await screen.findByRole('heading', { level: 1 })
+      expect(container.textContent).not.toMatch(/early preview|coming soon|prototype|still being built/i)
       unmount()
     }
   })
@@ -102,7 +103,11 @@ describe('App', () => {
     renderAt('/explore/teen/suicide_thoughts')
     const strip = await screen.findByRole('complementary', { name: 'Support' })
     expect(strip.textContent).toBe(inFooter)
-    expect(strip.textContent).toMatch(/any time\.$/)
+    expect(strip.textContent).toBe(CRISIS_TEXT)
+    // One tap calls or texts, from the words and from the number itself.
+    expect(within(strip).getAllByRole('link', { name: 'Call 988' })[0]).toHaveAttribute('href', 'tel:988')
+    expect(within(strip).getByRole('link', { name: 'Text 988' })).toHaveAttribute('href', 'sms:988')
+    expect(within(strip).getByText('988').closest('a')).toHaveAttribute('href', 'tel:988')
   })
 
   it('links to every live page from the header', () => {

@@ -11,9 +11,9 @@ const POLYGONS: Record<'triangle' | 'diamond' | 'star', [number, number][]> = {
   star: [[0, -5.2], [1.4, -1.7], [5.2, -1.5], [2.2, 0.9], [3.2, 4.6], [0, 2.5], [-3.2, 4.6], [-2.2, 0.9], [-5.2, -1.5], [-1.4, -1.7]],
 }
 
-/** The legend swatch shape for a symbol, centred at (cx, cy); the caller adds the fill. */
-export function symbolShape(symbol: SymbolName, cx: number, cy: number): SymbolShape {
-  if (symbol === 'circle') return { tag: 'circle', attrs: { cx, cy, r: 4 } }
-  if (symbol === 'square') return { tag: 'rect', attrs: { x: cx - 3.5, y: cy - 3.5, width: 7, height: 7 } }
-  return { tag: 'polygon', attrs: { points: POLYGONS[symbol].map(([dx, dy]) => `${cx + dx},${cy + dy}`).join(' ') } }
+/** A symbol's shape centred at (cx, cy); the caller adds the fill. At scale 1 it is the legend swatch, about 10 px across. */
+export function symbolShape(symbol: SymbolName, cx: number, cy: number, scale = 1): SymbolShape {
+  if (symbol === 'circle') return { tag: 'circle', attrs: { cx, cy, r: 4 * scale } }
+  if (symbol === 'square') return { tag: 'rect', attrs: { x: cx - 3.5 * scale, y: cy - 3.5 * scale, width: 7 * scale, height: 7 * scale } }
+  return { tag: 'polygon', attrs: { points: POLYGONS[symbol].map(([dx, dy]) => `${cx + dx * scale},${cy + dy * scale}`).join(' ') } }
 }

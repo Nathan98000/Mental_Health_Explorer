@@ -65,7 +65,7 @@ indicators:
     cohort: teen
     topic: depression_suicide
     label: Seriously thought about suicide in the past year
-    phrase: seriously thought about killing themselves in the past year
+    phrase: seriously thought about suicide in the past year
     definition: Seriously thought about trying to kill themselves at any time in the past 12 months.
     source: YUSUITHKYR
     "yes": [1]
@@ -81,7 +81,7 @@ indicators:
     cohort: teen
     topic: depression_suicide
     label: Made a suicide plan in the past year
-    phrase: made a plan to kill themselves in the past year
+    phrase: made a suicide plan in the past year
     definition: Made any plans to kill themselves in the past 12 months.
     source: YUSUIPLNYR
     "yes": [1]
@@ -663,7 +663,7 @@ indicators:
     cohort: young_adult
     topic: depression_suicide
     label: Seriously thought about suicide in the past year
-    phrase: seriously thought about killing themselves in the past year
+    phrase: seriously thought about suicide in the past year
     definition: Seriously thought about trying to kill themselves at any time in the past 12 months.
     source: IRSUICTHNK
     "yes": [1]
@@ -678,7 +678,7 @@ indicators:
     cohort: young_adult
     topic: depression_suicide
     label: Made a suicide plan in the past year
-    phrase: made a plan to kill themselves in the past year
+    phrase: made a suicide plan in the past year
     definition: Made any plans to kill themselves in the past 12 months.
     source: IRSUIPLANYR
     "yes": [1]

@@ -47,8 +47,10 @@ export function resolveIndicator(catalog: Catalog, cohortParam: string | undefin
   return { cohort, indicator, notices }
 }
 
-export type ExploreState = { cohort: Cohort; indicator: Indicator; yearSet: string; group: Group | null; level: Level | null }
-export type TrendsState = { cohort: Cohort; indicator: Indicator; split: Group | null; yearA: number; yearB: number }
+/** `yearChosen`: the URL names a valid year set. Links to another measure or cohort carry the years only then; a default stays that measure's own. */
+export type ExploreState = { cohort: Cohort; indicator: Indicator; yearSet: string; yearChosen: boolean; group: Group | null; level: Level | null }
+/** `yearsChosen`: the URL names two valid years to compare (see ExploreState). */
+export type TrendsState = { cohort: Cohort; indicator: Indicator; split: Group | null; yearA: number; yearB: number; yearsChosen: boolean }
 /** `normalized` is the canonical URL of `state`; when the address bar differs the page replaces it and shows `notices`. */
 export type Resolved<T> = { normalized: string; notices: string[]; state: T }
 
@@ -73,8 +75,8 @@ export function resolveExplore(catalog: Catalog, cohortParam: string | undefined
   const group = findGroup(catalog, cohort, groupParam) ?? null
   const level = group ? (findLevel(catalog, cohort, group, search.get('level')) ?? null) : null
   if (groupParam !== null && !level) notices.push("We couldn't find that population; showing everyone.")
-  const state: ExploreState = { cohort, indicator, yearSet, group: level ? group : null, level }
-  const normalized = explorePath(cohort, indicator.id, { yearSet: yearParam !== null ? yearSet : undefined, group: state.group?.id, level: level?.id })
+  const state: ExploreState = { cohort, indicator, yearSet, yearChosen: validYear, group: level ? group : null, level }
+  const normalized = explorePath(cohort, indicator.id, { yearSet: validYear ? yearSet : undefined, group: state.group?.id, level: level?.id })
   return { normalized, notices, state }
 }
 
@@ -109,8 +111,8 @@ export function resolveTrends(catalog: Catalog, cohortParam: string | undefined,
   }
   const asked = aParam !== null || bParam !== null
   if (asked && !validYears) notices.push(yearNotice(indicator, [aParam, bParam].filter((v): v is string => v !== null), "We couldn't compare those years", `${yearA} to ${yearB}`))
-  const state: TrendsState = { cohort, indicator, split, yearA, yearB }
-  const normalized = trendsPath(cohort, indicator.id, { split: split?.id ?? null, ...(asked ? { yearA, yearB } : {}) })
+  const state: TrendsState = { cohort, indicator, split, yearA, yearB, yearsChosen: validYears }
+  const normalized = trendsPath(cohort, indicator.id, { split: split?.id ?? null, ...(validYears ? { yearA, yearB } : {}) })
   return { normalized, notices, state }
 }
 
@@ -124,20 +126,20 @@ export function trendsPath(cohort: Cohort, indicator: string, options: { split?:
   return withSearch(`/trends/${cohort}/${indicator}`, search)
 }
 
-/** The explorer URL for another cohort: the same measure, year set and population wherever that cohort has them too. */
+/** The explorer URL for another cohort: the same measure, chosen year set and population wherever that cohort has them too. */
 export function exploreCohortPath(catalog: Catalog, state: ExploreState, cohort: Cohort): string {
   const indicator = defaultIndicator(catalog, cohort, state.indicator.id)
-  const yearSet = yearSetsFor(indicator).includes(state.yearSet) ? state.yearSet : undefined
+  const yearSet = state.yearChosen && yearSetsFor(indicator).includes(state.yearSet) ? state.yearSet : undefined
   const group = state.group ? findGroup(catalog, cohort, state.group.id) : undefined
   const level = group && state.level ? findLevel(catalog, cohort, group, state.level.id) : undefined
   return explorePath(cohort, indicator.id, { yearSet, group: level ? group?.id : null, level: level?.id })
 }
 
-/** The trends URL for another cohort: the same measure, split and compared years wherever that cohort has them too. */
+/** The trends URL for another cohort: the same measure, split and chosen years wherever that cohort has them too. */
 export function trendsCohortPath(catalog: Catalog, state: TrendsState, cohort: Cohort): string {
   const indicator = defaultIndicator(catalog, cohort, state.indicator.id)
   const split = state.split && splitGroups(catalog, cohort).some((g) => g.id === state.split?.id) ? state.split.id : null
-  const years = indicator.years.includes(state.yearA) && indicator.years.includes(state.yearB) ? { yearA: state.yearA, yearB: state.yearB } : {}
+  const years = state.yearsChosen && indicator.years.includes(state.yearA) && indicator.years.includes(state.yearB) ? { yearA: state.yearA, yearB: state.yearB } : {}
   return trendsPath(cohort, indicator.id, { split, ...years })
 }
 

@@ -56,7 +56,7 @@ describe('trendHeadline with a split', () => {
   it('says every group when all testable series changed the same way', () => {
     const trends = ['male', 'female'].map((level) => ({ group: 'sex', level, yearA: 2021, yearB: 2024, diff: -0.02, p: 0.01 }))
     expect(headline('suicide_thoughts', 'split=sex', bySex, trends)).toBe(
-      'From 2021 to 2024, the share of teens ages 12–17 who seriously thought about killing themselves in the past year fell in every group shown.',
+      'From 2021 to 2024, the share of teens ages 12–17 who seriously thought about suicide in the past year fell in every group shown.',
     )
   })
   it('counts the groups by kind in words, fell first, and names the ones that cannot be compared', () => {

@@ -5,4 +5,4 @@
 export const SITE_NAME = 'Mental Health Explorer'
 
 /** While true, every page carries the early-preview banner and exported images say so in their source line. */
-export const EARLY_PREVIEW = true
+export const EARLY_PREVIEW = false

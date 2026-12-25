@@ -51,10 +51,10 @@ describe('exploreSummary', () => {
 })
 
 describe('Explore page', () => {
-  it('says "Not reported" with the reason for a suppressed estimate', async () => {
+  it('says "Not shown" with the reason for a suppressed estimate', async () => {
     renderAt('/explore/teen/mde_py?year=2024&group=race_ethnicity&level=nhopi')
     const card = within(await screen.findByRole('article', { name: 'Estimate' }))
-    expect(card.getByTestId('estimate-value')).toHaveTextContent('Not reported')
+    expect(card.getByTestId('estimate-value')).toHaveTextContent('Not shown')
     expect(card.getByTestId('estimate-of')).toHaveTextContent('of non-Hispanic Native Hawaiian or Pacific Islander teens ages 12–17 · 2024')
     expect(card.getByText(SUPPRESSED_TAKEAWAY, { selector: 'p' })).toBeInTheDocument()
     // No interval or population count for a number that isn't reported; the response count stays.
@@ -110,7 +110,7 @@ describe('Explore page', () => {
     const plot = screen.getByRole('table', { name: 'By sex' })
     expect(plot.querySelector('[data-level="female"][data-selected="true"]')).not.toBeNull()
     expect(plot.querySelector('[data-level="male"]')).not.toBeNull()
-    expect(within(plot).getByRole('row', { name: /^All teens/ })).toHaveTextContent('15%')
+    expect(within(screen.getAllByRole('table', { name: 'All teens' })[0]).getByRole('row', { name: /^All teens/ })).toHaveTextContent('15%')
     expect(within(plot).getByRole('row', { name: /^Female/ })).toHaveTextContent('Higher')
     expect(card.getByText(/^20\.2% to 23\.4%/)).toBeInTheDocument()
     expect(card.getByText('answers from 5,251 teens')).toBeInTheDocument()
@@ -141,6 +141,35 @@ describe('Explore page', () => {
     // The citation uses the canonical URL, not the one that was typed.
     expect(screen.getByText(/Estimates computed from SAMHSA/)).toHaveTextContent('/explore/teen/mde_py?year=2024.')
   })
+  it('gives one decimal when a row rounds to the same number as everyone but is Higher or Lower', async () => {
+    const close = makeShard('teen', 'mde_py', [2021, 2022, 2023, 2024], [
+      { yearSet: '2024', p: 0.476, lo: 0.46, hi: 0.49 },
+      { yearSet: '2024', group: 'sex', level: 'female', p: 0.484, lo: 0.47, hi: 0.5 },
+      { yearSet: '2024', group: 'sex', level: 'male', p: 0.46, lo: 0.44, hi: 0.48 },
+    ], [], [
+      { year_set: '2024', group: 'sex', levels: ['male', 'female'], tested: ['male', 'female'], f: 12, df: [1, 50], p_value: 0.001, overall_significant: true, vs_overall: { diff: [-0.016, 0.008], p_value: [0.2, 0.01] }, pairwise_p: [[null, 0.001], [0.001, null]] },
+    ])
+    mockData({ 'catalog.json': catalog, 'estimates/teen/mde_py.json': close })
+    renderAt('/explore/teen/mde_py')
+    const sex = within(await screen.findByRole('table', { name: 'By sex' }))
+    expect(sex.getByRole('row', { name: /^Female/ })).toHaveTextContent(/48\.4%.*Higher/)
+    expect(sex.getByRole('row', { name: /^Male/ })).toHaveTextContent(/46%.*Similar/)
+    expect(screen.getAllByRole('row', { name: /^All teens/ })[0]).toHaveTextContent('47.6%')
+  })
+  it('leads with the definition, except for suicide measures, and ends with the data date', async () => {
+    mockData({ 'catalog.json': catalog, 'estimates/teen/mde_py.json': shard, 'estimates/teen/suicide_thoughts.json': flatShard('teen', 'suicide_thoughts') })
+    const page = renderAt('/explore/teen/mde_py')
+    expect((await screen.findByRole('heading', { level: 1 })).nextElementSibling).toHaveTextContent(/^Had a period of at least two weeks/)
+    expect(screen.getByText('Choose one group at a time')).toBeInTheDocument()
+    page.unmount()
+    renderAt('/explore/teen/suicide_thoughts')
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByTestId('measure-definition')).not.toBeInTheDocument()
+    // The survey's own wording stays in "About this measure" and nowhere else.
+    await screen.findByRole('article', { name: 'Estimate' })
+    expect(screen.getAllByText(/kill themselves/)).toHaveLength(1)
+    expect(screen.getByText(/kill themselves/).closest('section')).toHaveTextContent(/^About this measure/)
+  })
   it('names the restricted denominator everywhere a population is named', async () => {
     const treatment = makeShard('teen', 'mde_any_treatment', [2021, 2022, 2023, 2024], [
       { yearSet: '2021', p: 0.41, lo: 0.37, hi: 0.45, n: 2000 },
@@ -150,6 +179,10 @@ describe('Explore page', () => {
     renderAt('/explore/teen/mde_any_treatment')
     const card = within(await screen.findByRole('article', { name: 'Estimate' }))
     expect(card.getByText('52% of teens ages 12–17 who had a major depressive episode in the past year got treatment or medication for depression in the past year (2024).')).toBeInTheDocument()
+    // In the group list the long phrase is said once; the row and the column use short names.
+    expect(screen.getByText('Everyone in this measure means teens ages 12–17 who had a major depressive episode in the past year.')).toBeInTheDocument()
+    expect(screen.getAllByRole('row', { name: /^Everyone in this measure/ })[0]).toHaveTextContent('52%')
+    expect(screen.getAllByRole('columnheader', { name: 'vs. everyone' }).length).toBeGreaterThan(0)
     expect(screen.getByRole('option', { name: 'Everyone (teens ages 12–17 who had a major depressive episode in the past year)' })).toBeInTheDocument()
   })
   it('flags a wide margin of error and gives the range instead of a ratio', async () => {
@@ -163,10 +196,13 @@ describe('Explore page', () => {
     expect(card.getByText('best estimate 6.1%')).toBeInTheDocument()
     expect(card.queryByText(/about 1 in/)).not.toBeInTheDocument()
   })
-  it('compares every group for everyone: eight tables for teens and nine for young adults', async () => {
+  it('compares every group for everyone: one list of eight tables for teens and nine for young adults', async () => {
     renderAt('/explore/teen/mde_py?year=2024')
     expect(await screen.findByRole('heading', { level: 2, name: 'Compared with other groups · 2024' })).toBeInTheDocument()
-    expect(screen.getAllByRole('table')).toHaveLength(8)
+    expect(screen.getAllByRole('table', { name: /^By / })).toHaveLength(8)
+    // The key and the note say what the marks and the words mean.
+    expect(screen.getByRole('list', { name: 'Key' })).toHaveTextContent(/Estimate.*95% confidence interval: the likely range for the true number.*All teens, 15%/)
+    expect(screen.getByTestId('comparison-note')).toHaveTextContent(/^Higher and Lower mean the difference from all teens is statistically significant/)
     // One scale for every table, and the groups after the first three folded away.
     expect(new Set([...document.querySelectorAll('[data-axis-max]')].map((n) => n.getAttribute('data-axis-max'))).size).toBe(1)
     expect(screen.getByText('More groups (5)', { selector: 'summary' })).toBeInTheDocument()
@@ -175,16 +211,16 @@ describe('Explore page', () => {
     const sex = within(screen.getByRole('table', { name: 'By sex' }))
     expect(sex.getByRole('row', { name: /^Female/ })).toHaveTextContent('Higher')
     expect(sex.getByRole('row', { name: /^Male/ })).toHaveTextContent('Lower')
-    expect(screen.getAllByText('Higher')).toHaveLength(1)
-    expect(screen.getAllByText('Lower')).toHaveLength(1)
+    const cells = screen.getAllByRole('cell').map((c) => c.textContent)
+    expect(cells.filter((t) => t === 'Higher')).toHaveLength(1)
+    expect(cells.filter((t) => t === 'Lower')).toHaveLength(1)
   })
   it('compares nine groups for young adults', async () => {
     mockData({ 'catalog.json': catalog, 'estimates/young_adult/mde_py.json': flatShard('young_adult', 'mde_py') })
     renderAt('/explore/young_adult/mde_py')
     expect(await screen.findByRole('heading', { level: 2, name: /^Compared with other groups/ })).toBeInTheDocument()
-    expect(screen.getAllByRole('table')).toHaveLength(9)
+    expect(screen.getAllByRole('table', { name: /^By / })).toHaveLength(9)
     expect(new Set([...document.querySelectorAll('[data-axis-max]')].map((n) => n.getAttribute('data-axis-max'))).size).toBe(1)
-    expect(screen.queryByText('Higher')).not.toBeInTheDocument()
-    expect(screen.queryByText('Lower')).not.toBeInTheDocument()
+    expect(screen.queryByRole('cell', { name: /^(Higher|Lower)$/ })).not.toBeInTheDocument()
   })
 })

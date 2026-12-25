@@ -5,8 +5,8 @@ import { suppressedTakeaway } from '../lib/takeaways'
 const EDGE = 8
 
 /**
- * A suppressed estimate: a dash that shows why on hover, keyboard focus, or a click or tap; Escape closes it.
- * A dash in the right half of the screen anchors its note at its right edge, and the note never runs off screen.
+ * A suppressed estimate: "Not shown", which gives the reason on hover, keyboard focus, or a click or tap; Escape closes it.
+ * One in the right half of the screen anchors its note at its right edge, and the note never runs off screen.
  */
 export function SuppressedValue({ reason, className = '' }: { reason: string | null; className?: string }) {
   const id = useId()
@@ -25,11 +25,10 @@ export function SuppressedValue({ reason, className = '' }: { reason: string | n
     <span className="relative inline-block">
       <button
         type="button"
-        aria-label="Not reported"
         aria-expanded={open && !dismissed}
         aria-describedby={id}
         data-suppressed="true"
-        className={`peer inline-flex min-h-6 min-w-6 cursor-help items-center justify-center rounded px-0.5 ${className}`}
+        className={`peer inline-flex min-h-6 min-w-6 cursor-help items-center whitespace-nowrap rounded font-normal text-ink-2 underline decoration-dotted underline-offset-4 ${className}`}
         onClick={(e) => {
           measure(e.currentTarget)
           setOpen((v) => !v)
@@ -48,7 +47,7 @@ export function SuppressedValue({ reason, className = '' }: { reason: string | n
         }}
         onPointerLeave={() => setDismissed(false)}
       >
-        —
+        Not shown
       </button>
       <span
         id={id}

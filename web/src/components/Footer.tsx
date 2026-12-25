@@ -4,7 +4,7 @@ import { CrisisNote } from './CrisisNote'
 export function Footer({ crisisNote = true }: { crisisNote?: boolean }) {
   return (
     <footer className="mt-20 border-t border-line bg-surface">
-      <div className="mx-auto max-w-6xl space-y-4 px-4 py-8 text-sm text-ink-2 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-ink-2 sm:px-6">
         {crisisNote ? <CrisisNote inFooter /> : null}
         <p className="m-0">
           Data: Substance Abuse and Mental Health Services Administration (SAMHSA), National Survey on Drug Use and

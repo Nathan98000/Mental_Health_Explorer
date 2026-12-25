@@ -1,4 +1,4 @@
-import { changeKind, changeSentence, countWord, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, overviewSummary, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind, vsOverallSentence } from './takeaways'
+import { changeKind, changeSentence, countWord, findingTitle, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, overviewSummary, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind, vsOverallSentence } from './takeaways'
 
 const level = { p: 0.14837, population: 'teens ages 12–17', phrase: 'had a major depressive episode in the past year', when: '2024' }
 
@@ -57,29 +57,61 @@ describe('tileChange', () => {
   it('words every kind like the explorer sentences', () => {
     expect(tileChange('fell', 0.20537, 2021, 0.14837)).toBe('↓ Down from 21% in 2021')
     expect(tileChange('rose', 0.052, 2022, 0.071)).toBe('↑ Up from 5.2% in 2022')
-    expect(tileChange('same', 0.11, 2021, 0.104)).toBe('About the same as in 2021 (11%)')
-    expect(tileChange('same', 0.104, 2021, 0.0996)).toBe('About the same as in 2021 (10.4%)')
+    expect(tileChange('same', 0.11, 2021, 0.104)).toBe('About the same as in 2021')
+  })
+  it('gives one decimal when a changed value rounds to the same number', () => {
+    expect(tileChange('fell', 0.144, 2021, 0.136)).toBe('↓ Down from 14.4% in 2021')
   })
 })
 
 describe('overviewSummary', () => {
-  it('counts the tiles by kind, fell first, joining three clauses with a comma and "and"', () => {
-    expect(overviewSummary(['fell', 'same', 'rose', 'fell', 'same', 'same'], 2024)).toBe(
-      'Of these six measures, two fell, one rose and three were about the same between the first year each was asked and 2024.',
+  const item = (id: string, name: string, kind: 'fell' | 'rose' | 'same' | null, firstYear = 2021, partOf?: string) => ({ id, name, kind, firstYear, latestYear: 2024, partOf })
+  it('names what fell and what stayed about the same, with the years', () => {
+    expect(
+      overviewSummary([
+        item('mde_py', 'depression', 'fell'),
+        item('mde_severe', 'depression with severe impairment', 'fell', 2021, 'mde_py'),
+        item('suicide_thoughts', 'serious thoughts of suicide', 'fell'),
+        item('nicotine_vape_py', 'nicotine vaping', 'fell', 2022),
+        item('marijuana_py', 'marijuana use', 'same'),
+        item('alcohol_pm', 'alcohol use', 'same'),
+      ]),
+    ).toBe('Depression and serious thoughts of suicide fell from 2021 to 2024, and nicotine vaping fell from 2022 to 2024. Marijuana and alcohol use were about the same.')
+  })
+  it('names a part on its own when it changed differently from the whole', () => {
+    expect(overviewSummary([item('mde_py', 'depression', 'same'), item('mde_severe', 'depression with severe impairment', 'fell', 2021, 'mde_py')])).toBe(
+      'Depression with severe impairment fell from 2021 to 2024. Depression was about the same.',
     )
-    expect(overviewSummary(['same', 'fell'], 2024)).toBe('Of these two measures, one fell and one was about the same between the first year each was asked and 2024.')
   })
-  it('says so when every tile was about the same', () => {
-    expect(overviewSummary(['same', 'same', 'same'], 2024)).toBe('Of these three measures, three were about the same between the first year each was asked and 2024.')
+  it('keeps falls and rises apart', () => {
+    expect(overviewSummary([item('a', 'binge drinking', 'rose'), item('b', 'depression', 'fell')])).toBe('Depression fell and binge drinking rose from 2021 to 2024.')
   })
-  it('names the tiles that could not be compared, and gives up when none can', () => {
-    expect(overviewSummary(['fell', null, 'same', 'same'], 2024)).toBe(
-      'Of these four measures, one fell and two were about the same between the first year each was asked and 2024; one could not be compared.',
-    )
-    expect(overviewSummary([null, null], 2024)).toBeNull()
+  it('says so when nothing changed, and names what could not be compared', () => {
+    expect(overviewSummary([item('a', 'depression', 'same'), item('b', 'marijuana use', 'same')])).toBe('Depression and marijuana use were about the same in the latest year as in the first year asked.')
+    expect(overviewSummary([item('a', 'depression', 'fell'), item('b', 'binge drinking', null)])).toBe('Depression fell from 2021 to 2024. Binge drinking could not be compared.')
+    expect(overviewSummary([item('a', 'depression', null)])).toBeNull()
   })
-  it('says "the latest year" when the tiles end in different years', () => {
-    expect(overviewSummary(['rose', 'same'], null)).toBe('Of these two measures, one rose and one was about the same between the first year each was asked and the latest year.')
+})
+
+describe('findingTitle', () => {
+  const base = { subject: 'Major depressive episodes', label: 'Major depressive episode in the past year', people: 'teens', yearA: 2021, yearB: 2024 }
+  const s = (kind: 'fell' | 'rose' | 'same' | null, noun: string | null = null) => ({ kind, a: 0.205, b: 0.148, noun })
+  it('says what one line did, with its values', () => {
+    expect(findingTitle({ ...base, series: [s('fell')], split: false })).toBe('Major depressive episodes fell among teens from 21% in 2021 to 15% in 2024')
+    expect(findingTitle({ ...base, series: [s('same')], split: false })).toBe('No clear change in major depressive episodes among teens from 2021 to 2024')
+    expect(findingTitle({ ...base, subject: null, series: [s('rose')], split: false })).toBe('Major depressive episode in the past year: up from 21% in 2021 to 15% in 2024')
+    expect(findingTitle({ ...base, subject: null, series: [s('same')], split: false })).toBe('Major depressive episode in the past year: no clear change from 2021 to 2024')
+  })
+  it('names two groups and counts more', () => {
+    expect(findingTitle({ ...base, series: [s('fell', 'male'), s('fell', 'female')], split: true })).toBe('Major depressive episodes fell among male and female teens from 2021 to 2024')
+    expect(findingTitle({ ...base, series: [s('same', 'male'), s('fell', 'female')], split: true })).toBe('Major depressive episodes fell among female teens from 2021 to 2024, with no clear change among male teens')
+    expect(findingTitle({ ...base, series: [s('fell'), s('fell'), s('fell')], split: true })).toBe('Major depressive episodes fell in every group shown from 2021 to 2024')
+    expect(findingTitle({ ...base, series: [s('fell'), s('same'), s('fell'), s(null)], split: true })).toBe('Major depressive episodes fell in two of the four groups shown from 2021 to 2024')
+    expect(findingTitle({ ...base, series: [s('same'), s('same'), s('same')], split: true })).toBe('No clear change in major depressive episodes in any group shown from 2021 to 2024')
+  })
+  it('is only the label when nothing can be compared', () => {
+    expect(findingTitle({ ...base, series: [s(null)], split: false })).toBe(base.label)
+    expect(findingTitle({ ...base, series: [s(null), s(null)], split: true })).toBe(base.label)
   })
 })
 
@@ -170,8 +202,8 @@ describe('wording', () => {
       tileChange('fell', 0.2, 2021, 0.15),
       tileChange('rose', 0.2, 2021, 0.25),
       tileChange('same', 0.2, 2021, 0.19),
-      overviewSummary(['fell', 'rose', 'same', null], 2024) as string,
-      overviewSummary(['same'], null) as string,
+      overviewSummary((['fell', 'rose', 'same', null] as const).map((kind, i) => ({ id: String(i), name: 'marijuana use', kind, firstYear: 2021, latestYear: 2024 }))) as string,
+      ...(['fell', 'rose', 'same'] as const).map((kind) => findingTitle({ subject: 'Marijuana use', label: 'Marijuana use', people: 'teens', yearA: 2021, yearB: 2024, series: [{ kind, a: 0.2, b: 0.1 }], split: false })),
       SUPPRESSED_TAKEAWAY,
       IMPRECISE_TAKEAWAY,
       SAME_ANSWER_TAKEAWAY,
@@ -204,6 +236,10 @@ describe('restricted denominators and wide intervals', () => {
     expect(isWideInterval(0, 0.05)).toBe(true)
     expect(isWideInterval(null, 0.2)).toBe(false)
     expect(isWideInterval(0.1, undefined)).toBe(false)
+  })
+  it('leads with the percentage when "1 in N" would misstate it', () => {
+    expect(levelSentence({ ...level, p: 0.31 })).toBe('31% of teens ages 12–17 had a major depressive episode in the past year (2024).')
+    expect(levelSentence({ ...level, p: 0.034 })).toBe('3.4% of teens ages 12–17 had a major depressive episode in the past year (2024).')
   })
   it('gives the range instead of "1 in N" when the interval is wide', () => {
     expect(levelSentence({ ...level, p: 0.061, lo: 0.021, hi: 0.152 })).toBe('Between 2.1% and 15.2% of teens ages 12–17 had a major depressive episode in the past year (best estimate 6.1%, 2024).')

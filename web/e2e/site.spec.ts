@@ -115,11 +115,20 @@ for (const route of ROUTES) {
 test('the overview shows the teen depression headline with a "fell" marker', async ({ page }) => {
   await page.goto('')
   await settled(page)
-  await expect(page.getByTestId('overview-summary')).toContainText(/^Of these six measures, /)
+  await expect(page.getByTestId('overview-summary')).toContainText(/^Depression and serious thoughts of suicide fell from 2021 to 2024/)
   const tile = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Major depressive episode in the past year' }) })
   await expect(tile).toContainText('15%')
   await expect(tile.locator('[data-change="fell"]')).toContainText('Down from')
   await expect(page).toHaveTitle('Mental Health Explorer')
+})
+
+test('the overview shows a number high on a laptop screen, with the header on one row', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
+  await page.goto('')
+  await settled(page)
+  const bottom = await page.getByTestId('tile-value').first().evaluate((el) => el.getBoundingClientRect().bottom)
+  expect(bottom).toBeLessThan(600)
+  expect(await page.getByRole('banner').evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(90)
 })
 
 test('the overview puts a number on the first screen and has no decorative circles', async ({ page }, testInfo) => {
@@ -211,10 +220,10 @@ test('a trend with no significant change says so and draws every line solid', as
   await expect(page.locator('figure svg [stroke-dasharray="6 4"]')).toHaveCount(0)
 })
 
-test('a suppressed estimate says "Not reported" and why, and only offers what can be shown', async ({ page }, testInfo) => {
+test('a suppressed estimate says "Not shown" and why, and only offers what can be shown', async ({ page }, testInfo) => {
   await page.goto('explore/teen/suicide_plan?group=race_ethnicity&level=nhopi')
   await settled(page)
-  await expect(page.getByTestId('estimate-value')).toHaveText('Not reported')
+  await expect(page.getByTestId('estimate-value')).toHaveText('Not shown')
   await expect(page.getByText('Everyone surveyed in this group gave the same answer').first()).toBeVisible()
   // The card's next steps: the pooled estimate is suppressed too, so only "Try everyone".
   const card = page.getByRole('article', { name: 'Estimate' })
@@ -264,6 +273,35 @@ test('a downloaded chart carries its notes, the 988 note and the page address', 
   expect(texts.join(' ')).toContain('988lifeline.org')
   expect(texts.join(' ')).toContain('confidence interval')
   expect(texts.join('')).toContain('/trends/young_adult/suicide_thoughts')
+  // The title is the finding, and the subtitle says what the percentages are of.
+  expect(texts.join(' ')).toContain('No clear change in serious thoughts of suicide among young adults from 2021 to 2024')
+  expect(texts.join(' ')).toContain('Share of U.S. young adults ages 18–25 who seriously thought about suicide in the past year')
+  expect(texts.join(' ')).toContain('Source: SAMHSA, National Survey on Drug Use and Health (NSDUH), 2021–2024 public use file.')
+})
+
+test('changing the measure does not carry over years nobody chose', async ({ page }) => {
+  // The vaping questions start in 2022; marijuana is asked from 2021.
+  await page.goto('trends/teen/nicotine_vape_py')
+  await settled(page)
+  await openFilters(page)
+  await page.getByLabel('Measure').selectOption('marijuana_py')
+  await expect(page).toHaveURL(/\/trends\/teen\/marijuana_py$/)
+  await settled(page)
+  await expect(page.getByTestId('trend-headline')).toContainText(/was about the same in 2024 .* as in 2021 /)
+  // Years the visitor picks do stay.
+  await page.goto('trends/teen/nicotine_vape_py?a=2023&b=2024')
+  await settled(page)
+  await openFilters(page)
+  await page.getByLabel('Measure').selectOption('marijuana_py')
+  await expect(page).toHaveURL(/marijuana_py\?a=2023&b=2024$/)
+})
+
+test('988 can be called or texted with one tap', async ({ page }) => {
+  await page.goto('explore/teen/suicide_thoughts')
+  await settled(page)
+  const note = page.getByRole('complementary', { name: 'Support' })
+  await expect(note.locator('a[href="tel:988"]').first()).toBeVisible()
+  await expect(note.locator('a[href="sms:988"]')).toBeVisible()
 })
 
 test('Methods puts key terms and how to cite near the top, folds the long parts and stays short', async ({ page }, testInfo) => {
@@ -372,11 +410,11 @@ test('the filters show the whole choice on wide screens', async ({ page }, testI
   expect(top).toBeLessThan(720)
 })
 
-test('the "Not reported" note stays on a phone screen', async ({ page }, testInfo) => {
+test('the "Not shown" note stays on a phone screen', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
   await page.goto('explore/teen/suicide_plan?group=race_ethnicity&level=nhopi')
   await settled(page)
-  // The card shows no interval for a suppressed estimate, so the dash is the one in the selected group's row, at the right of the screen.
+  // The card shows no interval for a suppressed estimate, so the one to tap is in the selected group's row, at the right of the screen.
   await page.locator('[data-level="nhopi"] [data-suppressed="true"]').first().tap()
   const tooltip = page.getByRole('tooltip')
   await expect(tooltip).toBeVisible()
@@ -398,7 +436,7 @@ test('a chart downloaded on a phone is drawn at desktop width with end labels', 
   const markup = readFileSync(await download.path(), 'utf8')
   expect(Number(/^<svg[^>]*\swidth="(\d+)"/.exec(markup)?.[1])).toBeGreaterThanOrEqual(640)
   const texts = [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1])
-  expect(texts.join(' ')).toMatch(/\$75,000 or more \d/)
+  expect(texts.join(' ')).toMatch(/\d% \$75,000 or more/)
 })
 
 test('a wide interval reads with one decimal at both ends', async ({ page }) => {

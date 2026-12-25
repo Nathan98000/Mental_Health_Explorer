@@ -2,20 +2,22 @@ import { useEffect, useId } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { CohortSwitcher } from '../components/CohortSwitcher'
 import { CrisisNote } from '../components/CrisisNote'
+import { DataDate } from '../components/DataDate'
 import { Filters } from '../components/Filters'
 import { IndicatorSelect } from '../components/IndicatorSelect'
+import { MeasureDefinition } from '../components/MeasureDefinition'
 import { Notices } from '../components/Notices'
 import { ScrollTable } from '../components/ScrollTable'
 import { Loading, LoadError } from '../components/Status'
 import { SuppressedValue } from '../components/SuppressedValue'
 import { TrendChart } from '../components/TrendChart'
 import { cohortInfo, firstYear, isSuicideMeasure, latestYear, SURVEY_YEARS, withUniverse, type Catalog } from '../lib/catalog'
-import { loadEstimates, loadManifest, type Cell } from '../lib/data'
+import { loadEstimates, type Cell } from '../lib/data'
 import { capitalize, citation, safeFilename, toCsv } from '../lib/exports'
-import { formatDate, formatSharePair } from '../lib/format'
+import { formatSharePair } from '../lib/format'
 import { absoluteUrl, explorePath, resolveTrends, splitGroups, trendsCohortPath, trendsPath, type TrendsState } from '../lib/routes'
 import { paletteKind, seriesColors, useChartTheme } from '../lib/theme'
-import { comparisons, trendData, trendHeadline, type Comparison } from '../lib/trends'
+import { comparisons, imageSubtitle, trendData, trendHeadline, trendImageTitle, type Comparison } from '../lib/trends'
 import { useCatalog } from '../lib/useCatalog'
 import { DocumentTitle } from '../lib/useDocumentTitle'
 import { usePrefetchShard } from '../lib/usePrefetchShard'
@@ -47,15 +49,17 @@ function changeText(c: Comparison) {
 type ViewProps = { catalog: Catalog; state: TrendsState; normalized: string; notices: string[] }
 
 function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
-  const { cohort, indicator, split, yearA, yearB } = state
+  const { cohort, indicator, split, yearA, yearB, yearsChosen } = state
   const navigate = useNavigate()
   const theme = useChartTheme()
   const ids = { indicator: useId(), split: useId(), a: useId(), b: useId(), headline: useId() }
   const info = cohortInfo(catalog, cohort)
   const shard = useResource(`estimates/${cohort}/${indicator.id}`, () => loadEstimates(cohort, indicator.id))
-  const manifest = useResource('manifest', loadManifest)
-  const go = (next: Partial<{ indicator: string; split: string | null; yearA: number; yearB: number }>) =>
-    navigate(trendsPath(cohort, next.indicator ?? indicator.id, { split: 'split' in next ? next.split : split?.id, yearA: next.yearA ?? yearA, yearB: next.yearB ?? yearB }))
+  // Years the visitor picked are carried along; the defaults are each measure's own first and latest years.
+  const go = (next: Partial<{ indicator: string; split: string | null; yearA: number; yearB: number }>) => {
+    const years = yearsChosen || next.yearA !== undefined || next.yearB !== undefined ? { yearA: next.yearA ?? yearA, yearB: next.yearB ?? yearB } : {}
+    navigate(trendsPath(cohort, next.indicator ?? indicator.id, { split: 'split' in next ? next.split : split?.id, ...years }))
+  }
   const span = `${firstYear(indicator)}–${latestYear(indicator)}`
   const population = `${withUniverse(info.phrase, indicator)}${split ? `, by ${split.label.toLowerCase()}` : ''}`
   const data = shard.status === 'ready' ? trendData(catalog, shard.data, state) : null
@@ -72,6 +76,7 @@ function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
       <DocumentTitle title={`Trends: ${indicator.label} · ${info.label}`} />
       <Notices items={notices} />
       <h1 className="m-0 font-display text-h1 font-extrabold tracking-tight text-ink">{indicator.label}</h1>
+      <MeasureDefinition indicator={indicator} />
       {shard.status === 'ready' ? (
         <p id={ids.headline} data-testid="trend-headline" className="m-0 mt-3 max-w-3xl text-lede text-ink">
           {trendHeadline(catalog, state, comps)}
@@ -82,8 +87,7 @@ function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
           See the latest estimate and compare groups <span aria-hidden="true">→</span>
         </Link>
       </p>
-      {manifest.status === 'ready' ? <p className="m-0 mt-1 text-sm text-muted" data-testid="data-date">Data generated {formatDate(manifest.data.generated)}</p> : null}
-      <Filters summary={`${info.label} · ${split ? split.label : 'No split'} · ${yearA} vs ${yearB}`} className="lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start">
+      <Filters label="Change measure, groups or years" summary={`${info.label} · ${split ? split.label : 'No split'} · ${yearA} vs ${yearB}`} className="lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0">
           <span className="mb-1 block text-sm font-semibold text-ink-2">Age group</span>
           <CohortSwitcher catalog={catalog} cohort={cohort} hrefFor={(c) => trendsCohortPath(catalog, state, c)} />
@@ -92,7 +96,8 @@ function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
           <label htmlFor={ids.indicator} className="mb-1 block text-sm font-semibold text-ink-2">Measure</label>
           <IndicatorSelect id={ids.indicator} catalog={catalog} cohort={cohort} value={indicator.id} onChange={(id) => go({ indicator: id })} />
         </div>
-        <div className="grid grid-cols-2 gap-4 lg:col-span-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        {/* On wide screens the split joins the form's own columns, so both rows line up. */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:contents">
           <div className="min-w-0">
             <label htmlFor={ids.split} className="mb-1 block text-sm font-semibold text-ink-2">Split by</label>
             <select id={ids.split} value={split?.id ?? ''} title={split?.label ?? noSplit} onChange={(e) => go({ split: e.target.value || null })} className={selectClass}>
@@ -102,6 +107,7 @@ function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
               ))}
             </select>
           </div>
+          <div className="grid grid-cols-2 gap-4">
           <div className="min-w-0">
             <label htmlFor={ids.a} className="mb-1 block text-sm font-semibold text-ink-2">Compare from</label>
             <select id={ids.a} value={yearA} title={String(yearA)} onChange={(e) => go({ yearA: Number(e.target.value) })} className={selectClass}>
@@ -117,6 +123,7 @@ function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
                 <option key={y} value={y}>{y}</option>
               ))}
             </select>
+          </div>
           </div>
         </div>
       </Filters>
@@ -148,7 +155,8 @@ function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
               csv: toCsv(data.csv),
               filename: safeFilename(`${cohort}-${indicator.id}-trend${split ? `-by-${split.id}` : ''}`),
               citation: cite,
-              subtitle: capitalize(`${population} · ${span}`),
+              title: trendImageTitle(catalog, state, comps),
+              subtitle: imageSubtitle(indicator, info.phrase, split?.label),
               url: absoluteUrl(normalized),
               crisis: suicide,
             }}
@@ -191,13 +199,14 @@ function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
           </p>
           <p className="m-0 mt-3 max-w-3xl text-sm text-ink-2">
             Race and ethnicity has more groups than fit on one chart;{' '}
-            <Link to={explorePath(cohort, indicator.id, { yearSet: String(yearB), group: 'race_ethnicity', level: 'white' })} className="text-primary-ink underline">
+            <Link to={explorePath(cohort, indicator.id, { yearSet: yearsChosen ? String(yearB) : undefined, group: 'race_ethnicity', level: 'white' })} className="text-primary-ink underline">
               compare them on the Explore page
             </Link>
             .
           </p>
         </section>
       ) : null}
+      <DataDate />
     </>
   )
 }

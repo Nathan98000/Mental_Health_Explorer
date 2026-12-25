@@ -103,7 +103,7 @@ describe('TrendChart', () => {
     expect(table.getByRole('row', { name: /2021/ })).toHaveTextContent('Not available')
     expect(table.getByRole('row', { name: /2022/ })).toHaveTextContent('13.9% (13.0% to 14.8%)')
     const suppressed = table.getByRole('row', { name: /2023/ })
-    expect(suppressed).toHaveTextContent('—')
+    expect(suppressed).toHaveTextContent('Not shown')
     expect(within(suppressed).getByRole('tooltip')).toHaveTextContent('This estimate is too imprecise to report reliably.')
   })
 })
@@ -122,8 +122,8 @@ describe('end labels', () => {
     expect(truncateLabel('Female')).toBe('Female')
     expect(truncateLabel(LONG)).toBe('Native Hawaiian or Paci…')
     expect(truncateLabel(LONG)).toHaveLength(24)
-    expect(dodgeLabels([100, 104, 200])).toEqual([100, 116, 200])
-    expect(dodgeLabels([104, 100, 200])).toEqual([116, 100, 200])
+    expect(dodgeLabels([100, 104, 200])).toEqual([100, 117, 200])
+    expect(dodgeLabels([104, 100, 200])).toEqual([117, 100, 200])
     // Labels at the bottom are pulled back up so they stay inside the plot.
     expect(dodgeLabels([290, 296], 14, 0, 300)).toEqual([286, 300])
     expect(dodgeLabels([296, 296, 296], 14, 0, 300)).toEqual([272, 286, 300])
@@ -134,13 +134,20 @@ describe('end labels', () => {
     render(<TrendChart title="Split" rows={rows} series={['Male', 'Female', LONG]} years={SURVEY_YEARS} />)
     const svg = screen.getByRole('img', { name: 'Split' })
     const labels = [...svg.querySelectorAll('[data-end-label]')]
-    expect(labels.map((l) => l.textContent)).toEqual(['Male 12%', 'Female 12%'])
+    expect(labels.map((l) => l.textContent)).toEqual(['12% Male', '12% Female'])
     const ys = labels.map((l) => Number(l.getAttribute('y')))
     expect(Math.abs(ys[0] - ys[1])).toBeGreaterThanOrEqual(16)
     expect(labels.every((l) => l.getAttribute('style')?.includes('text-anchor: start'))).toBe(true)
     expect(svg.querySelectorAll('[data-leader]').length).toBeGreaterThanOrEqual(1)
     // The full name stays in the legend.
     expect(within(screen.getByRole('list', { name: 'Legend' })).getByText(LONG)).toBeInTheDocument()
+  })
+  it('marks the first point too, and lists the legend in the order the lines end', () => {
+    const rows = [...seriesRows('Low', [0.1, 0.1, 0.1, 0.1]), ...seriesRows('Middle', [0.2, 0.2, 0.2, 0.2]), ...seriesRows('High', [0.25, 0.28, 0.3, 0.3])]
+    render(<TrendChart title="Order" rows={rows} series={['Low', 'Middle', 'High']} years={SURVEY_YEARS} />)
+    const svg = screen.getByRole('img', { name: 'Order' })
+    expect([...svg.querySelectorAll('[data-start-label]')].map((l) => l.textContent)).toEqual(expect.arrayContaining(['10%', '20%', '25%']))
+    expect(within(screen.getByRole('list', { name: 'Legend' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['High', 'Middle', 'Low'])
   })
   it('shows the value alone for a single series and nothing when the final year is missing', () => {
     render(<TrendChart title="Vaping" rows={rows} series={['All teens']} years={SURVEY_YEARS} />)

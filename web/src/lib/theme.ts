@@ -82,3 +82,31 @@ export function seriesColors(theme: ChartTheme, count: number, kind: PaletteKind
   }
   return Array.from({ length: count }, (_, i) => theme.series[i % theme.series.length])
 }
+
+type Rgb = [number, number, number]
+
+function parseHex(color: string): Rgb | null {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color)
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null
+}
+
+/** WCAG contrast ratio between two colors. */
+function contrast(a: Rgb, b: Rgb): number {
+  const luminance = (rgb: Rgb) => {
+    const [r, g, bl] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+  }
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/** A series color for text: darkened toward the ink only as far as 4.5:1 on the surface needs (lines and dots need just 3:1). */
+export function labelColor(theme: Pick<ChartTheme, 'surface' | 'ink'>, color: string): string {
+  const [from, ink, surface] = [parseHex(color), parseHex(theme.ink), parseHex(theme.surface)]
+  if (!from || !ink || !surface) return theme.ink
+  for (let step = 0; step <= 10; step++) {
+    const mixed = from.map((v, i) => Math.round(v + ((ink[i] - v) * step) / 10)) as Rgb
+    if (contrast(mixed, surface) >= 4.5) return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+  }
+  return theme.ink
+}

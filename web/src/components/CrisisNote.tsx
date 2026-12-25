@@ -3,10 +3,13 @@ export const CRISIS_TEXT = 'If you or someone you know is struggling, you can ca
 
 /**
  * The 988 note: one full-width strip above the result or chart of a suicide measure, and the same words in the
- * footer everywhere else (`inFooter` drops the landmark, since the footer is one already).
+ * footer everywhere else (`inFooter` drops the landmark, since the footer is one already). "Call", "text" and the
+ * number itself are links, so on a phone one tap is enough.
  */
 export function CrisisNote({ inFooter = false }: { inFooter?: boolean }) {
   const Tag = inFooter ? 'p' : 'aside'
+  // Padding inside the line makes the short words easier to tap without moving the text.
+  const link = 'font-semibold text-primary-ink underline py-1'
   return (
     <Tag className="m-0 flex gap-3 rounded-2xl bg-surface-tint px-5 py-4 text-sm leading-relaxed text-ink" aria-label={inFooter ? undefined : 'Support'} data-testid="crisis-note">
       <svg className="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -16,8 +19,9 @@ export function CrisisNote({ inFooter = false }: { inFooter?: boolean }) {
         />
       </svg>
       <span>
-        If you or someone you know is struggling, you can call or text <strong>988</strong> or chat at{' '}
-        <a className="font-semibold text-primary-ink underline" href="https://988lifeline.org">988lifeline.org</a> to reach the 988 Suicide &amp; Crisis Lifeline, any time.
+        If you or someone you know is struggling, you can <a className={link} href="tel:988" aria-label="Call 988">call</a> or{' '}
+        <a className={link} href="sms:988" aria-label="Text 988">text</a>{' '}
+        <a className={link} href="tel:988"><strong>988</strong></a> or chat at <a className={link} href="https://988lifeline.org">988lifeline.org</a> to reach the 988 Suicide &amp; Crisis Lifeline, any time.
       </span>
     </Tag>
   )

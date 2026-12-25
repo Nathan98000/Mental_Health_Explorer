@@ -37,5 +37,5 @@ Confirmed in the phase 2 review:
 - Odds-ratio matrix cells whose conditional rates include one that would be suppressed on its own are still
   fitted and published with `low_precision: true` and a precision note; a cell is null only when the model
   fails or a 2×2 cell has no respondents. The public pairs keep the strict suppression rule.
-- The Home page note reads: "Early preview. This site is still being built. Numbers are computed from the
-  survey and checked against SAMHSA's reference tables; a final review happens before launch."
+- The "Early preview" banner is off since design review 3 (`EARLY_PREVIEW` in `web/src/lib/site.ts`, which also
+  controls the wording on downloaded charts).

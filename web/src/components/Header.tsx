@@ -24,7 +24,7 @@ export function Header() {
   const open = openedOn === pathname
   const navId = useId()
   return (
-    <header className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6">
+    <header className="mx-auto w-full max-w-6xl px-4 py-5 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-6">
       <div className="flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-3 text-ink no-underline">
           <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
@@ -47,8 +47,8 @@ export function Header() {
           </button>
         </div>
       </div>
-      <nav id={navId} aria-label="Main" className={`${open ? 'block' : 'hidden'} mt-4 sm:mt-3 sm:block`}>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0 sm:flex-row sm:gap-2">
+      <nav id={navId} aria-label="Main" className={`${open ? 'block' : 'hidden'} mt-4 sm:mt-0 sm:block`}>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 sm:flex-row sm:gap-0 md:gap-2">
           {NAV.map((item) => {
             const current = item.match(pathname)
             return (
@@ -56,7 +56,7 @@ export function Header() {
                 <Link
                   to={item.to}
                   aria-current={current ? 'page' : undefined}
-                  className={`block rounded-full px-4 py-2 text-sm font-semibold no-underline ${current ? 'bg-primary text-on-primary' : 'text-ink-2 hover:bg-surface-tint hover:text-ink'}`}
+                  className={`block rounded-full px-4 py-2 text-sm sm:px-3 md:px-4 font-semibold no-underline ${current ? 'bg-primary text-on-primary' : 'text-ink-2 hover:bg-surface-tint hover:text-ink'}`}
                 >
                   {item.label}
                 </Link>
