@@ -147,7 +147,6 @@ indicators:
     universe: { YMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    method_note: Percentages are out of teens with a past-year major depressive episode.
     codebook: YMDETXRX
     status: launch
 
@@ -166,7 +165,6 @@ indicators:
     universe: { YMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    method_note: Percentages are out of teens with a past-year major depressive episode.
     codebook: YTXMDEYR
     status: launch
 
@@ -185,7 +183,6 @@ indicators:
     universe: { YMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    method_note: Percentages are out of teens with a past-year major depressive episode.
     codebook: YRXMDEYR
     status: launch
 
@@ -359,7 +356,6 @@ indicators:
     "no": [0]
     years: [2022, 2023, 2024]
     caveats: []
-    method_note: Nicotine vaping questions were added in 2022.
     codebook: NICVAPYR
     status: launch
     implies: [tobacco_or_vape_py]
@@ -375,7 +371,6 @@ indicators:
     "no": [0]
     years: [2022, 2023, 2024]
     caveats: []
-    method_note: Nicotine vaping questions were added in 2022.
     codebook: NICVAPMON
     status: launch
     implies: [nicotine_vape_py]
@@ -391,7 +386,6 @@ indicators:
     "no": [0]
     years: [2022, 2023, 2024]
     caveats: []
-    method_note: Nicotine vaping questions were added in 2022, so this combined measure starts in 2022.
     codebook: TOBVNICYR
     status: launch
 
@@ -622,8 +616,7 @@ indicators:
     "no": [1, 2]
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    explore_notes:
-      - "\"Some difficulty\" counts as no, following the Washington Group threshold for functional difficulty; people who skipped the question are left out."
+    method_note: "\"Some difficulty\" counts as no, following the Washington Group threshold for functional difficulty; people who skipped the question are left out."
     codebook: LVLDIFMEM2
     status: launch
 
@@ -740,8 +733,7 @@ indicators:
     "no": [0]
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    explore_notes:
-      - Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis.
+    method_note: Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis.
     codebook: AMIPY
     status: launch
 
@@ -758,8 +750,7 @@ indicators:
     "no": [0]
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    explore_notes:
-      - Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis.
+    method_note: Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis.
     codebook: SMIPY
     status: launch
     implies: [ami_py]
@@ -775,8 +766,7 @@ indicators:
     "no": [2]
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    explore_notes:
-      - Mental illness is estimated from survey answers with a statistical model developed using clinical interviews.
+    method_note: Mental illness is estimated from survey answers with a statistical model developed using clinical interviews.
     codebook: AMISUD5ANY
     status: launch
     implies: [ami_py, sud_py]
@@ -798,7 +788,6 @@ indicators:
     universe: { AMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
     caveats: []
-    method_note: Percentages are out of young adults with a past-year major depressive episode.
     codebook: AMDETXRX
     status: launch
 
@@ -912,7 +901,6 @@ indicators:
     "no": [0]
     years: [2022, 2023, 2024]
     caveats: []
-    method_note: Nicotine vaping questions were added in 2022.
     codebook: NICVAPYR
     status: launch
     implies: [tobacco_or_vape_py]
@@ -928,7 +916,6 @@ indicators:
     "no": [0]
     years: [2022, 2023, 2024]
     caveats: []
-    method_note: Nicotine vaping questions were added in 2022.
     codebook: NICVAPMON
     status: launch
     implies: [nicotine_vape_py]
@@ -944,7 +931,6 @@ indicators:
     "no": [0]
     years: [2022, 2023, 2024]
     caveats: []
-    method_note: Nicotine vaping questions were added in 2022, so this combined measure starts in 2022.
     codebook: TOBVNICYR
     status: launch
 

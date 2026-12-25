@@ -111,6 +111,15 @@ describe('App', () => {
     expect(text).not.toMatch(/data files were generated|only for statistical purposes|Center for Behavioral Health Statistics/)
   })
 
+  it('has no notes in the data dictionary on when a measure was asked, or on a subset its name already gives', async () => {
+    mockData({ 'catalog.json': catalog })
+    renderAt('/methods')
+    const teens = (await screen.findByRole('heading', { level: 2, name: 'Data dictionary' })).closest('section')!
+    await within(teens).findByText(/measures shown/)
+    expect(teens.textContent).toContain('counted as no')
+    expect(teens.textContent).not.toMatch(/Percentages are out of (teens|young adults) with|vaping questions were added|[Aa]vailable only for|redesigned in/)
+  })
+
   it('has the 988 note once, at the bottom of every page, and nothing else in the footer', async () => {
     mockData(allShards())
     for (const path of ['/', '/methods', '/explore/teen/mde_py', '/trends/teen/mde_py', '/explore/teen/suicide_thoughts', '/trends/teen/suicide_thoughts', '/nowhere']) {

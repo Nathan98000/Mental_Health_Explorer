@@ -87,8 +87,8 @@ function yearsText(years: number[]): string {
   return contiguous && sorted.length > 1 ? `${sorted[0]}–${sorted[sorted.length - 1]}` : sorted.join(', ')
 }
 
-/** Everything to know about a measure's data, in one paragraph. */
-const notes = (i: Indicator) => [...i.caveats, ...i.explore_notes, ...i.trend_notes, i.method_note].filter(Boolean).join(' ')
+/** How a measure's answers were asked and counted, in one paragraph. The years have their own column and section. */
+const notes = (i: Indicator) => [...i.trend_notes, i.method_note].filter(Boolean).join(' ')
 
 function Dictionary({ catalog }: { catalog: Catalog }) {
   const [query, setQuery] = useState('')

@@ -437,15 +437,12 @@ test('Trends ends with About this measure, lined up with the chart', async ({ pa
     const card = (await page.locator('figure').locator('..').boundingBox())!
     expect(Math.abs((await definition.boundingBox())!.x - card.x)).toBeLessThanOrEqual(2)
   }
-  // How the answers become an estimate is on Explore and Methods.
-  for (const path of ['young_adult/ami_py', 'teen/difficulty_concentrating']) {
-    await page.goto(`trends/${path}`)
+  // How the answers become an estimate is on Methods only.
+  for (const path of ['trends/young_adult/ami_py', 'explore/young_adult/ami_py', 'trends/teen/difficulty_concentrating', 'explore/teen/difficulty_concentrating']) {
+    await page.goto(path)
     await settled(page)
     await expect(about).toBeVisible()
     await expect(about.getByRole('listitem')).toHaveCount(0)
-    await page.goto(`explore/${path}`)
-    await settled(page)
-    await expect(about.getByRole('listitem')).toHaveCount(1)
   }
 })
 

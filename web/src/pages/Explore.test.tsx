@@ -71,8 +71,8 @@ describe('Explore page', () => {
     expect(screen.getByText(/^Felt depressed or lost interest or pleasure in daily activities for at least two weeks/).closest('section')).toHaveTextContent(/^About this measure/)
     expect(screen.queryByText(/Measured as|Source variable|Data generated/)).toBeNull()
   })
-  it('leaves the notes on who was asked and on survey changes to Trends and Methods', async () => {
-    for (const id of ['suicide_thoughts', 'mde_any_treatment', 'tobacco_or_vape_py', 'nicotine_vape_py', 'liked_school']) {
+  it('leaves the notes on who was asked, on survey changes and on how answers are counted to Trends and Methods', async () => {
+    for (const id of ['suicide_thoughts', 'liked_school', 'difficulty_concentrating']) {
       const indicator = catalog.indicators.find((i) => i.cohort === 'teen' && i.id === id)!
       expect(indicator.trend_notes.length + (indicator.method_note ? 1 : 0), id).toBeGreaterThan(0)
       clearCache()
