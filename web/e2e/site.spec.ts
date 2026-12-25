@@ -9,7 +9,7 @@ const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR ?? resolve('test-results/s
 const ROUTES = [
   { name: 'overview', path: '' },
   { name: 'overview-young-adult', path: '?cohort=young_adult' },
-  { name: 'explore-teen-mde-female', path: 'explore/teen/mde_py?year=2024&group=sex&level=female' },
+  { name: 'explore-teen-mde-groups', path: 'explore/teen/mde_py?compare=sex,race_ethnicity,family_income' },
   { name: 'explore-young-adult-spd', path: 'explore/young_adult/spd_py' },
   { name: 'trends-teen-suicide-by-sex', path: 'trends/teen/suicide_thoughts?split=sex' },
   { name: 'trends-teen-vaping', path: 'trends/teen/nicotine_vape_py' },
@@ -155,32 +155,79 @@ test('the explorer shows the value from the committed shard and survives a reloa
     cells: { year_set: string[]; group: (string | null)[]; level: (string | null)[]; group2: (string | null)[]; p: (number | null)[] }
   }
   const c = shard.cells
-  const i = c.year_set.findIndex((y, k) => y === '2024' && c.group[k] === 'sex' && c.level[k] === 'female' && c.group2[k] === null)
+  const i = c.year_set.findIndex((y, k) => y === '2024' && c.group[k] === null && c.group2[k] === null)
   expect(i).toBeGreaterThanOrEqual(0)
   // The site's one rounding rule (lib/format.ts formatShare): whole percents from 9.95% up, one decimal below.
   const v = (c.p[i] as number) * 100
   const expected = `${v.toFixed(v >= 9.95 ? 0 : 1)}%`
 
-  await page.goto('explore/teen/mde_py?year=2024&group=sex&level=female')
+  await page.goto('explore/teen/mde_py?compare=metro')
   await settled(page)
   await expect(page.getByTestId('estimate-value')).toHaveText(expected)
-  await expect(page.getByLabel('Population')).toHaveValue('sex:female')
   await expect(page).toHaveTitle(/Major depressive episode in the past year/)
 
   await page.reload()
   await settled(page)
   await expect(page.getByTestId('estimate-value')).toHaveText(expected)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Major depressive episode in the past year')
+  await expect(page.getByRole('checkbox', { name: 'Where they live' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Sex' })).not.toBeChecked()
 })
 
-test('picking a population updates the URL and the takeaway', async ({ page }) => {
-  await page.goto('explore/teen/mde_py')
+test('the explorer has no year or population to choose, and old links with a year say so', async ({ page }) => {
+  await page.goto('explore/teen/mde_py?year=2022&group=race_ethnicity&level=white')
+  await expect(page).toHaveURL(/\/explore\/teen\/mde_py\?compare=race_ethnicity$/)
   await settled(page)
   await openFilters(page)
-  await page.getByLabel('Population').selectOption('sex:female')
-  await expect(page).toHaveURL(/group=sex&level=female/)
+  await expect(page.locator('select')).toHaveCount(0)
+  await expect(page.getByTestId('notices')).toContainText('This page shows 2024 only')
+  await expect(page.getByTestId('estimate-of')).toHaveText('of teens ages 12–17 · 2024')
+})
+
+test('a measure is chosen by topic, and the list closes again on phones', async ({ page }, testInfo) => {
+  const mobile = testInfo.project.name.startsWith('mobile')
+  await page.goto('explore/teen/mde_py?compare=sex')
   await settled(page)
-  await expect(page.getByRole('article', { name: 'Estimate' })).toContainText('female teens ages 12–17')
+  await openFilters(page)
+  await page.getByRole('button', { name: 'Substance use' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Major depressive episode in the past year')
+  const link = page.getByRole('link', { name: 'Marijuana use in the past month' })
+  await link.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/explore\/teen\/marijuana_pm\?compare=sex$/)
+  await settled(page)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Marijuana use in the past month')
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  if (mobile) {
+    await expect(link).toBeHidden()
+  } else {
+    await expect(link).toHaveAttribute('aria-current', 'page')
+    await expect(link).toBeFocused()
+  }
+})
+
+test('ticking a group adds its chart and the URL, and Back leaves the page', async ({ page }) => {
+  await page.goto('')
+  await settled(page)
+  await page.goto('explore/teen/mde_py')
+  await settled(page)
+  await expect(page.locator('[data-comparison]')).toHaveCount(2)
+  await page.getByRole('checkbox', { name: 'Health insurance' }).check()
+  await expect(page).toHaveURL(/\?compare=age_band,sex,insurance$/)
+  await expect(page.locator('[data-comparison]')).toHaveCount(3)
+  await page.getByRole('checkbox', { name: 'Age', exact: true }).uncheck()
+  await expect(page.getByRole('table', { name: 'By age' })).toHaveCount(0)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/Mental_Health_Explorer\/$/)
+})
+
+test('a measure that is not available for 2024 points to Trends', async ({ page }) => {
+  await page.goto('explore/teen/mh_treatment')
+  await settled(page)
+  await page.getByRole('link', { name: /^See 2022–2023 on the Trends page/ }).click()
+  await expect(page).toHaveURL(/\/trends\/teen\/mh_treatment$/)
+  await settled(page)
+  await expect(page.getByRole('link', { name: /compare groups|Explore page/ })).toHaveCount(0)
 })
 
 test('an unknown indicator redirects to the default one', async ({ page }) => {
@@ -228,19 +275,16 @@ test('a trend with no significant change says so and draws every line solid', as
   await expect(page.locator('figure svg [stroke-dasharray="6 4"]')).toHaveCount(0)
 })
 
-test('a suppressed estimate says "Not shown" and why, and only offers what can be shown', async ({ page }, testInfo) => {
-  await page.goto('explore/teen/suicide_plan?group=race_ethnicity&level=nhopi')
+test('a suppressed group says "Not shown" and why', async ({ page }, testInfo) => {
+  await page.goto('explore/teen/suicide_plan?compare=race_ethnicity')
   await settled(page)
-  await expect(page.getByTestId('estimate-value')).toHaveText('Not shown')
-  await expect(page.getByText('Everyone surveyed in this group gave the same answer').first()).toBeVisible()
-  // The card's next steps: the pooled estimate is suppressed too, so only "Try everyone".
-  const card = page.getByRole('article', { name: 'Estimate' })
-  await expect(card.getByRole('link', { name: 'Try all years combined' })).toHaveCount(0)
-  await expect(card.getByRole('link', { name: 'Try everyone' })).toBeVisible()
-  if (testInfo.project.name.startsWith('mobile')) {
-    await page.locator('[data-suppressed="true"]').first().tap()
-    await expect(page.getByRole('tooltip')).toBeVisible()
-  }
+  const row = page.locator('[data-level="nhopi"]')
+  await expect(row).toContainText('Not shown')
+  const button = row.getByRole('button', { name: 'Not shown' })
+  if (testInfo.project.name.startsWith('mobile')) await button.tap()
+  else await button.hover()
+  await expect(row.getByRole('tooltip')).toBeVisible()
+  await expect(row.getByRole('tooltip')).toContainText('Everyone surveyed in this group gave the same answer')
 })
 
 test('the estimate card says who the number is out of', async ({ page }) => {
@@ -250,25 +294,28 @@ test('the estimate card says who the number is out of', async ({ page }) => {
 })
 
 test('the group comparison names significant differences', async ({ page }) => {
-  await page.goto('explore/teen/mde_any_treatment?year=all')
+  await page.goto('explore/teen/mde_any_treatment')
   await settled(page)
-  // Health insurance is past the first three groups, under "More groups".
-  await page.getByText(/^More groups \(\d+\)$/).click()
-  await expect(page.getByRole('row', { name: /^No health insurance/ })).toContainText('Lower')
+  await expect(page.getByRole('row', { name: /^Male/ })).toContainText('Lower')
+  await expect(page.getByRole('row', { name: /^Female/ })).toContainText('Higher')
 })
 
-test('on phones the group comparison is readable and fits, and the filters are wide', async ({ page }, testInfo) => {
+test('on phones the group comparison is readable and fits, and the measures are wide', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
-  await page.goto('explore/teen/mde_py?group=sex&level=female')
+  await page.goto('explore/teen/mde_py')
   await settled(page)
   const size = await page.locator('[data-group-label]').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
   expect(size).toBeGreaterThanOrEqual(14)
   await expectNoHorizontalScroll(page)
-  await page.goto('explore/teen/mde_py')
-  await settled(page)
   await openFilters(page)
-  const width = await page.getByLabel('Population').evaluate((el) => el.getBoundingClientRect().width)
-  expect(width).toBeGreaterThanOrEqual(300)
+  const box = await page.getByRole('link', { name: 'Made a suicide plan in the past year' }).evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { width: r.width, height: r.height }
+  })
+  expect(box.width).toBeGreaterThanOrEqual(300)
+  expect(box.height).toBeGreaterThanOrEqual(36)
+  await expectNoAxeViolations(page)
+  await expectTargetSize(page)
 })
 
 test('a downloaded chart carries its notes, the 988 note and the page address', async ({ page }) => {
@@ -332,7 +379,7 @@ test('the explorer shows the number high on the page and a labelled chart over t
   await page.goto('explore/teen/mde_py')
   await settled(page)
   const top = await page.getByTestId('estimate-value').evaluate((el) => el.getBoundingClientRect().top)
-  expect(top).toBeLessThan(520)
+  expect(top).toBeLessThan(560)
   await expect(page.getByTestId('data-date')).toHaveText(/^Data generated [A-Z][a-z]+ \d{1,2}, \d{4}$/)
   const overTime = page.getByRole('region', { name: 'Over time' }).getByRole('img')
   await expect(overTime).toContainText('2021')
@@ -345,10 +392,7 @@ test('navigation keeps the measure', async ({ page }) => {
   // On phones the menu is closed, so the links are hidden but present.
   const nav = page.getByRole('navigation', { name: 'Main', includeHidden: true })
   expect(await nav.getByRole('link', { name: 'Trends', includeHidden: true }).getAttribute('href')).toMatch(/\/trends\/teen\/suicide_plan$/)
-  await page.goto('explore/teen/mde_py?group=race_ethnicity&level=white')
-  await settled(page)
-  const cross = page.getByRole('link', { name: 'See how this changed over time' })
-  expect(await cross.getAttribute('href')).not.toContain('split')
+  await expect(page.getByRole('link', { name: 'See how this changed over time' })).toHaveAttribute('href', /\/trends\/teen\/suicide_plan$/)
 })
 
 test('a URL notice comes before the page title', async ({ page }) => {
@@ -397,7 +441,7 @@ test('the group comparison is compact: one heading per table and short rows', as
 
 test('on phones the group tables put the bar under the label and fit', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
-  await page.goto('explore/teen/mde_py')
+  await page.goto('explore/teen/mde_py?compare=race_ethnicity')
   await settled(page)
   const share = await page.locator('[data-group-label]').first().evaluate((el) => el.getBoundingClientRect().width / (el.closest('table') as HTMLElement).getBoundingClientRect().width)
   expect(share).toBeGreaterThanOrEqual(0.45)
@@ -409,7 +453,7 @@ test('on phones the group tables put the bar under the label and fit', async ({ 
 
 test('the filters show the whole choice on wide screens', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
-  for (const path of ['explore/teen/mde_py', 'explore/teen/suicide_plan?group=race_ethnicity&level=aian', 'trends/teen/mde_py?split=family_income']) {
+  for (const path of ['trends/teen/suicide_plan', 'trends/teen/mde_py?split=family_income']) {
     await page.goto(path)
     await settled(page)
     await expectSelectsFit(page)
@@ -420,9 +464,9 @@ test('the filters show the whole choice on wide screens', async ({ page }, testI
 
 test('the "Not shown" note stays on a phone screen', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
-  await page.goto('explore/teen/suicide_plan?group=race_ethnicity&level=nhopi')
+  await page.goto('explore/teen/suicide_plan?compare=race_ethnicity')
   await settled(page)
-  // The card shows no interval for a suppressed estimate, so the one to tap is in the selected group's row, at the right of the screen.
+  // The one to tap is at the right of the screen.
   await page.locator('[data-level="nhopi"] [data-suppressed="true"]').first().tap()
   const tooltip = page.getByRole('tooltip')
   await expect(tooltip).toBeVisible()
@@ -445,13 +489,6 @@ test('a chart downloaded on a phone is drawn at desktop width with end labels', 
   expect(Number(/^<svg[^>]*\swidth="(\d+)"/.exec(markup)?.[1])).toBeGreaterThanOrEqual(640)
   const texts = [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1])
   expect(texts.join(' ')).toMatch(/\d% \$75,000 or more/)
-})
-
-test('a wide interval reads with one decimal at both ends', async ({ page }) => {
-  await page.goto('explore/teen/suicide_plan?group=race_ethnicity&level=aian')
-  await settled(page)
-  await expect(page.getByTestId('estimate-value')).toHaveText('2.2%–14.6%')
-  await expect(page.getByRole('article', { name: 'Estimate' })).toContainText('Between 2.2% and 14.6%')
 })
 
 for (const route of ROUTES) {

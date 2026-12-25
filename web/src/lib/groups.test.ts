@@ -1,8 +1,5 @@
 import type { Cell } from './data'
-import { makeShard, readCatalog } from '../test/fixtures'
-import { axisTicks, niceMaxPct, pooledWouldHelp, roundsAlike } from './groups'
-
-const catalog = readCatalog()
+import { axisTicks, niceMaxPct, roundsAlike } from './groups'
 
 describe('niceMaxPct', () => {
   it('picks the first nice maximum at or above the largest value', () => {
@@ -34,24 +31,5 @@ describe('roundsAlike', () => {
     expect(roundsAlike(cell(0.484), cell(0.476), 'similar')).toBe(false)
     expect(roundsAlike(cell(0.49), cell(0.476), 'higher')).toBe(false)
     expect(roundsAlike(undefined, cell(0.476), 'higher')).toBe(false)
-  })
-})
-
-describe('pooledWouldHelp', () => {
-  const years = [2021, 2022, 2023, 2024]
-  it('is false when the pooled cells are suppressed too', () => {
-    const shard = makeShard('teen', 'mde_py', years, [
-      { yearSet: '2024', group: 'race_ethnicity', level: 'nhopi', p: null },
-      { yearSet: 'all', group: 'race_ethnicity', level: 'nhopi', p: null },
-    ])
-    expect(pooledWouldHelp(catalog, 'teen', shard, '2024')).toBe(false)
-  })
-  it('is true when one becomes reported, and never for all years combined', () => {
-    const shard = makeShard('teen', 'mde_py', years, [
-      { yearSet: '2024', group: 'race_ethnicity', level: 'nhopi', p: null },
-      { yearSet: 'all', group: 'race_ethnicity', level: 'nhopi', p: 0.15 },
-    ])
-    expect(pooledWouldHelp(catalog, 'teen', shard, '2024')).toBe(true)
-    expect(pooledWouldHelp(catalog, 'teen', shard, 'all')).toBe(false)
   })
 })

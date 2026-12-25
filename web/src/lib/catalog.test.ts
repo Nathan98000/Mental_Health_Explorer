@@ -1,5 +1,5 @@
 import { readCatalog } from '../test/fixtures'
-import { findGroup, findIndicator, findLevel, indicatorsByTopic, levelsFor, populationPhrase, withUniverse, yearSetLabel, yearSetsFor, yearSetWhen } from './catalog'
+import { findGroup, findIndicator, findLevel, indicatorsByTopic, levelsFor, populationPhrase, shortLabel, onExplore, withUniverse, yearSetsFor, yearSetSpan } from './catalog'
 
 const catalog = readCatalog()
 
@@ -45,13 +45,23 @@ describe('year sets', () => {
     expect(yearSetsFor({ years: [2022, 2023] })).toEqual(['2022', '2023', 'all'])
     expect(yearSetsFor({ years: [2024] })).toEqual(['2024'])
   })
-  it('labels and describes them', () => {
-    expect(yearSetLabel('all', [2021, 2022, 2023, 2024])).toBe('All years combined (2021–2024)')
-    expect(yearSetLabel('all', [2022, 2023])).toBe('All available years combined (2022–2023)')
-    expect(yearSetLabel('recent2', [2022, 2023, 2024])).toBe('Latest two years combined (2023–2024)')
-    expect(yearSetLabel('2023', [2022, 2023])).toBe('2023')
-    expect(yearSetWhen('all', [2022, 2023])).toBe('2022–2023 combined')
-    expect(yearSetWhen('2024', [2022, 2023, 2024])).toBe('2024')
+  it('names the years each pools', () => {
+    expect(yearSetSpan('all', [2022, 2023])).toBe('2022–2023')
+    expect(yearSetSpan('recent2', [2022, 2023, 2024])).toBe('2023–2024')
+    expect(yearSetSpan('2024', [2022, 2023, 2024])).toBe('2024')
+  })
+})
+
+describe('onExplore', () => {
+  it('leaves out only the measures that are not in the data for 2024', () => {
+    expect(catalog.indicators.filter((i) => !onExplore(i)).map((i) => `${i.cohort}/${i.id}`)).toEqual(['teen/mh_treatment', 'teen/mh_school_counseling', 'young_adult/mh_treatment'])
+  })
+})
+
+describe('shortLabel', () => {
+  it('drops a denominator in brackets only when the measure has one', () => {
+    expect(shortLabel(findIndicator(catalog, 'teen', 'mde_rx')!)).toBe('Prescription medication for depression')
+    expect(shortLabel({ label: 'A label (with a note)', universe_phrase: null })).toBe('A label (with a note)')
   })
 })
 

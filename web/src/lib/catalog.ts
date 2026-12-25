@@ -28,6 +28,8 @@ export type Catalog = { cohorts: CohortInfo[]; topics: Topic[]; groups: Group[];
 export const COHORTS: readonly Cohort[] = ['teen', 'young_adult']
 /** Every year in the combined public use file. */
 export const SURVEY_YEARS: readonly number[] = [2021, 2022, 2023, 2024]
+/** The one year the Explore page shows: the survey's latest. */
+export const EXPLORE_YEAR = SURVEY_YEARS[SURVEY_YEARS.length - 1]
 /** Year sets besides single years: all collected years pooled, and the latest two. */
 export const POOLED_YEAR_SETS = ['all', 'recent2'] as const
 
@@ -53,8 +55,20 @@ export function topicLabel(catalog: Catalog, id: string): string {
   return catalog.topics.find((t) => t.id === id)?.label ?? id
 }
 
+/** Whether the Explore page can show a measure: a few are not in the data for its year. */
+export function onExplore(indicator: Pick<Indicator, 'years'>): boolean {
+  return indicator.years.includes(EXPLORE_YEAR)
+}
+
+/** The label without a denominator in brackets at its end, "… (teens with a past-year major depressive episode)", where a line nearby says who the share is out of. */
+export function shortLabel(indicator: Pick<Indicator, 'label' | 'universe_phrase'>): string {
+  return indicator.universe_phrase ? indicator.label.replace(/ \([^()]*\)$/, '') : indicator.label
+}
+
+export type TopicIndicators = { topic: Topic; indicators: Indicator[] }
+
 /** Topics in display order, each with the cohort's launch indicators in catalog order; empty topics are left out. */
-export function indicatorsByTopic(catalog: Catalog, cohort: Cohort): { topic: Topic; indicators: Indicator[] }[] {
+export function indicatorsByTopic(catalog: Catalog, cohort: Cohort): TopicIndicators[] {
   const mine = indicatorsFor(catalog, cohort)
   return catalog.topics
     .map((topic) => ({ topic, indicators: mine.filter((i) => i.topic === topic.id) }))
@@ -131,18 +145,6 @@ export function yearSetSpan(yearSet: string, years: number[]): string {
   if (yearSet === 'all') return sorted.length > 1 ? `${sorted[0]}–${sorted[sorted.length - 1]}` : String(sorted[0])
   if (yearSet === 'recent2') return sorted.length > 1 ? `${sorted[sorted.length - 2]}–${sorted[sorted.length - 1]}` : String(sorted[0])
   return yearSet
-}
-
-/** Picker label for a year set; "All available years" when the measure was not asked in every survey year. */
-export function yearSetLabel(yearSet: string, years: number[]): string {
-  if (yearSet === 'all') return `${SURVEY_YEARS.every((y) => years.includes(y)) ? 'All years' : 'All available years'} combined (${yearSetSpan('all', years)})`
-  if (yearSet === 'recent2') return `Latest two years combined (${yearSetSpan('recent2', years)})`
-  return yearSet
-}
-
-/** Short wording for a takeaway, e.g. "2024" or "2021–2024 combined". */
-export function yearSetWhen(yearSet: string, years: number[]): string {
-  return yearSet === 'all' || yearSet === 'recent2' ? `${yearSetSpan(yearSet, years)} combined` : yearSet
 }
 
 /** Suicide measures get a 988 note beside every chart and are never ranked. */

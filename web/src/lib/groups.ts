@@ -1,5 +1,4 @@
-import { groupsFor, levelsFor, type Catalog } from './catalog'
-import { findCell, type Cell, type Cohort, type EstimateShard } from './data'
+import type { Cell } from './data'
 import { formatShare } from './format'
 import type { VsOverallKind } from './takeaways'
 
@@ -26,15 +25,4 @@ export function axisTicks(maxPct: number): number[] {
 /** True when a level is Higher or Lower than everyone but both round to the same number, e.g. 48% and 48%: both then get one decimal. */
 export function roundsAlike(cell: Cell | undefined, overall: Cell | undefined, kind: VsOverallKind | null): boolean {
   return (kind === 'higher' || kind === 'lower') && reported(cell) && reported(overall) && formatShare(cell.p) === formatShare(overall.p)
-}
-
-/** True when some level is suppressed for a single-year set but reported with all years combined. */
-export function pooledWouldHelp(catalog: Catalog, cohort: Cohort, shard: EstimateShard, yearSet: string): boolean {
-  if (yearSet === 'all') return false
-  return groupsFor(catalog, cohort).some((g) =>
-    levelsFor(catalog, cohort, g).some((l) => {
-      const cell = findCell(shard, yearSet, g.id, l.id)
-      return !!cell && (cell.suppressed || cell.p === null) && reported(findCell(shard, 'all', g.id, l.id))
-    }),
-  )
 }

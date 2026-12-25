@@ -37,20 +37,18 @@ export type LevelInput = {
   population: string
   /** Indicator phrase from the catalog, e.g. "had a major depressive episode in the past year". */
   phrase: string
-  /** When, e.g. "2024" or "2021–2024 combined". */
-  when: string
 }
 
 /**
- * "About 1 in 7 teens ages 12–17 had a major depressive episode in the past year (15%, 2024)." when "1 in N" is close to
- * the estimate (see oneInN), otherwise the percentage leads: "31% of young adults ages 18–25 … (2024)."
- * A wide interval gives the range instead, both ends with one decimal like every interval: "Between 2.1% and 15.2% of … (best estimate 6.1%, 2024)."
+ * "About 1 in 7 teens ages 12–17 had a major depressive episode in the past year (15%)." when "1 in N" is close to
+ * the estimate (see oneInN), otherwise the percentage leads: "31% of young adults ages 18–25 …" The card says which year.
+ * A wide interval gives the range instead, both ends with one decimal like every interval: "Between 2.1% and 15.2% of … (best estimate 6.1%)."
  */
-export function levelSentence({ p, lo, hi, population, phrase, when }: LevelInput): string {
-  if (isWideInterval(lo, hi)) return `Between ${formatPct(lo as number, 1)} and ${formatPct(hi as number, 1)} of ${population} ${phrase} (best estimate ${formatShare(p)}, ${when}).`
+export function levelSentence({ p, lo, hi, population, phrase }: LevelInput): string {
+  if (isWideInterval(lo, hi)) return `Between ${formatPct(lo as number, 1)} and ${formatPct(hi as number, 1)} of ${population} ${phrase} (best estimate ${formatShare(p)}).`
   const ratio = oneInN(p)
-  if (ratio) return `About ${ratio} ${population} ${phrase} (${formatShare(p)}, ${when}).`
-  return `${formatShare(p)} of ${population} ${phrase} (${when}).`
+  if (ratio) return `About ${ratio} ${population} ${phrase} (${formatShare(p)}).`
+  return `${formatShare(p)} of ${population} ${phrase}.`
 }
 
 export type ChangeKind = 'fell' | 'rose' | 'same'
@@ -82,17 +80,6 @@ export function tileChange(kind: ChangeKind, priorP: number, priorYear: number, 
   return `About the same as in ${priorYear}`
 }
 
-export type VsOverallInput = {
-  overallP: number
-  /** The level's own value, formatted with the overall value under the pair rule. */
-  p: number
-  /** Short cohort noun, e.g. "teens", with the denominator clause when there is one ("teens who had a major depressive episode in the past year"). */
-  people: string
-  overallSignificant: boolean
-  diff: number | null
-  pValue: number | null
-}
-
 export type VsOverallKind = 'higher' | 'lower' | 'similar'
 
 /** "higher" or "lower" only when the group test and this level's test are both significant; "similar" otherwise; null when the level was not tested. */
@@ -102,30 +89,20 @@ export function vsOverallKind(overallSignificant: boolean, diff: number | null |
   return 'similar'
 }
 
-/** "That's higher than all teens (15%)." only when the group test and this level's test are both significant; otherwise "similar". */
-export function vsOverallSentence({ overallP, p, people, overallSignificant, diff, pValue }: VsOverallInput): string {
-  const kind = vsOverallKind(overallSignificant, diff, pValue)
-  const [, overall] = formatSharePair(p, overallP)
-  if (kind === 'higher' || kind === 'lower') return `That's ${kind} than all ${people} (${overall}).`
-  return `That's similar to all ${people} (${overall}).`
-}
-
 export type TakeawayInput = {
   suppressed: boolean
   /** The cell's suppression reason, for the wording of the note. */
   reason?: string | null
   level: LevelInput | null
   change?: ChangeInput | null
-  vsOverall?: VsOverallInput | null
 }
 
-/** The sentences for an estimate card: level, then change, then comparison with everyone. */
-export function takeaway({ suppressed, reason, level, change, vsOverall }: TakeawayInput): string[] {
+/** The sentences for an estimate card: level, then change. */
+export function takeaway({ suppressed, reason, level, change }: TakeawayInput): string[] {
   if (suppressed || !level) return [suppressedTakeaway(reason)]
   const sentences = [levelSentence(level)]
   const changed = change ? changeSentence(change) : null
   if (changed) sentences.push(changed)
-  if (vsOverall) sentences.push(vsOverallSentence(vsOverall))
   return sentences
 }
 

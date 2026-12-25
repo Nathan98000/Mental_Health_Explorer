@@ -12,7 +12,6 @@ export type ChartTheme = {
   /** Teal for single-series charts, sparklines and the selected group. */
   data: string
   /** Blue-grey for the other groups beside a selected one. */
-  dataContext: string
   /** Categorical slots for unordered groups (sex, insurance, where they live…). */
   series: string[]
   /** Single-hue ramp, light to dark, for ordered groups (age, income…). */
@@ -28,7 +27,6 @@ const FALLBACK: ChartTheme = {
   line: '#ede6da',
   primary: '#c2410c',
   data: '#0e6e6d',
-  dataContext: '#8a8fa8',
   series: ['#2a78d6', '#eb6834', '#15915f', '#b57a00', '#d9598c'],
   sequential: ['#4a90e2', '#2a78d6', '#1d5fb0', '#164a8a', '#0f3563'],
 }
@@ -46,7 +44,6 @@ function readTheme(): ChartTheme {
     line: get('--line', FALLBACK.line),
     primary: get('--primary', FALLBACK.primary),
     data: get('--data', FALLBACK.data),
-    dataContext: get('--data-context', FALLBACK.dataContext),
     series: FALLBACK.series.map((c, i) => get(`--series-${i + 1}`, c)),
     sequential: FALLBACK.sequential.map((c, i) => get(`--seq-${i + 1}`, c)),
   }

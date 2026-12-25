@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { LINK_CARD, LINK_STRETCH } from '../lib/cards'
-import { SURVEY_YEARS, withUniverse, type CohortInfo, type Indicator } from '../lib/catalog'
+import { shortLabel, SURVEY_YEARS, withUniverse, type CohortInfo, type Indicator } from '../lib/catalog'
 import { seriesByYear, type EstimateShard, type YearPoint } from '../lib/data'
 import { formatShare, formatSharePair } from '../lib/format'
 import { explorePath } from '../lib/routes'
@@ -26,14 +26,12 @@ export function HeadlineTile({ indicator, shard, cohort, trend }: Props) {
   const change = kind && first && latest ? tileChange(kind, first.cell.p as number, first.year, latest.cell.p as number) : null
   // A change between values that round alike is written with one decimal, on the chart as in the line beside the number.
   const ends = first && latest && kind !== 'same' ? formatSharePair(first.cell.p as number, latest.cell.p as number) : undefined
-  // A label that ends with its denominator, "… (teens with a past-year major depressive episode)", leaves it to the line under the number.
-  const label = indicator.universe_phrase ? indicator.label.replace(/ \([^()]*\)$/, '') : indicator.label
   const arrow = change && /^[↓↑] /.test(change) ? change[0] : null
   return (
     <li className={LINK_CARD}>
       <h3 className="m-0 font-display text-h3 font-bold text-ink">
         <Link to={explorePath(cohort.id, indicator.id)} className={LINK_STRETCH}>
-          {label}
+          {shortLabel(indicator)}
           <span aria-hidden="true" className="ml-1 inline-block transition group-hover:translate-x-0.5">→</span>
         </Link>
       </h3>

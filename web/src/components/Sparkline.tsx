@@ -60,20 +60,14 @@ export function Sparkline({ points, years, ends }: TileProps) {
 type LabeledProps = Props & {
   /** The year being looked at: its dot is drawn larger. */
   highlightYear?: number
-  /** Years pooled into the estimate being looked at: shaded behind the line when they are fewer than the years with a value. */
-  shadeYears?: readonly number[]
   ref?: Ref<SVGSVGElement>
 }
 
 /** The explorer's "Over time" chart and its image download: a value over every point and every year under the axis. */
-export function LabeledSparkline({ points, years, label, highlightYear, shadeYears = [], width = 320, height = 120, ref }: LabeledProps) {
+export function LabeledSparkline({ points, years, label, highlightYear, width = 320, height = 120, ref }: LabeledProps) {
   const pad = { x: 28, top: 26, bottom: 28 }
   const { segments, dots, x } = sparklineGeometry(points, years, width, height, pad)
   const baseline = height - pad.bottom
-  const pooled = shadeYears.filter((y) => years.includes(y))
-  const shaded = pooled.length < points.filter((d) => d.p !== null).length ? pooled : []
-  const half = (width - 2 * pad.x) / Math.max(1, years.length - 1) / 2
-  const left = shaded.length ? Math.max(0, x(Math.min(...shaded)) - half) : 0
   return (
     <svg
       ref={ref}
@@ -86,7 +80,6 @@ export function LabeledSparkline({ points, years, label, highlightYear, shadeYea
       fontFamily="Inter Variable, Inter, system-ui, sans-serif"
       fontSize={13}
     >
-      {shaded.length ? <rect data-shaded-years={shaded.join(' ')} x={left} y={4} width={Math.min(width, x(Math.max(...shaded)) + half) - left} height={height - 8} rx={8} fill="var(--surface-cool)" /> : null}
       <line x1={pad.x / 2} y1={baseline} x2={width - pad.x / 2} y2={baseline} stroke="var(--line)" strokeWidth="1" />
       {years.map((y) => (
         <text key={y} x={x(y)} y={baseline + 19} textAnchor="middle" fill="var(--muted)" fontWeight={y === highlightYear ? 700 : 400}>

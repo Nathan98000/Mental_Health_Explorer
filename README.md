@@ -25,7 +25,7 @@ suppression check, following the NSDUH public use file users' guide.
 | `catalog/` | Indicator and group definitions (`indicators.yaml`, `groups.yaml`, `schema.json`) and the PUF column list |
 | `validation/` | Local-only checks: codebook golden tables, R `survey` cross-check, codebook frequencies, regressions; `REPORT.md` |
 | `data/` | Committed pipeline outputs read by the site: estimate shards, associations, manifest, availability and JSON schemas (see `data/README.md`) |
-| `web/` | The website: `/` overview, `/explore/:cohort/:indicator` explorer, `/trends/:cohort/:indicator` trends, `/methods` methods and data dictionary; state lives in the URL (`?year=&group=&level=`, `?split=&a=&b=`) |
+| `web/` | The website: `/` overview, `/explore/:cohort/:indicator` explorer, `/trends/:cohort/:indicator` trends, `/methods` methods and data dictionary; state lives in the URL (`?compare=`, `?split=&a=&b=`) |
 
 ## Running it locally
 

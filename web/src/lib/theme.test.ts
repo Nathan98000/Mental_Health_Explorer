@@ -11,7 +11,6 @@ const theme: ChartTheme = {
   line: '#444',
   primary: '#c2410c',
   data: '#0e6e6d',
-  dataContext: '#8a8fa8',
   series: ['#s1', '#s2', '#s3', '#s4', '#s5'],
   sequential: ['#q1', '#q2', '#q3', '#q4', '#q5'],
 }
@@ -57,8 +56,5 @@ describe('color roles', () => {
   })
   it('keeps the soft data color for interval bars visible as a graphic on the card surface', () => {
     expect(contrast(token('data-soft'), token('surface'))).toBeGreaterThanOrEqual(3)
-  })
-  it('keeps the context color visible as a graphic on the card surface', () => {
-    expect(contrast(token('data-context'), token('surface'))).toBeGreaterThanOrEqual(3)
   })
 })

@@ -1,21 +1,18 @@
-import { changeKind, changeSentence, countWord, findingTitle, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind, vsOverallSentence } from './takeaways'
+import { changeKind, changeSentence, countWord, findingTitle, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind } from './takeaways'
 
-const level = { p: 0.14837, population: 'teens ages 12–17', phrase: 'had a major depressive episode in the past year', when: '2024' }
+const level = { p: 0.14837, population: 'teens ages 12–17', phrase: 'had a major depressive episode in the past year' }
 
 describe('levelSentence', () => {
-  it('leads with "about 1 in N" and gives the percentage and year', () => {
-    expect(levelSentence(level)).toBe('About 1 in 7 teens ages 12–17 had a major depressive episode in the past year (15%, 2024).')
+  it('leads with "about 1 in N" and gives the percentage', () => {
+    expect(levelSentence(level)).toBe('About 1 in 7 teens ages 12–17 had a major depressive episode in the past year (15%).')
   })
   it('uses the population phrase from the catalog', () => {
     expect(levelSentence({ ...level, population: 'female teens ages 12–17', p: 0.21777 })).toBe(
-      'About 1 in 5 female teens ages 12–17 had a major depressive episode in the past year (22%, 2024).',
+      'About 1 in 5 female teens ages 12–17 had a major depressive episode in the past year (22%).',
     )
   })
   it('uses the percentage alone when more than half', () => {
-    expect(levelSentence({ p: 0.62, population: 'teens ages 12–17', phrase: 'liked going to school', when: '2024' })).toBe('62% of teens ages 12–17 liked going to school (2024).')
-  })
-  it('names pooled years', () => {
-    expect(levelSentence({ ...level, p: 0.18129, when: '2021–2024 combined' })).toMatch(/\(18%, 2021–2024 combined\)\.$/)
+    expect(levelSentence({ p: 0.62, population: 'teens ages 12–17', phrase: 'liked going to school' })).toBe('62% of teens ages 12–17 liked going to school.')
   })
 })
 
@@ -86,25 +83,6 @@ describe('findingTitle', () => {
   })
 })
 
-describe('vsOverallSentence', () => {
-  const base = { overallP: 0.14837, p: 0.21777, people: 'teens' }
-  it('says higher when both the group test and the level test are significant', () => {
-    expect(vsOverallSentence({ ...base, overallSignificant: true, diff: 0.069, pValue: 0 })).toBe("That's higher than all teens (15%).")
-  })
-  it('says lower for a negative difference', () => {
-    expect(vsOverallSentence({ ...base, p: 0.0821, overallSignificant: true, diff: -0.066, pValue: 0.001 })).toBe("That's lower than all teens (15%).")
-  })
-  it('says similar when the group test is not significant, even if the level test is', () => {
-    expect(vsOverallSentence({ ...base, overallSignificant: false, diff: 0.069, pValue: 0.001 })).toBe("That's similar to all teens (15%).")
-  })
-  it('says similar when the level test is not significant', () => {
-    expect(vsOverallSentence({ ...base, overallSignificant: true, diff: 0.01, pValue: 0.4 })).toBe("That's similar to all teens (15%).")
-  })
-  it('says similar when the level was not tested', () => {
-    expect(vsOverallSentence({ ...base, overallSignificant: true, diff: null, pValue: null })).toBe("That's similar to all teens (15%).")
-  })
-})
-
 describe('vsOverallKind', () => {
   it('needs both tests for higher or lower, and is null without a test', () => {
     expect(vsOverallKind(true, 0.069, 0)).toBe('higher')
@@ -140,17 +118,15 @@ describe('takeaway', () => {
   it('is the level sentence alone without tests', () => {
     expect(takeaway({ suppressed: false, level })).toHaveLength(1)
   })
-  it('adds the change and the comparison with everyone', () => {
+  it('adds the change', () => {
     const sentences = takeaway({
       suppressed: false,
       level: { ...level, population: 'female teens ages 12–17', p: 0.21777 },
       change: { priorP: 0.29752, priorYear: 2021, diff: -0.07975, pValue: 0, p: 0.21777 },
-      vsOverall: { overallP: 0.14837, p: 0.21777, people: 'teens', overallSignificant: true, diff: 0.069, pValue: 0 },
     })
     expect(sentences).toEqual([
-      'About 1 in 5 female teens ages 12–17 had a major depressive episode in the past year (22%, 2024).',
+      'About 1 in 5 female teens ages 12–17 had a major depressive episode in the past year (22%).',
       "That's down from 30% in 2021.",
-      "That's higher than all teens (15%).",
     ])
   })
   it('skips an untestable change', () => {
@@ -167,9 +143,6 @@ describe('wording', () => {
       changeSentence({ priorP: 0.2, priorYear: 2021, diff: -0.05, pValue: 0, p: 0.15 }),
       changeSentence({ priorP: 0.2, priorYear: 2021, diff: 0.05, pValue: 0, p: 0.25 }),
       changeSentence({ priorP: 0.2, priorYear: 2021, diff: 0.05, pValue: 0.5, p: 0.25 }),
-      vsOverallSentence({ overallP: 0.15, p: 0.25, people: 'teens', overallSignificant: true, diff: 0.1, pValue: 0 }),
-      vsOverallSentence({ overallP: 0.15, p: 0.05, people: 'teens', overallSignificant: true, diff: -0.1, pValue: 0 }),
-      vsOverallSentence({ overallP: 0.15, p: 0.05, people: 'teens', overallSignificant: false, diff: -0.1, pValue: 0 }),
       tileChange('fell', 0.2, 2021, 0.15),
       tileChange('rose', 0.2, 2021, 0.25),
       tileChange('same', 0.2, 2021, 0.19),
@@ -191,12 +164,8 @@ describe('restricted denominators and wide intervals', () => {
         hi: 0.556,
         population: 'female teens ages 12–17 who had a major depressive episode in the past year',
         phrase: 'got treatment or medication for depression in the past year',
-        when: '2024',
       }),
-    ).toBe('52% of female teens ages 12–17 who had a major depressive episode in the past year got treatment or medication for depression in the past year (2024).')
-    expect(vsOverallSentence({ overallP: 0.4512, p: 0.5234, people: 'teens who had a major depressive episode in the past year', overallSignificant: true, diff: 0.07, pValue: 0.001 })).toBe(
-      "That's higher than all teens who had a major depressive episode in the past year (45%).",
-    )
+    ).toBe('52% of female teens ages 12–17 who had a major depressive episode in the past year got treatment or medication for depression in the past year.')
   })
   it('calls an interval wide from 10 points or a 3x ratio, and only with both ends', () => {
     expect(isWideInterval(0.02, 0.12)).toBe(true)
@@ -208,11 +177,11 @@ describe('restricted denominators and wide intervals', () => {
     expect(isWideInterval(0.1, undefined)).toBe(false)
   })
   it('leads with the percentage when "1 in N" would misstate it', () => {
-    expect(levelSentence({ ...level, p: 0.31 })).toBe('31% of teens ages 12–17 had a major depressive episode in the past year (2024).')
-    expect(levelSentence({ ...level, p: 0.034 })).toBe('3.4% of teens ages 12–17 had a major depressive episode in the past year (2024).')
+    expect(levelSentence({ ...level, p: 0.31 })).toBe('31% of teens ages 12–17 had a major depressive episode in the past year.')
+    expect(levelSentence({ ...level, p: 0.034 })).toBe('3.4% of teens ages 12–17 had a major depressive episode in the past year.')
   })
   it('gives the range instead of "1 in N" when the interval is wide', () => {
-    expect(levelSentence({ ...level, p: 0.061, lo: 0.021, hi: 0.152 })).toBe('Between 2.1% and 15.2% of teens ages 12–17 had a major depressive episode in the past year (best estimate 6.1%, 2024).')
+    expect(levelSentence({ ...level, p: 0.061, lo: 0.021, hi: 0.152 })).toBe('Between 2.1% and 15.2% of teens ages 12–17 had a major depressive episode in the past year (best estimate 6.1%).')
     expect(levelSentence({ ...level, p: 0.14837, lo: 0.13754, hi: 0.15991 })).toMatch(/^About 1 in 7 /)
   })
 })

@@ -6,9 +6,8 @@
  */
 import {
   cohortInfo,
-  findGroup,
+  EXPLORE_YEAR,
   findIndicator,
-  findLevel,
   firstYear,
   groupsFor,
   indicatorsFor,
@@ -16,16 +15,18 @@ import {
   latestYear,
   levelsFor,
   SURVEY_YEARS,
-  yearSetsFor,
   type Catalog,
   type Group,
   type Indicator,
-  type Level,
 } from './catalog'
 import type { Cohort } from './data'
 
 export const DEFAULT_COHORT: Cohort = 'teen'
 export const DEFAULT_INDICATOR = 'mde_py'
+/** The comparisons Explore opens with; visitors add and remove them. */
+export const DEFAULT_COMPARE: readonly string[] = ['age_band', 'sex']
+/** ?compare= when every comparison is switched off. */
+const COMPARE_NONE = 'none'
 /** Trends can be split by groups with at most this many levels (the 5-slot chart palette). */
 export const MAX_SPLIT_LEVELS = 5
 
@@ -47,15 +48,16 @@ export function resolveIndicator(catalog: Catalog, cohortParam: string | undefin
   return { cohort, indicator, notices }
 }
 
-/** `yearChosen`: the URL names a valid year set. Links to another measure or cohort carry the years only then; a default stays that measure's own. */
-export type ExploreState = { cohort: Cohort; indicator: Indicator; yearSet: string; yearChosen: boolean; group: Group | null; level: Level | null }
-/** `yearsChosen`: the URL names two valid years to compare (see ExploreState). */
+/** Explore is always everyone in EXPLORE_YEAR; the visitor chooses which groups to compare, shown in catalog order. */
+export type ExploreState = { cohort: Cohort; indicator: Indicator; compare: Group[] }
+/** `yearsChosen`: the URL names two valid years to compare. Links to another measure or cohort carry the years only then; a default stays that measure's own. */
 export type TrendsState = { cohort: Cohort; indicator: Indicator; split: Group | null; yearA: number; yearB: number; yearsChosen: boolean }
 /** `normalized` is the canonical URL of `state`; when the address bar differs the page replaces it and shows `notices`. */
 export type Resolved<T> = { normalized: string; notices: string[]; state: T }
 
 function withSearch(path: string, search: URLSearchParams): string {
-  const query = search.toString()
+  // Commas are allowed in a query and read better than %2C.
+  const query = search.toString().replaceAll('%2C', ',')
   return query ? `${path}?${query}` : path
 }
 
@@ -67,26 +69,27 @@ function yearNotice(indicator: Indicator, requested: string[], fallback: string,
 
 export function resolveExplore(catalog: Catalog, cohortParam: string | undefined, indicatorParam: string | undefined, search: URLSearchParams): Resolved<ExploreState> {
   const { cohort, indicator, notices } = resolveIndicator(catalog, cohortParam, indicatorParam)
+  // Links made when this page had a year picker still open here.
   const yearParam = search.get('year')
-  const validYear = yearParam !== null && yearSetsFor(indicator).includes(yearParam)
-  const yearSet = validYear ? yearParam : String(latestYear(indicator))
-  if (yearParam !== null && !validYear) notices.push(yearNotice(indicator, [yearParam], "We couldn't find that year", yearSet))
-  const groupParam = search.get('group')
-  const group = findGroup(catalog, cohort, groupParam) ?? null
-  const level = group ? (findLevel(catalog, cohort, group, search.get('level')) ?? null) : null
-  if (groupParam !== null && !level) notices.push("We couldn't find that population; showing everyone.")
-  const state: ExploreState = { cohort, indicator, yearSet, yearChosen: validYear, group: level ? group : null, level }
-  const normalized = explorePath(cohort, indicator.id, { yearSet: validYear ? yearSet : undefined, group: state.group?.id, level: level?.id })
-  return { normalized, notices, state }
+  if (yearParam !== null && yearParam !== String(EXPLORE_YEAR)) notices.push(`This page shows ${EXPLORE_YEAR} only; other years are on the Trends page.`)
+  // Links to a single group (?group=sex&level=female) open that group's comparison.
+  const asked = search.get('compare') ?? search.get('group')
+  const named = asked === null ? DEFAULT_COMPARE : asked.split(',')
+  let compare = groupsFor(catalog, cohort).filter((g) => named.includes(g.id))
+  if (!compare.length && asked !== COMPARE_NONE) {
+    compare = groupsFor(catalog, cohort).filter((g) => DEFAULT_COMPARE.includes(g.id))
+    notices.push(`We couldn't find that comparison; showing ${compare.map((g) => g.label.toLowerCase()).join(' and ')}.`)
+  }
+  const normalized = explorePath(cohort, indicator.id, { compare: compare.map((g) => g.id) })
+  return { normalized, notices, state: { cohort, indicator, compare } }
 }
 
-export function explorePath(cohort: Cohort, indicator: string, options: { yearSet?: string; group?: string | null; level?: string | null } = {}): string {
+/** `compare`: ids of the groups to compare; the default choice stays out of the URL. */
+export function explorePath(cohort: Cohort, indicator: string, options: { compare?: readonly string[] } = {}): string {
+  const { compare } = options
   const search = new URLSearchParams()
-  if (options.yearSet) search.set('year', options.yearSet)
-  if (options.group && options.level) {
-    search.set('group', options.group)
-    search.set('level', options.level)
-  }
+  const isDefault = !compare || (compare.length === DEFAULT_COMPARE.length && DEFAULT_COMPARE.every((id) => compare.includes(id)))
+  if (!isDefault) search.set('compare', compare.join(',') || COMPARE_NONE)
   return withSearch(`/explore/${cohort}/${indicator}`, search)
 }
 
@@ -126,13 +129,11 @@ export function trendsPath(cohort: Cohort, indicator: string, options: { split?:
   return withSearch(`/trends/${cohort}/${indicator}`, search)
 }
 
-/** The explorer URL for another cohort: the same measure, chosen year set and population wherever that cohort has them too. */
+/** The explorer URL for another cohort: the same measure and comparisons wherever that cohort has them too. */
 export function exploreCohortPath(catalog: Catalog, state: ExploreState, cohort: Cohort): string {
   const indicator = defaultIndicator(catalog, cohort, state.indicator.id)
-  const yearSet = state.yearChosen && yearSetsFor(indicator).includes(state.yearSet) ? state.yearSet : undefined
-  const group = state.group ? findGroup(catalog, cohort, state.group.id) : undefined
-  const level = group && state.level ? findLevel(catalog, cohort, group, state.level.id) : undefined
-  return explorePath(cohort, indicator.id, { yearSet, group: level ? group?.id : null, level: level?.id })
+  const compare = state.compare.filter((g) => g.cohorts.includes(cohort)).map((g) => g.id)
+  return explorePath(cohort, indicator.id, { compare: compare.length || !state.compare.length ? compare : undefined })
 }
 
 /** The trends URL for another cohort: the same measure, split and chosen years wherever that cohort has them too. */

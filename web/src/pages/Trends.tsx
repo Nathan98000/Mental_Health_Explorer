@@ -11,7 +11,7 @@ import { ScrollTable } from '../components/ScrollTable'
 import { Loading, LoadError } from '../components/Status'
 import { SuppressedValue } from '../components/SuppressedValue'
 import { TrendChart } from '../components/TrendChart'
-import { cohortInfo, firstYear, isSuicideMeasure, latestYear, SURVEY_YEARS, withUniverse, type Catalog } from '../lib/catalog'
+import { cohortInfo, firstYear, isSuicideMeasure, latestYear, onExplore, SURVEY_YEARS, withUniverse, type Catalog } from '../lib/catalog'
 import { loadEstimates, type Cell } from '../lib/data'
 import { capitalize, citation, safeFilename, toCsv } from '../lib/exports'
 import { formatSharePair } from '../lib/format'
@@ -82,11 +82,13 @@ function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
           {trendHeadline(catalog, state, comps)}
         </p>
       ) : null}
-      <p className="m-0 mt-2 text-sm">
-        <Link to={explorePath(cohort, indicator.id)} className="font-semibold text-primary-ink underline">
-          See the latest estimate and compare groups <span aria-hidden="true">→</span>
-        </Link>
-      </p>
+      {onExplore(indicator) ? (
+        <p className="m-0 mt-2 text-sm">
+          <Link to={explorePath(cohort, indicator.id)} className="font-semibold text-primary-ink underline">
+            See the latest estimate and compare groups <span aria-hidden="true">→</span>
+          </Link>
+        </p>
+      ) : null}
       <Filters label="Change measure, groups or years" summary={`${info.label} · ${split ? split.label : 'No split'} · ${yearA} vs ${yearB}`} className="lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0">
           <span className="mb-1 block text-sm font-semibold text-ink-2">Age group</span>
@@ -197,13 +199,15 @@ function TrendsView({ catalog, state, normalized, notices }: ViewProps) {
             surveyed (p &lt; 0.05). They don&apos;t explain why a change happened. Points are percentage points.{' '}
             <Link to="/methods#key-terms" className="text-primary-ink underline">See Methods.</Link>
           </p>
-          <p className="m-0 mt-3 max-w-3xl text-sm text-ink-2">
-            Race and ethnicity has more groups than fit on one chart;{' '}
-            <Link to={explorePath(cohort, indicator.id, { yearSet: yearsChosen ? String(yearB) : undefined, group: 'race_ethnicity', level: 'white' })} className="text-primary-ink underline">
-              compare them on the Explore page
-            </Link>
-            .
-          </p>
+          {onExplore(indicator) ? (
+            <p className="m-0 mt-3 max-w-3xl text-sm text-ink-2">
+              Race and ethnicity has more groups than fit on one chart;{' '}
+              <Link to={explorePath(cohort, indicator.id, { compare: ['race_ethnicity'] })} className="text-primary-ink underline">
+                compare them on the Explore page
+              </Link>
+              .
+            </p>
+          ) : null}
         </section>
       ) : null}
       <DataDate />

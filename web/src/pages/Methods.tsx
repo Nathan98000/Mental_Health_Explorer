@@ -2,11 +2,11 @@ import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ScrollTable } from '../components/ScrollTable'
 import { Loading, LoadError } from '../components/Status'
-import { cohortInfo, SURVEY_YEARS, type Catalog, type Indicator } from '../lib/catalog'
+import { cohortInfo, onExplore, SURVEY_YEARS, type Catalog, type Indicator } from '../lib/catalog'
 import { loadAvailability, loadManifest, type Availability, type Cohort, type Manifest } from '../lib/data'
 import { citation } from '../lib/exports'
 import { formatCount } from '../lib/format'
-import { explorePath } from '../lib/routes'
+import { explorePath, trendsPath } from '../lib/routes'
 import { useCatalog } from '../lib/useCatalog'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useResource } from '../lib/useResource'
@@ -33,11 +33,11 @@ const SECTIONS = {
 /** Plain definitions of the terms the pages use. */
 const KEY_TERMS: [string, string][] = [
   ['Share (percentage)', 'The percentage of a group who answered yes, for example 15% of teens ages 12–17. Some measures are out of a smaller group, such as teens who had a major depressive episode; the line under each number says which group.'],
-  ['95% confidence interval', 'Because the survey asks a sample of people rather than everyone, every estimate has some uncertainty. The 95% confidence interval is the range the true value most likely falls in. A wide interval usually means few people in that group answered.'],
+  ['95% confidence interval (95% CI)', 'Because the survey asks a sample of people rather than everyone, every estimate has some uncertainty. The 95% confidence interval is the range the true value most likely falls in. A wide interval usually means few people in that group answered.'],
   ['Statistically significant', 'We say a number fell, rose, or is higher or lower than another only when a statistical test shows the difference is unlikely to be due to chance (p < 0.05). Otherwise we say it is about the same or similar. A significant difference doesn’t explain why it happened.'],
   ['Not shown', 'When too few people in a group answered, or an estimate is too imprecise, we leave the number out rather than show something misleading. Tap or hover over “Not shown” to see why.'],
   ['Not available', 'The measure is not in the data for that year.'],
-  ['Years combined', 'Combining years gives more answers for small groups. The result is an average for one year in that span.'],
+  ['Years combined', 'Downloaded data also has rows that combine years, such as 2021–2024. Combining years gives more answers; the result is an average for one year in that span.'],
   ['Past year, past month', 'The 12 months, or the 30 days, before the survey interview.'],
   ['Major depressive episode', 'At least two weeks of depressed mood or loss of interest or pleasure in daily activities, plus most of the other symptoms of depression, based on DSM criteria. It is determined from survey answers, not by a clinician.'],
   ['DSM', 'The Diagnostic and Statistical Manual of Mental Disorders, the manual clinicians in the U.S. use to diagnose mental health conditions.'],
@@ -71,11 +71,12 @@ function Dictionary({ catalog }: { catalog: Catalog }) {
   const rows = catalog.indicators.filter((i) => !q || [i.label, i.definition, i.source, cohortInfo(catalog, i.cohort).label].some((t) => t.toLowerCase().includes(q)))
   const th = 'border-b border-line py-2 pr-4 text-left font-semibold'
   const td = 'border-b border-line py-2 pr-4 align-top'
+  // A measure that is not available for Explore's year has only a Trends page to go to.
   const measureName = (i: Indicator) => (
     <>
       <span className="font-medium text-ink">{i.label}</span>{' '}
-      <Link to={explorePath(i.cohort, i.id)} className="inline-flex min-h-6 items-center whitespace-nowrap text-xs font-semibold text-primary-ink underline">
-        Explore <span aria-hidden="true">→</span>
+      <Link to={onExplore(i) ? explorePath(i.cohort, i.id) : trendsPath(i.cohort, i.id)} className="inline-flex min-h-6 items-center whitespace-nowrap text-xs font-semibold text-primary-ink underline">
+        {onExplore(i) ? 'Explore' : 'Trends'} <span aria-hidden="true">→</span>
         <span className="sr-only"> {i.label}</span>
       </Link>
     </>
@@ -297,13 +298,12 @@ export default function Methods() {
               <div className="mt-3 space-y-3">
                 <p>
                   Every number is a weighted proportion: each respondent counts with their analysis weight, so the sample stands for the U.S. civilian,
-                  non-institutionalized population. Single years use the one-year weight; when years are pooled (&ldquo;all years combined&rdquo; or
-                  &ldquo;latest two years combined&rdquo;) the file&rsquo;s multi-year weights are used and the result is an annual average.
+                  non-institutionalized population. Single years use the one-year weight; when years are pooled (the rows for a span of years
+                  in downloaded data) the file&rsquo;s multi-year weights are used and the result is an annual average.
                 </p>
                 <p>
                   Standard errors use Taylor-series linearization with the file&rsquo;s variance strata and replicates. Confidence intervals are 95%
-                  intervals computed on the logit scale with 50 degrees of freedom, the same approach as SAMHSA&rsquo;s detailed tables. The estimated
-                  number of people is the weighted count, rounded to the nearest thousand.
+                  intervals computed on the logit scale with 50 degrees of freedom, the same approach as SAMHSA&rsquo;s detailed tables.
                 </p>
                 <p>
                   A change between two years is called real only when a two-sided t test on the difference (50 degrees of freedom) gives p below 0.05.
