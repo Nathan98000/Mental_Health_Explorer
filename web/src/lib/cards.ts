@@ -9,3 +9,6 @@ export const LINK_STRETCH = 'text-ink no-underline after:absolute after:inset-0 
 export function showsCrisisNote(pathname: string): boolean {
   return /^\/(?:explore|trends)\/[^/]+\/suicide_/.test(pathname)
 }
+
+/** The small rounded buttons under a chart (downloads, copy, share). */
+export const SMALL_BUTTON = 'rounded-full border border-line bg-surface px-3 py-1 text-sm font-medium text-ink-2 hover:bg-surface-tint hover:text-ink'

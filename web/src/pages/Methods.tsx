@@ -37,7 +37,6 @@ const KEY_TERMS: [string, string][] = [
   ['Statistically significant', 'We say a number fell, rose, or is higher or lower than another only when a statistical test shows the difference is unlikely to be due to chance (p < 0.05). Otherwise we say it is about the same or similar. A significant difference doesn’t explain why it happened.'],
   ['Not shown', 'When too few people in a group answered, or an estimate is too imprecise, we leave the number out rather than show something misleading. Tap or hover over “Not shown” to see why.'],
   ['Not available', 'The measure is not in the data for that year.'],
-  ['Years combined', 'Downloaded data also has rows that combine years, such as 2021–2024. Combining years gives more answers; the result is an average for one year in that span.'],
   ['Past year, past month', 'The 12 months, or the 30 days, before the survey interview.'],
   ['Major depressive episode', 'At least two weeks of depressed mood or loss of interest or pleasure in daily activities, plus most of the other symptoms of depression, based on DSM criteria. It is determined from survey answers, not by a clinician.'],
   ['DSM', 'The Diagnostic and Statistical Manual of Mental Disorders, the manual clinicians in the U.S. use to diagnose mental health conditions.'],
@@ -266,7 +265,7 @@ export default function Methods() {
           </Section>
 
           <Section id="how-to-cite">
-            <p>To cite a number or chart, use &ldquo;Copy citation&rdquo; on its page.</p>
+            <p>To cite a number or chart, use &ldquo;Copy citation&rdquo; on the measure&rsquo;s Trends page.</p>
             <p className="wrap-anywhere border-l-4 border-line pl-4 text-sm">To cite this page: {cite}</p>
             <p>
               Data: Substance Abuse and Mental Health Services Administration, Center for Behavioral Health Statistics and Quality. National Survey
@@ -298,8 +297,7 @@ export default function Methods() {
               <div className="mt-3 space-y-3">
                 <p>
                   Every number is a weighted proportion: each respondent counts with their analysis weight, so the sample stands for the U.S. civilian,
-                  non-institutionalized population. Single years use the one-year weight; when years are pooled (the rows for a span of years
-                  in downloaded data) the file&rsquo;s multi-year weights are used and the result is an annual average.
+                  non-institutionalized population. Every estimate is for a single year and uses the file&rsquo;s one-year weight.
                 </p>
                 <p>
                   Standard errors use Taylor-series linearization with the file&rsquo;s variance strata and replicates. Confidence intervals are 95%

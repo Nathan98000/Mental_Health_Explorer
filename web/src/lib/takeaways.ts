@@ -40,15 +40,14 @@ export type LevelInput = {
 }
 
 /**
- * "About 1 in 7 teens ages 12–17 had a major depressive episode in the past year (15%)." when "1 in N" is close to
- * the estimate (see oneInN), otherwise the percentage leads: "31% of young adults ages 18–25 …" The card says which year.
- * A wide interval gives the range instead, both ends with one decimal like every interval: "Between 2.1% and 15.2% of … (best estimate 6.1%)."
+ * "About 1 in 7 teens ages 12–17 had a major depressive episode in the past year." when "1 in N" is close to the
+ * estimate (see oneInN), otherwise the percentage leads: "31% of young adults ages 18–25 …" The card gives the number and the year.
+ * A wide interval gives the range instead, both ends with one decimal like every interval: "Between 2.1% and 15.2% of …"
  */
 export function levelSentence({ p, lo, hi, population, phrase }: LevelInput): string {
-  if (isWideInterval(lo, hi)) return `Between ${formatPct(lo as number, 1)} and ${formatPct(hi as number, 1)} of ${population} ${phrase} (best estimate ${formatShare(p)}).`
+  if (isWideInterval(lo, hi)) return `Between ${formatPct(lo as number, 1)} and ${formatPct(hi as number, 1)} of ${population} ${phrase}.`
   const ratio = oneInN(p)
-  if (ratio) return `About ${ratio} ${population} ${phrase} (${formatShare(p)}).`
-  return `${formatShare(p)} of ${population} ${phrase}.`
+  return `${ratio ? `About ${ratio}` : `${formatShare(p)} of`} ${population} ${phrase}.`
 }
 
 export type ChangeKind = 'fell' | 'rose' | 'same'
@@ -58,18 +57,6 @@ export function changeKind(diff: number | null | undefined, pValue: number | nul
   if (diff === null || diff === undefined || pValue === null || pValue === undefined) return null
   if (pValue < SIGNIFICANCE) return diff < 0 ? 'fell' : 'rose'
   return 'same'
-}
-
-/** `p` is the value the change ends at; the prior value is formatted with it under the pair rule (format.ts). */
-export type ChangeInput = { priorP: number; priorYear: number; diff: number | null; pValue: number | null; p: number }
-
-/** "That's down from 21% in 2021." / "That's about the same as in 2021 (21%)." / null when not testable. */
-export function changeSentence({ priorP, priorYear, diff, pValue, p }: ChangeInput): string | null {
-  const kind = changeKind(diff, pValue)
-  if (!kind) return null
-  const [prior] = formatSharePair(priorP, p)
-  if (kind === 'same') return `That's about the same as in ${priorYear} (${prior}).`
-  return `That's ${kind === 'fell' ? 'down' : 'up'} from ${prior} in ${priorYear}.`
 }
 
 /** The change line on an overview tile: "↓ Down from 21% in 2021", "↑ Up from 5% in 2022", "About the same as in 2021" (the tile's chart labels both values). */
@@ -94,16 +81,11 @@ export type TakeawayInput = {
   /** The cell's suppression reason, for the wording of the note. */
   reason?: string | null
   level: LevelInput | null
-  change?: ChangeInput | null
 }
 
-/** The sentences for an estimate card: level, then change. */
-export function takeaway({ suppressed, reason, level, change }: TakeawayInput): string[] {
-  if (suppressed || !level) return [suppressedTakeaway(reason)]
-  const sentences = [levelSentence(level)]
-  const changed = change ? changeSentence(change) : null
-  if (changed) sentences.push(changed)
-  return sentences
+/** The sentence on an estimate card. */
+export function takeaway({ suppressed, reason, level }: TakeawayInput): string {
+  return suppressed || !level ? suppressedTakeaway(reason) : levelSentence(level)
 }
 
 /** Small counts as words, e.g. 3 -> "three"; 11 and up stay as digits. */

@@ -1,4 +1,4 @@
-import { useRef, type Ref } from 'react'
+import { useRef } from 'react'
 import { formatShare } from '../lib/format'
 import { describeSparkline, sparklineGeometry, type SparkPoint } from '../lib/sparkline'
 import { useElementWidth } from '../lib/useElementWidth'
@@ -7,13 +7,6 @@ type Props = {
   points: SparkPoint[]
   /** Every year on the axis, so years that were not collected show as gaps. */
   years: readonly number[]
-  /** Accessible description; defaults to the values by year. */
-  label?: string
-  width?: number
-  height?: number
-}
-
-type TileProps = Pick<Props, 'points' | 'years'> & {
   /** What to write over the first and the latest value; the plain rounding rule by default. */
   ends?: [string, string]
 }
@@ -21,7 +14,7 @@ type TileProps = Pick<Props, 'points' | 'years'> & {
 const TILE_HEIGHT = 96
 
 /** An overview tile's chart: as wide as its card, from zero, lightly filled, with the first and latest values and their years written on it. */
-export function Sparkline({ points, years, ends }: TileProps) {
+export function Sparkline({ points, years, ends }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const width = useElementWidth(box, 300)
   const pad = { x: 22, top: 22, bottom: 20 }
@@ -54,49 +47,5 @@ export function Sparkline({ points, years, ends }: TileProps) {
         ))}
       </svg>
     </div>
-  )
-}
-
-type LabeledProps = Props & {
-  /** The year being looked at: its dot is drawn larger. */
-  highlightYear?: number
-  ref?: Ref<SVGSVGElement>
-}
-
-/** The explorer's "Over time" chart and its image download: a value over every point and every year under the axis. */
-export function LabeledSparkline({ points, years, label, highlightYear, width = 320, height = 120, ref }: LabeledProps) {
-  const pad = { x: 28, top: 26, bottom: 28 }
-  const { segments, dots, x } = sparklineGeometry(points, years, width, height, pad)
-  const baseline = height - pad.bottom
-  return (
-    <svg
-      ref={ref}
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={label ?? describeSparkline(points, years)}
-      className="h-auto w-full max-w-80"
-      fontFamily="Inter Variable, Inter, system-ui, sans-serif"
-      fontSize={13}
-    >
-      <line x1={pad.x / 2} y1={baseline} x2={width - pad.x / 2} y2={baseline} stroke="var(--line)" strokeWidth="1" />
-      {years.map((y) => (
-        <text key={y} x={x(y)} y={baseline + 19} textAnchor="middle" fill="var(--muted)" fontWeight={y === highlightYear ? 700 : 400}>
-          {y}
-        </text>
-      ))}
-      {segments.map((d, i) => (
-        <polyline key={i} points={d} fill="none" stroke="var(--data)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      ))}
-      {dots.map((d) => (
-        <g key={d.year}>
-          <circle cx={d.cx} cy={d.cy} r={d.year === highlightYear ? 6 : 4} fill="var(--data)" stroke="var(--surface)" strokeWidth="2" data-highlighted={d.year === highlightYear ? 'true' : undefined} />
-          <text x={d.cx} y={d.cy - 11} textAnchor="middle" fill="var(--ink)" fontWeight={600}>
-            {formatShare(d.p)}
-          </text>
-        </g>
-      ))}
-    </svg>
   )
 }

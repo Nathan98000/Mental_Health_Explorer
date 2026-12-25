@@ -5,8 +5,8 @@
   color scheme (no dark mode).
   Contrast checked: ink/page 14.7:1, ink-2/page 7.6:1, muted/surface 4.9:1,
   white on primary 5.2:1, primary-ink on page 5.4:1, data on surface 6.0:1, data-soft on surface 3.4:1.
-  Color roles: teal (data) draws single-series charts, sparklines and group comparisons, with data-soft
-  for interval bars; orange (primary) is for links, the active nav, toggles, focus and
+  Color roles: teal (data) draws single-series charts, sparklines, group comparisons and the picture of 100
+  people with its number, with data-soft for interval bars; orange (primary) is for links, the active nav, toggles, focus and
   the logo only; peach (surface-tint) is kept for the 988 note.
   Chart series slots come from the validated categorical palette (adjacent CVD ΔE ≥ 8.4), darkened
   where needed so every slot is at least 3:1 against the card surface (4.3, 3.2, 3.9, 3.6, 3.6).

@@ -1,21 +1,20 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { ChartExports } from '../components/ChartExports'
 import { CohortSwitcher } from '../components/CohortSwitcher'
 import { CrisisNote } from '../components/CrisisNote'
 import { DataDate } from '../components/DataDate'
+import { DownloadPng } from '../components/DownloadPng'
 import { EstimateCard } from '../components/EstimateCard'
 import { Filters } from '../components/Filters'
 import { GroupComparison } from '../components/GroupComparison'
 import { MeasurePicker } from '../components/MeasurePicker'
 import { Notices } from '../components/Notices'
-import { LabeledSparkline } from '../components/Sparkline'
+import { PeopleChart } from '../components/PeopleChart'
 import { Loading, LoadError } from '../components/Status'
-import { cohortInfo, EXPLORE_YEAR, firstYear, isSuicideMeasure, latestYear, onExplore, SURVEY_YEARS, topicLabel, withUniverse, yearSetsFor, yearSetSpan, type Catalog, type Indicator } from '../lib/catalog'
-import { findCell, loadEstimates, seriesByYear, type EstimateShard } from '../lib/data'
-import { citation, safeFilename, toCsv, type CsvRow } from '../lib/exports'
+import { cohortInfo, EXPLORE_YEAR, firstYear, isSuicideMeasure, latestYear, onExplore, topicLabel, type Catalog } from '../lib/catalog'
+import { loadEstimates } from '../lib/data'
+import { safeFilename } from '../lib/exports'
 import { absoluteUrl, exploreCohortPath, explorePath, resolveExplore, trendsPath, type ExploreState } from '../lib/routes'
-import { describeSparkline } from '../lib/sparkline'
 import { exploreSummary } from '../lib/summary'
 import { imageSubtitle } from '../lib/trends'
 import { useCatalog } from '../lib/useCatalog'
@@ -23,104 +22,44 @@ import { DocumentTitle } from '../lib/useDocumentTitle'
 import { usePrefetchShard } from '../lib/usePrefetchShard'
 import { useResource } from '../lib/useResource'
 
-/** The "Over time" download: everyone, each year the measure is available and those years combined. */
-function csvRows(shard: EstimateShard, indicator: Indicator, population: string): CsvRow[] {
-  const rows: CsvRow[] = []
-  for (const yearSet of yearSetsFor(indicator)) {
-    const cell = findCell(shard, yearSet)
-    if (!cell) continue
-    rows.push({
-      cohort: indicator.cohort,
-      measure: indicator.id,
-      measureLabel: indicator.label,
-      years: yearSetSpan(yearSet, indicator.years),
-      population,
-      p: cell.p,
-      lo: cell.lo,
-      hi: cell.hi,
-      n: cell.n,
-      suppressed: cell.suppressed,
-      weight: shard.year_sets[yearSet]?.weight ?? '',
-    })
-  }
-  return rows
-}
-
 type ViewProps = { catalog: Catalog; state: ExploreState; normalized: string; notices: string[] }
 
-/** The number for everyone, its history and the group comparisons. */
+/** The number for everyone and the group comparisons. */
 function Results({ catalog, state, normalized }: Omit<ViewProps, 'notices'>) {
   const { cohort, indicator, compare } = state
   const navigate = useNavigate()
   const info = cohortInfo(catalog, cohort)
   const shard = useResource(`estimates/${cohort}/${indicator.id}`, () => loadEstimates(cohort, indicator.id))
   const summary = shard.status === 'ready' ? exploreSummary(catalog, shard.data, state) : null
-  const series = shard.status === 'ready' ? seriesByYear(shard.data) : []
-  const points = series.map((d) => ({ year: d.year, p: d.cell.suppressed ? null : d.cell.p }))
-  const population = withUniverse(info.phrase, indicator)
-  const chartTitle = `${indicator.label}: ${population}`
-  const anyShown = points.some((d) => d.p !== null)
-  const missing = SURVEY_YEARS.filter((y) => !points.some((d) => d.year === y && d.p !== null))
   const exportRef = useRef<SVGSVGElement>(null)
-  const overTime = { points, years: SURVEY_YEARS, highlightYear: EXPLORE_YEAR, label: `${chartTitle}. ${describeSparkline(points, SURVEY_YEARS)}` }
 
   return (
     <>
-      {/* The answer and its history side by side on wide screens; on phones: card, Over time, groups, About. */}
-      <div className="mt-6 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
-        <div className="min-w-0">
-          {shard.status === 'loading' ? (
-            <Loading variant="card" />
-          ) : shard.status === 'error' ? (
-            <LoadError />
-          ) : summary?.cell ? (
-            <EstimateCard year={EXPLORE_YEAR} cell={summary.cell} population={summary.population} sentences={summary.sentences} />
-          ) : (
-            <p className="m-0 rounded-2xl bg-surface p-4 text-ink-2 ring-1 ring-line sm:p-6" role="status">There is no estimate for {EXPLORE_YEAR}.</p>
-          )}
-        </div>
-        <section className="min-w-0" aria-labelledby="over-time">
-          <h2 id="over-time" className="m-0 font-display text-h2 font-bold text-ink">Over time</h2>
-          {shard.status === 'ready' ? (
-            <>
-              {anyShown ? (
-                <div className="mt-3">
-                  <LabeledSparkline {...overTime} />
-                  {/* The image download, drawn at its own size (the frame needs room for the title). */}
-                  <div hidden>
-                    <LabeledSparkline ref={exportRef} {...overTime} width={520} height={200} />
-                  </div>
-                </div>
-              ) : null}
-              {missing.length ? (
-                <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 p-0 text-sm text-ink-2">
-                  {missing.map((y) => (
-                    <li key={y} className="tabular">
-                      <span className="font-medium text-ink">{y}</span> {indicator.years.includes(y) ? 'Not shown' : 'Not available'}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <p className="m-0 mt-3">
-                <Link to={trendsPath(cohort, indicator.id)} className="font-semibold text-primary-ink underline">
-                  See how this changed over time <span aria-hidden="true">→</span>
-                </Link>
-              </p>
-              <ChartExports
-                getSvg={anyShown ? () => exportRef.current : undefined}
-                csv={toCsv(csvRows(shard.data, indicator, population))}
-                filename={safeFilename(`${cohort}-${indicator.id}-${population}`)}
-                citation={citation({ title: chartTitle, url: absoluteUrl(normalized) })}
-                frame={{
-                  title: indicator.label,
-                  subtitle: `${imageSubtitle(indicator, info.phrase)}, ${firstYear(indicator)}–${latestYear(indicator)}`,
-                  url: absoluteUrl(normalized),
-                  crisis: isSuicideMeasure(indicator.id),
-                }}
-              />
-            </>
-          ) : null}
-        </section>
+      <div className="mt-6">
+        {shard.status === 'loading' ? (
+          <Loading variant="card" />
+        ) : shard.status === 'error' ? (
+          <LoadError />
+        ) : summary ? (
+          <EstimateCard year={EXPLORE_YEAR} cell={summary.cell} population={summary.population} sentence={summary.sentence}>
+            {/* The image is the picture with its number, since the card's own is not part of the drawing. */}
+            <div hidden>
+              <PeopleChart ref={exportRef} p={summary.cell.p ?? 0} population={summary.population} withNumber />
+            </div>
+            <DownloadPng
+              getSvg={() => exportRef.current}
+              filename={safeFilename(`${cohort}-${indicator.id}-${summary.population}`)}
+              frame={{
+                title: indicator.label,
+                subtitle: `${imageSubtitle(indicator, info.phrase)}, ${EXPLORE_YEAR}`,
+                url: absoluteUrl(normalized),
+                crisis: isSuicideMeasure(indicator.id),
+              }}
+            />
+          </EstimateCard>
+        ) : (
+          <p className="m-0 rounded-2xl bg-surface p-4 text-ink-2 ring-1 ring-line sm:p-6" role="status">There is no estimate for {EXPLORE_YEAR}.</p>
+        )}
       </div>
 
       {shard.status === 'ready' ? (

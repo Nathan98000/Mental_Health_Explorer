@@ -29,19 +29,16 @@ afterEach(() => {
 
 describe('exploreSummary', () => {
   const state = { cohort: 'teen', indicator: findIndicator(catalog, 'teen', 'mde_py')! } as const
-  it('gives the level and the change for everyone in 2024, without repeating the year', () => {
-    expect(exploreSummary(catalog, shard, state).sentences).toEqual([
-      'About 1 in 7 teens ages 12–17 had a major depressive episode in the past year (15%).',
-      "That's down from 21% in 2021.",
-    ])
+  it('gives one sentence for everyone in 2024, without the percentage, the year or an earlier year', () => {
+    expect(exploreSummary(catalog, shard, state)?.sentence).toBe('About 1 in 7 teens ages 12–17 had a major depressive episode in the past year.')
   })
   it('describes a suppressed cell with the suppression note only', () => {
     const summary = exploreSummary(catalog, makeShard('teen', 'mde_py', [2021, 2024], [{ yearSet: '2024', p: null }]), state)
-    expect(summary.cell?.suppressed).toBe(true)
-    expect(summary.sentences).toEqual([SUPPRESSED_TAKEAWAY])
+    expect(summary?.cell.suppressed).toBe(true)
+    expect(summary?.sentence).toBe(SUPPRESSED_TAKEAWAY)
   })
-  it('has no change sentence when the first year is not reported', () => {
-    expect(exploreSummary(catalog, makeShard('teen', 'mde_py', [2021, 2024], [{ yearSet: '2021', p: null }, { yearSet: '2024', p: 0.15 }]), state).sentences).toHaveLength(1)
+  it('is null when there is no estimate for 2024', () => {
+    expect(exploreSummary(catalog, makeShard('teen', 'mde_py', [2021], [{ yearSet: '2021', p: 0.2 }]), state)).toBeNull()
   })
 })
 
@@ -51,11 +48,19 @@ describe('Explore page', () => {
     const card = within(await screen.findByRole('article', { name: 'Estimate' }))
     expect(card.getByTestId('estimate-value')).toHaveTextContent('15%')
     expect(card.getByTestId('estimate-of')).toHaveTextContent('of teens ages 12–17 · 2024')
-    expect(card.getByText('About 1 in 7 teens ages 12–17 had a major depressive episode in the past year (15%).')).toBeInTheDocument()
+    expect(card.getByText('About 1 in 7 teens ages 12–17 had a major depressive episode in the past year.')).toBeInTheDocument()
+    expect(card.queryByText(/20(21|22|23)|\(15%\)/)).not.toBeInTheDocument()
+    // The picture's download is the card's only button.
+    expect(card.getAllByRole('button').map((b) => b.textContent)).toEqual(['Download chart (PNG)'])
+    expect(screen.queryByText(/Cite this|More formats/)).not.toBeInTheDocument()
     expect(card.queryByText(/confidence interval|Based on|Estimated number of people/)).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.queryByText(/^(Years|Population)$/)).not.toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /^Major depressive episode in the past year: / }).querySelector('[data-highlighted="true"]')).not.toBeNull()
+    const picture = card.getByRole('img', { name: 'Picture of 100 teens ages 12–17, with 15 colored in.' })
+    expect(picture.querySelectorAll('g')).toHaveLength(100)
+    expect(picture.querySelectorAll('[data-filled="true"]')).toHaveLength(15)
+    // History is on Trends.
+    expect(screen.queryByText('Over time')).not.toBeInTheDocument()
     expect(document.title).toBe('Major depressive episode in the past year · Teens · Mental Health Explorer')
   })
   it('has no subtitle: the definition is only in "About this measure"', async () => {
@@ -74,8 +79,8 @@ describe('Explore page', () => {
       const card = within(await screen.findByRole('article', { name: 'Estimate' }))
       expect(card.getByTestId('estimate-value')).toHaveTextContent('Not shown')
       expect(card.getByText(note, { selector: 'p' })).toBeInTheDocument()
+      expect(card.queryByRole('img')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Download chart (PNG)' })).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Download data (CSV)' })).toBeInTheDocument()
       page.unmount()
     }
   })
@@ -88,14 +93,14 @@ describe('Explore page', () => {
     expect(card.getByTestId('estimate-value')).toHaveTextContent('2.1%–15.2%')
     expect(card.getByText('best estimate 6.1%')).toBeInTheDocument()
     expect(card.queryByText(/about 1 in/i)).not.toBeInTheDocument()
+    // One number cannot stand for a range, so there is no picture of it either.
+    expect(card.queryByRole('img')).not.toBeInTheDocument()
   })
   it('normalizes an unknown indicator to the default one and says so', async () => {
     renderAt('/explore/teen/not_a_measure?compare=sex')
     expect(await screen.findByRole('heading', { level: 1, name: 'Major depressive episode in the past year' })).toBeInTheDocument()
     expect(await screen.findByTestId('estimate-value')).toHaveTextContent('15%')
     expect(screen.getByText("We couldn't find that measure; showing Major depressive episode in the past year.")).toBeInTheDocument()
-    // The citation uses the canonical URL, not the one that was typed.
-    expect(screen.getByText(/Estimates computed from SAMHSA/)).toHaveTextContent('/explore/teen/mde_py?compare=sex.')
   })
   it('sends a measure that is not available for 2024 to Trends and leaves it out of the picker', async () => {
     renderAt('/explore/teen/mh_treatment')

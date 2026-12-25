@@ -1,14 +1,14 @@
-import { changeKind, changeSentence, countWord, findingTitle, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind } from './takeaways'
+import { changeKind, countWord, findingTitle, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind } from './takeaways'
 
 const level = { p: 0.14837, population: 'teens ages 12–17', phrase: 'had a major depressive episode in the past year' }
 
 describe('levelSentence', () => {
-  it('leads with "about 1 in N" and gives the percentage', () => {
-    expect(levelSentence(level)).toBe('About 1 in 7 teens ages 12–17 had a major depressive episode in the past year (15%).')
+  it('leads with "about 1 in N", without the percentage, which the card already shows', () => {
+    expect(levelSentence(level)).toBe('About 1 in 7 teens ages 12–17 had a major depressive episode in the past year.')
   })
   it('uses the population phrase from the catalog', () => {
     expect(levelSentence({ ...level, population: 'female teens ages 12–17', p: 0.21777 })).toBe(
-      'About 1 in 5 female teens ages 12–17 had a major depressive episode in the past year (22%).',
+      'About 1 in 5 female teens ages 12–17 had a major depressive episode in the past year.',
     )
   })
   it('uses the percentage alone when more than half', () => {
@@ -32,26 +32,8 @@ describe('changeKind', () => {
   })
 })
 
-describe('changeSentence', () => {
-  it('says down from when the change is significant and negative, rounding the compared value with the latest one', () => {
-    expect(changeSentence({ priorP: 0.20537, priorYear: 2021, diff: -0.057, pValue: 0, p: 0.14837 })).toBe("That's down from 21% in 2021.")
-  })
-  it('says up from when significant and positive', () => {
-    expect(changeSentence({ priorP: 0.1, priorYear: 2022, diff: 0.03, pValue: 0.01, p: 0.13 })).toBe("That's up from 10% in 2022.")
-  })
-  it('says about the same when not significant', () => {
-    expect(changeSentence({ priorP: 0.20537, priorYear: 2021, diff: -0.012, pValue: 0.19, p: 0.19322 })).toBe("That's about the same as in 2021 (21%).")
-  })
-  it('gives one decimal when the two values would otherwise read the same', () => {
-    expect(changeSentence({ priorP: 0.343, priorYear: 2021, diff: -0.005, pValue: 0.6, p: 0.338 })).toBe("That's about the same as in 2021 (34.3%).")
-  })
-  it('is null when the change cannot be tested', () => {
-    expect(changeSentence({ priorP: 0.2, priorYear: 2021, diff: null, pValue: null, p: 0.2 })).toBeNull()
-  })
-})
-
 describe('tileChange', () => {
-  it('words every kind like the explorer sentences', () => {
+  it('words every kind of change', () => {
     expect(tileChange('fell', 0.20537, 2021, 0.14837)).toBe('↓ Down from 21% in 2021')
     expect(tileChange('rose', 0.052, 2022, 0.071)).toBe('↑ Up from 5.2% in 2022')
     expect(tileChange('same', 0.11, 2021, 0.104)).toBe('About the same as in 2021')
@@ -104,9 +86,9 @@ describe('countWord', () => {
 
 describe('takeaway', () => {
   it('is only the suppression note for a suppressed cell, worded for its reason', () => {
-    expect(takeaway({ suppressed: true, level })).toEqual([SUPPRESSED_TAKEAWAY])
-    expect(takeaway({ suppressed: false, level: null })).toEqual([SUPPRESSED_TAKEAWAY])
-    expect(takeaway({ suppressed: true, reason: 'estimate is too imprecise', level: null })).toEqual([IMPRECISE_TAKEAWAY])
+    expect(takeaway({ suppressed: true, level })).toBe(SUPPRESSED_TAKEAWAY)
+    expect(takeaway({ suppressed: false, level: null })).toBe(SUPPRESSED_TAKEAWAY)
+    expect(takeaway({ suppressed: true, reason: 'estimate is too imprecise', level: null })).toBe(IMPRECISE_TAKEAWAY)
   })
   it('has one sentence for each suppression reason', () => {
     expect(suppressedTakeaway('fewer than 50 respondents')).toBe('Not enough responses to report this reliably.')
@@ -115,22 +97,8 @@ describe('takeaway', () => {
     expect(suppressedTakeaway('no respondents')).toBe(SUPPRESSED_TAKEAWAY)
     expect(suppressedTakeaway(null)).toBe(SUPPRESSED_TAKEAWAY)
   })
-  it('is the level sentence alone without tests', () => {
-    expect(takeaway({ suppressed: false, level })).toHaveLength(1)
-  })
-  it('adds the change', () => {
-    const sentences = takeaway({
-      suppressed: false,
-      level: { ...level, population: 'female teens ages 12–17', p: 0.21777 },
-      change: { priorP: 0.29752, priorYear: 2021, diff: -0.07975, pValue: 0, p: 0.21777 },
-    })
-    expect(sentences).toEqual([
-      'About 1 in 5 female teens ages 12–17 had a major depressive episode in the past year (22%).',
-      "That's down from 30% in 2021.",
-    ])
-  })
-  it('skips an untestable change', () => {
-    expect(takeaway({ suppressed: false, level, change: { priorP: 0.2, priorYear: 2021, diff: null, pValue: null, p: 0.14837 } })).toHaveLength(1)
+  it('is the level sentence for a reported cell', () => {
+    expect(takeaway({ suppressed: false, level })).toBe(levelSentence(level))
   })
 })
 
@@ -140,9 +108,6 @@ describe('wording', () => {
     const outputs = [
       levelSentence(level),
       levelSentence({ ...level, p: 0.7 }),
-      changeSentence({ priorP: 0.2, priorYear: 2021, diff: -0.05, pValue: 0, p: 0.15 }),
-      changeSentence({ priorP: 0.2, priorYear: 2021, diff: 0.05, pValue: 0, p: 0.25 }),
-      changeSentence({ priorP: 0.2, priorYear: 2021, diff: 0.05, pValue: 0.5, p: 0.25 }),
       tileChange('fell', 0.2, 2021, 0.15),
       tileChange('rose', 0.2, 2021, 0.25),
       tileChange('same', 0.2, 2021, 0.19),
@@ -181,7 +146,7 @@ describe('restricted denominators and wide intervals', () => {
     expect(levelSentence({ ...level, p: 0.034 })).toBe('3.4% of teens ages 12–17 had a major depressive episode in the past year.')
   })
   it('gives the range instead of "1 in N" when the interval is wide', () => {
-    expect(levelSentence({ ...level, p: 0.061, lo: 0.021, hi: 0.152 })).toBe('Between 2.1% and 15.2% of teens ages 12–17 had a major depressive episode in the past year (best estimate 6.1%).')
+    expect(levelSentence({ ...level, p: 0.061, lo: 0.021, hi: 0.152 })).toBe('Between 2.1% and 15.2% of teens ages 12–17 had a major depressive episode in the past year.')
     expect(levelSentence({ ...level, p: 0.14837, lo: 0.13754, hi: 0.15991 })).toMatch(/^About 1 in 7 /)
   })
 })

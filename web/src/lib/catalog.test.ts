@@ -1,5 +1,5 @@
 import { readCatalog } from '../test/fixtures'
-import { findGroup, findIndicator, findLevel, indicatorsByTopic, levelsFor, populationPhrase, shortLabel, onExplore, withUniverse, yearSetsFor, yearSetSpan } from './catalog'
+import { findGroup, findIndicator, findLevel, indicatorsByTopic, levelsFor, populationPhrase, shortLabel, onExplore, withUniverse } from './catalog'
 
 const catalog = readCatalog()
 
@@ -35,20 +35,6 @@ describe('levelsFor', () => {
     const age = catalog.groups.find((g) => g.id === 'age_band')!
     expect(levelsFor(catalog, 'teen', age).map((l) => l.id)).toEqual(['age_12_13', 'age_14_15', 'age_16_17'])
     expect(levelsFor(catalog, 'young_adult', age).map((l) => l.id)).toEqual(['age_18_20', 'age_21_23', 'age_24_25'])
-  })
-})
-
-describe('year sets', () => {
-  it('lists single years then the pooled sets', () => {
-    expect(yearSetsFor({ years: [2022, 2023, 2024] })).toEqual(['2022', '2023', '2024', 'all', 'recent2'])
-    // Two years: "latest two" would pool the same years as "all", so it is left out.
-    expect(yearSetsFor({ years: [2022, 2023] })).toEqual(['2022', '2023', 'all'])
-    expect(yearSetsFor({ years: [2024] })).toEqual(['2024'])
-  })
-  it('names the years each pools', () => {
-    expect(yearSetSpan('all', [2022, 2023])).toBe('2022–2023')
-    expect(yearSetSpan('recent2', [2022, 2023, 2024])).toBe('2023–2024')
-    expect(yearSetSpan('2024', [2022, 2023, 2024])).toBe('2024')
   })
 })
 

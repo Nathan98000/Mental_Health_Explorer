@@ -374,16 +374,49 @@ test('Methods puts key terms and how to cite near the top, folds the long parts 
   await expect(teens.locator('tbody tr').first()).toBeVisible()
 })
 
-test('the explorer shows the number high on the page and a labelled chart over time', async ({ page }, testInfo) => {
+test('the explorer shows the number high on the page, as a picture of 100 people too', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
   await page.goto('explore/teen/mde_py')
   await settled(page)
   const top = await page.getByTestId('estimate-value').evaluate((el) => el.getBoundingClientRect().top)
   expect(top).toBeLessThan(560)
   await expect(page.getByTestId('data-date')).toHaveText(/^Data generated [A-Z][a-z]+ \d{1,2}, \d{4}$/)
-  const overTime = page.getByRole('region', { name: 'Over time' }).getByRole('img')
-  await expect(overTime).toContainText('2021')
-  await expect(overTime).toContainText('2024')
+  const picture = page.getByTestId('people-chart')
+  // By role, so the hidden copy that the download is drawn from is not counted.
+  const people = picture.getByRole('img', { name: 'Picture of 100 teens ages 12–17, with 15 colored in.' })
+  await expect(people).toBeVisible()
+  await expect(people.locator('[data-filled="true"]')).toHaveCount(15)
+  // The picture is beside the number, not below it.
+  expect(await picture.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(top)
+  await expect(page.getByRole('heading', { name: 'Over time' })).toHaveCount(0)
+})
+
+test("the explorer's one download is the picture with its number", async ({ page }) => {
+  // The PNG is drawn from an SVG handed to an <img>: keep that markup, since a PNG's words cannot be read back.
+  await page.addInitScript(() => {
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      ...src,
+      set(value: string) {
+        if (value.startsWith('data:image/svg+xml')) (window as unknown as { drawn: string }).drawn = decodeURIComponent(value.slice(value.indexOf(',') + 1))
+        src.set!.call(this, value)
+      },
+    })
+  })
+  await page.goto('explore/teen/suicide_thoughts')
+  await settled(page)
+  const card = page.getByRole('article', { name: 'Estimate' })
+  await expect(card.getByRole('button')).toHaveCount(1)
+  const [download] = await Promise.all([page.waitForEvent('download'), card.getByRole('button', { name: 'Download chart (PNG)' }).click()])
+  expect(download.suggestedFilename()).toBe('teen-suicide-thoughts-teens-ages-12-17.png')
+  expect(readFileSync(await download.path()).subarray(1, 4).toString()).toBe('PNG')
+  const markup = await page.evaluate(() => (window as unknown as { drawn: string }).drawn)
+  expect(markup.match(/data-filled="true"/g)).toHaveLength(10)
+  expect(markup).not.toContain('var(')
+  const text = [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join(' ')
+  expect(text).toContain('Share of U.S. teens ages 12–17 who seriously thought about suicide in the past year, 2024')
+  expect(text).toContain('10%')
+  expect(text).toContain('988lifeline.org')
 })
 
 test('navigation keeps the measure', async ({ page }) => {
@@ -392,7 +425,6 @@ test('navigation keeps the measure', async ({ page }) => {
   // On phones the menu is closed, so the links are hidden but present.
   const nav = page.getByRole('navigation', { name: 'Main', includeHidden: true })
   expect(await nav.getByRole('link', { name: 'Trends', includeHidden: true }).getAttribute('href')).toMatch(/\/trends\/teen\/suicide_plan$/)
-  await expect(page.getByRole('link', { name: 'See how this changed over time' })).toHaveAttribute('href', /\/trends\/teen\/suicide_plan$/)
 })
 
 test('a URL notice comes before the page title', async ({ page }) => {
@@ -498,13 +530,6 @@ for (const route of ROUTES) {
     await expectTargetSize(page)
   })
 }
-
-test('the explorer puts Over time beside the answer', async ({ page }, testInfo) => {
-  await page.goto('explore/teen/mde_py')
-  await settled(page)
-  const top = await page.locator('#over-time').evaluate((el) => el.getBoundingClientRect().top)
-  expect(top).toBeLessThan(testInfo.project.name.startsWith('mobile') ? 1400 : 700)
-})
 
 test('Methods sets "In short" apart with a background', async ({ page }) => {
   await page.goto('methods')

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SMALL_BUTTON } from '../lib/cards'
 import { downloadPng, downloadSvg, downloadText, type ExportFrame } from '../lib/exports'
 import { useChartTheme } from '../lib/theme'
 
@@ -23,7 +24,6 @@ export function ChartExports({ getSvg, csv, filename, citation, frame }: Props) 
     const timer = setTimeout(() => setCopied(false), 2000)
     return () => clearTimeout(timer)
   }, [copied])
-  const buttonClass = 'rounded-full border border-line bg-surface px-3 py-1 text-sm font-medium text-ink-2 hover:bg-surface-tint hover:text-ink'
   const exportFrame = { ...frame, ink: theme.ink, muted: theme.muted }
 
   const withSvg = (action: (svg: SVGSVGElement) => void | Promise<void>) => async () => {
@@ -64,18 +64,18 @@ export function ChartExports({ getSvg, csv, filename, citation, frame }: Props) 
   return (
     <div className="mt-3 text-sm text-ink-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={buttonClass} onClick={() => downloadText(`${filename}.csv`, csv, 'text/csv;charset=utf-8')}>Download data (CSV)</button>
+        <button type="button" className={SMALL_BUTTON} onClick={() => downloadText(`${filename}.csv`, csv, 'text/csv;charset=utf-8')}>Download data (CSV)</button>
         {getSvg ? (
-          <button type="button" className={buttonClass} onClick={withSvg((svg) => downloadPng(svg, `${filename}.png`, theme.surface, exportFrame))}>Download chart (PNG)</button>
+          <button type="button" className={SMALL_BUTTON} onClick={withSvg((svg) => downloadPng(svg, `${filename}.png`, theme.surface, exportFrame))}>Download chart (PNG)</button>
         ) : null}
-        <button type="button" className={buttonClass} onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy citation'}</button>
-        {canShare ? <button type="button" className={buttonClass} onClick={share}>Share</button> : null}
+        <button type="button" className={SMALL_BUTTON} onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy citation'}</button>
+        {canShare ? <button type="button" className={SMALL_BUTTON} onClick={share}>Share</button> : null}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
         {getSvg ? (
           <details>
             <summary className="cursor-pointer py-1 text-xs font-semibold text-ink-2">More formats</summary>
-            <button type="button" className={`${buttonClass} mt-2`} onClick={withSvg((svg) => downloadSvg(svg, `${filename}.svg`, theme.surface, exportFrame))}>Download chart (SVG)</button>
+            <button type="button" className={`${SMALL_BUTTON} mt-2`} onClick={withSvg((svg) => downloadSvg(svg, `${filename}.svg`, theme.surface, exportFrame))}>Download chart (SVG)</button>
           </details>
         ) : null}
         <details>

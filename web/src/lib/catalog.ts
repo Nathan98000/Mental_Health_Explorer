@@ -30,9 +30,6 @@ export const COHORTS: readonly Cohort[] = ['teen', 'young_adult']
 export const SURVEY_YEARS: readonly number[] = [2021, 2022, 2023, 2024]
 /** The one year the Explore page shows: the survey's latest. */
 export const EXPLORE_YEAR = SURVEY_YEARS[SURVEY_YEARS.length - 1]
-/** Year sets besides single years: all collected years pooled, and the latest two. */
-export const POOLED_YEAR_SETS = ['all', 'recent2'] as const
-
 export function isCohort(value: unknown): value is Cohort {
   return value === 'teen' || value === 'young_adult'
 }
@@ -121,30 +118,12 @@ export function withUniverse(population: string, indicator: Pick<Indicator, 'uni
   return indicator?.universe_phrase ? `${population} ${indicator.universe_phrase}` : population
 }
 
-/**
- * Year sets an indicator can have: each collected year, then "all years combined" when there is more
- * than one, then "latest two years combined" when that pools different years from "all".
- */
-export function yearSetsFor(indicator: Pick<Indicator, 'years'>): string[] {
-  const singles = [...indicator.years].sort((a, b) => a - b).map(String)
-  if (indicator.years.length > 2) return [...singles, ...POOLED_YEAR_SETS]
-  return indicator.years.length === 2 ? [...singles, 'all'] : singles
-}
-
 export function latestYear(indicator: Pick<Indicator, 'years'>): number {
   return Math.max(...indicator.years)
 }
 
 export function firstYear(indicator: Pick<Indicator, 'years'>): number {
   return Math.min(...indicator.years)
-}
-
-/** The years a year set pools, e.g. "2021–2024" or "2024". */
-export function yearSetSpan(yearSet: string, years: number[]): string {
-  const sorted = [...years].sort((a, b) => a - b)
-  if (yearSet === 'all') return sorted.length > 1 ? `${sorted[0]}–${sorted[sorted.length - 1]}` : String(sorted[0])
-  if (yearSet === 'recent2') return sorted.length > 1 ? `${sorted[sorted.length - 2]}–${sorted[sorted.length - 1]}` : String(sorted[0])
-  return yearSet
 }
 
 /** Suicide measures get a 988 note beside every chart and are never ranked. */

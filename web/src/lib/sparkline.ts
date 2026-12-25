@@ -18,7 +18,7 @@ export type SparkGeometry = {
   dots: { year: number; p: number; cx: number; cy: number }[]
 }
 
-/** Pixel geometry shared by the inline sparkline and its labeled export: the line breaks at every year without a value. */
+/** Pixel geometry of a sparkline: the line breaks at every year without a value. */
 export function sparklineGeometry(points: SparkPoint[], years: readonly number[], width: number, height: number, pad: { x: number; top: number; bottom: number }): SparkGeometry {
   const max = Math.max(0.01, ...points.map((d) => d.p ?? 0)) * 1.1
   const x = (year: number) => pad.x + ((width - 2 * pad.x) * years.indexOf(year)) / Math.max(1, years.length - 1)
