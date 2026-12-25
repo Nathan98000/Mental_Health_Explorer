@@ -5,15 +5,5 @@ export const LINK_CARD = 'group relative row-span-4 mb-4 grid grid-rows-subgrid 
 /** The link itself stretches over the card through its ::after pseudo-element. */
 export const LINK_STRETCH = 'text-ink no-underline after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary-ink'
 
-/** Pages about a suicide measure show the 988 note themselves (see CrisisNote), so the footer leaves it out there. */
-export function showsCrisisNote(pathname: string): boolean {
-  return /^\/(?:explore|trends)\/[^/]+\/suicide_/.test(pathname)
-}
-
-/** Whether the footer names the data source and links to the code: not on Explore, Trends or Methods. */
-export function showsSource(pathname: string): boolean {
-  return !/^\/(?:explore|trends|methods)(?:\/|$)/.test(pathname)
-}
-
 /** The small rounded button under a chart. */
 export const SMALL_BUTTON = 'rounded-full border border-line bg-surface px-3 py-1 text-sm font-medium text-ink-2 hover:bg-surface-tint hover:text-ink'

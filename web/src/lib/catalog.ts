@@ -20,8 +20,11 @@ export type Indicator = {
   definition: string
   source: string
   years: number[]
+  /** Shown on Explore and Trends, and in the Methods table. */
   caveats: string[]
-  /** How the answers were processed, for the Methods table only. */
+  /** Shown on Trends and in the Methods table, not on Explore. */
+  trend_notes: string[]
+  /** Shown only in the Methods table, such as how the answers were processed. */
   method_note: string | null
   status: 'launch'
 }

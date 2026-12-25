@@ -23,8 +23,13 @@ describe('trendData', () => {
     ])
     expect(data.notes).toContain('Not available in 2021.')
     expect(data.notes).toContain('All teens: not shown for 2023 because there were not enough responses to report it reliably.')
-    expect(data.notes).toContain('Nicotine vaping questions were added in 2022.')
+    expect(data.notes.join(' ')).not.toContain('were added in 2022')
     expect(data.annotations).toEqual([])
+  })
+  it('says who was asked when it was not everyone', () => {
+    const { state } = resolveTrends(catalog, 'teen', 'liked_school', new URLSearchParams())
+    const data = trendData(catalog, makeShard('teen', 'liked_school', YEARS, YEARS.map((y) => ({ yearSet: String(y), p: 0.7 }))), state)
+    expect(data.notes).toEqual(['Asked only of teens who attended school in the past year.'])
   })
   it('turns a caveat that names a collected year into a chart annotation', () => {
     const { state } = resolveTrends(catalog, 'teen', 'suicide_thoughts', new URLSearchParams('split=sex'))
@@ -32,7 +37,7 @@ describe('trendData', () => {
     const data = trendData(catalog, makeShard('teen', 'suicide_thoughts', YEARS, cells), state)
     expect(data.series).toEqual(['Male', 'Female'])
     expect(data.annotations.map((a) => a.year)).toEqual([2022])
-    expect(data.notes).toHaveLength(1)
-    expect(data.notes[0]).toMatch(/not sure/)
+    // How "I'm not sure" is counted is on Methods only.
+    expect(data.notes).toEqual([])
   })
 })

@@ -14,9 +14,10 @@ indicators:
     label: Major depressive episode in the past year
     phrase: had a major depressive episode in the past year
     definition: >-
-      Had a period of at least two weeks in the past 12 months with a depressed mood or
-      loss of interest or pleasure in daily activities, plus most of the other symptoms of
-      depression, based on DSM criteria.
+      Felt depressed or lost interest or pleasure in daily activities for at least two weeks
+      in the past 12 months, along with other symptoms such as changes in sleep or appetite,
+      low energy, feeling worthless, or trouble concentrating. Only people with at least five
+      of the nine symptoms used to diagnose depression (DSM criteria) are counted.
     source: YMDEYR
     "yes": [1]
     "no": [2]
@@ -32,9 +33,10 @@ indicators:
     label: Major depressive episode at some point in life
     phrase: have had a major depressive episode at some point in their life
     definition: >-
-      Ever had a period of at least two weeks with a depressed mood or loss of interest or
-      pleasure in daily activities, plus most of the other symptoms of depression, based on
-      DSM criteria.
+      Ever felt depressed or lost interest or pleasure in daily activities for at least two
+      weeks, along with other symptoms such as changes in sleep or appetite, low energy,
+      feeling worthless, or trouble concentrating. Only people with at least five of the nine
+      symptoms used to diagnose depression (DSM criteria) are counted.
     source: YMDELT
     "yes": [1]
     "no": [2]
@@ -71,9 +73,10 @@ indicators:
     "yes": [1]
     "no": [2, 3, 4]
     years: [2021, 2022, 2023, 2024]
-    caveats:
-      - "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates."
+    caveats: []
+    trend_notes:
       - Beginning in 2022 the teen suicide questions were moved to a different section of the interview, which may affect comparisons with 2021.
+    method_note: "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates."
     codebook: YUSUITHKYR
     status: launch
 
@@ -87,9 +90,10 @@ indicators:
     "yes": [1]
     "no": [2, 3, 4]
     years: [2021, 2022, 2023, 2024]
-    caveats:
-      - "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates."
+    caveats: []
+    trend_notes:
       - Beginning in 2022 the teen suicide questions were moved to a different section of the interview, which may affect comparisons with 2021.
+    method_note: "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates."
     codebook: YUSUIPLNYR
     status: launch
 
@@ -142,7 +146,8 @@ indicators:
     "no": [0]
     universe: { YMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    trend_notes:
       - Percentages are out of teens with a past-year major depressive episode.
     codebook: YMDETXRX
     status: launch
@@ -161,7 +166,8 @@ indicators:
     "no": [0]
     universe: { YMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    trend_notes:
       - Percentages are out of teens with a past-year major depressive episode.
     codebook: YTXMDEYR
     status: launch
@@ -180,7 +186,8 @@ indicators:
     "no": [0]
     universe: { YMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    trend_notes:
       - Percentages are out of teens with a past-year major depressive episode.
     codebook: YRXMDEYR
     status: launch
@@ -354,8 +361,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023, 2024]
-    caveats:
-      - Nicotine vaping questions were added in 2022.
+    caveats: []
+    method_note: Nicotine vaping questions were added in 2022.
     codebook: NICVAPYR
     status: launch
     implies: [tobacco_or_vape_py]
@@ -370,8 +377,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023, 2024]
-    caveats:
-      - Nicotine vaping questions were added in 2022.
+    caveats: []
+    method_note: Nicotine vaping questions were added in 2022.
     codebook: NICVAPMON
     status: launch
     implies: [nicotine_vape_py]
@@ -386,8 +393,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023, 2024]
-    caveats:
-      - Nicotine vaping questions were added in 2022, so this combined measure starts in 2022.
+    caveats: []
+    method_note: Nicotine vaping questions were added in 2022, so this combined measure starts in 2022.
     codebook: TOBVNICYR
     status: launch
 
@@ -435,7 +442,8 @@ indicators:
     "yes": [1]
     "no": [2]
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    trend_notes:
       - Asked only of teens who attended school in the past year.
     codebook: SCHFELT
     status: launch
@@ -451,7 +459,8 @@ indicators:
     "yes": [1]
     "no": [2]
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    trend_notes:
       - Asked only of teens who attended school in the past year.
     codebook: AVGGRADE
     status: launch
@@ -467,7 +476,8 @@ indicators:
     "yes": [1]
     "no": [2]
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    trend_notes:
       - Asked only of teens who attended school in the past year.
     codebook: TCHGJOB
     status: launch
@@ -497,7 +507,8 @@ indicators:
     "yes": [1]
     "no": [2]
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    trend_notes:
       - Asked only of teens who attended school in the past year.
     codebook: PARCHKHW
     status: launch
@@ -513,7 +524,8 @@ indicators:
     "yes": [1]
     "no": [2]
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    trend_notes:
       - Asked only of teens who attended school in the past year.
     codebook: PARHLPHW
     status: launch
@@ -630,9 +642,10 @@ indicators:
     label: Major depressive episode in the past year
     phrase: had a major depressive episode in the past year
     definition: >-
-      Had a period of at least two weeks in the past 12 months with a depressed mood or
-      loss of interest or pleasure in daily activities, plus most of the other symptoms of
-      depression, based on DSM criteria.
+      Felt depressed or lost interest or pleasure in daily activities for at least two weeks
+      in the past 12 months, along with other symptoms such as changes in sleep or appetite,
+      low energy, feeling worthless, or trouble concentrating. Only people with at least five
+      of the nine symptoms used to diagnose depression (DSM criteria) are counted.
     source: AMDEYR
     "yes": [1]
     "no": [2]
@@ -788,7 +801,8 @@ indicators:
     "no": [0]
     universe: { AMDEYR: [1] }
     years: [2021, 2022, 2023, 2024]
-    caveats:
+    caveats: []
+    trend_notes:
       - Percentages are out of young adults with a past-year major depressive episode.
     codebook: AMDETXRX
     status: launch
@@ -902,8 +916,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023, 2024]
-    caveats:
-      - Nicotine vaping questions were added in 2022.
+    caveats: []
+    method_note: Nicotine vaping questions were added in 2022.
     codebook: NICVAPYR
     status: launch
     implies: [tobacco_or_vape_py]
@@ -918,8 +932,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023, 2024]
-    caveats:
-      - Nicotine vaping questions were added in 2022.
+    caveats: []
+    method_note: Nicotine vaping questions were added in 2022.
     codebook: NICVAPMON
     status: launch
     implies: [nicotine_vape_py]
@@ -934,8 +948,8 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023, 2024]
-    caveats:
-      - Nicotine vaping questions were added in 2022, so this combined measure starts in 2022.
+    caveats: []
+    method_note: Nicotine vaping questions were added in 2022, so this combined measure starts in 2022.
     codebook: TOBVNICYR
     status: launch
 

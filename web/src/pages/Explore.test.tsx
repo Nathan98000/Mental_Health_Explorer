@@ -67,9 +67,22 @@ describe('Explore page', () => {
     renderAt('/explore/teen/mde_py')
     await screen.findByRole('article', { name: 'Estimate' })
     expect(screen.queryByTestId('measure-definition')).not.toBeInTheDocument()
-    expect(screen.getAllByText(/^Had a period of at least two weeks/)).toHaveLength(1)
-    expect(screen.getByText(/^Had a period of at least two weeks/).closest('section')).toHaveTextContent(/^About this measure/)
+    expect(screen.getAllByText(/^Felt depressed or lost interest or pleasure in daily activities for at least two weeks/)).toHaveLength(1)
+    expect(screen.getByText(/^Felt depressed or lost interest or pleasure in daily activities for at least two weeks/).closest('section')).toHaveTextContent(/^About this measure/)
     expect(screen.queryByText(/Measured as|Source variable|Data generated/)).toBeNull()
+  })
+  it('leaves the notes on who was asked and on survey changes to Trends and Methods', async () => {
+    for (const id of ['suicide_thoughts', 'mde_any_treatment', 'tobacco_or_vape_py', 'nicotine_vape_py', 'liked_school']) {
+      const indicator = catalog.indicators.find((i) => i.cohort === 'teen' && i.id === id)!
+      expect(indicator.trend_notes.length + (indicator.method_note ? 1 : 0), id).toBeGreaterThan(0)
+      clearCache()
+      mockData({ 'catalog.json': catalog, [`estimates/teen/${id}.json`]: makeShard('teen', id, indicator.years, [{ yearSet: '2024', p: 0.1 }]) })
+      const page = renderAt(`/explore/teen/${id}`)
+      const about = within(await screen.findByRole('region', { name: 'About this measure' }))
+      expect(about.getByText(indicator.definition)).toBeInTheDocument()
+      expect(about.queryByRole('list'), id).toBeNull()
+      page.unmount()
+    }
   })
   it('says "Not shown" with the reason for a suppressed estimate, and has no image to download', async () => {
     const reasons = { 'estimate is 0% or 100%': "Everyone surveyed in this group gave the same answer, so this can't be estimated reliably.", 'estimate is too imprecise': 'This estimate is too imprecise to report reliably.' }

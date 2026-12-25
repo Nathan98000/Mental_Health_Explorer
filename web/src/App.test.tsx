@@ -112,42 +112,25 @@ describe('App', () => {
     expect(text).not.toMatch(/data files were generated|only for statistical purposes/)
   })
 
-  it('always shows the 988 crisis line', () => {
-    mockData({})
-    renderAt('/')
-    expect(screen.getAllByText('988').length).toBeGreaterThan(0)
-  })
-
-  it('leaves the data line and the code link out of the footer on Explore, Trends and Methods', async () => {
+  it('has the 988 note once, at the bottom of every page, and nothing else in the footer', async () => {
     mockData(allShards())
-    for (const [path, shown] of [['/', true], ['/methods', false], ['/methods/', false], ['/explore/teen/mde_py', false], ['/trends/teen/mde_py', false]] as const) {
+    for (const path of ['/', '/methods', '/explore/teen/mde_py', '/trends/teen/mde_py', '/explore/teen/suicide_thoughts', '/trends/teen/suicide_thoughts', '/nowhere']) {
       const { unmount } = renderAt(path)
       await screen.findByRole('heading', { level: 1 })
-      const footer = within(screen.getByRole('contentinfo'))
-      expect(footer.queryAllByText(/^Data: Substance Abuse/), path).toHaveLength(shown ? 1 : 0)
-      expect(footer.queryAllByRole('link', { name: 'Source code on GitHub' }), path).toHaveLength(shown ? 1 : 0)
-      expect(footer.getByTestId('crisis-note'), path).toBeInTheDocument()
+      expect(screen.getByRole('contentinfo').textContent, path).toBe(CRISIS_TEXT)
+      expect(screen.getAllByTestId('crisis-note'), path).toHaveLength(1)
+      expect(screen.queryByRole('link', { name: 'Source code on GitHub' }), path).toBeNull()
       unmount()
     }
-    // A suicide measure has the 988 note above its chart, so nothing is left for a footer.
-    renderAt('/trends/teen/suicide_thoughts')
-    expect(await screen.findByRole('complementary', { name: 'Support' })).toBeInTheDocument()
-    expect(screen.queryByRole('contentinfo')).toBeNull()
   })
 
-  it('words the 988 note the same in the footer and in the strip above a suicide chart', async () => {
-    mockData({ 'catalog.json': catalog })
-    const footer = renderAt('/')
-    const inFooter = within(screen.getByRole('contentinfo')).getByTestId('crisis-note').textContent
-    footer.unmount()
-    renderAt('/explore/teen/suicide_thoughts')
-    const strip = await screen.findByRole('complementary', { name: 'Support' })
-    expect(strip.textContent).toBe(inFooter)
-    expect(strip.textContent).toBe(CRISIS_TEXT)
-    // One tap calls or texts, from the words and from the number itself.
-    expect(within(strip).getAllByRole('link', { name: 'Call 988' })[0]).toHaveAttribute('href', 'tel:988')
-    expect(within(strip).getByRole('link', { name: 'Text 988' })).toHaveAttribute('href', 'sms:988')
-    expect(within(strip).getByText('988').closest('a')).toHaveAttribute('href', 'tel:988')
+  it('calls or texts 988 with one tap, from the words and from the number itself', () => {
+    mockData({})
+    renderAt('/')
+    const footer = within(screen.getByRole('contentinfo'))
+    expect(footer.getAllByRole('link', { name: 'Call 988' })[0]).toHaveAttribute('href', 'tel:988')
+    expect(footer.getByRole('link', { name: 'Text 988' })).toHaveAttribute('href', 'sms:988')
+    expect(footer.getByText('988').closest('a')).toHaveAttribute('href', 'tel:988')
   })
 
   it('links to every live page from the header', () => {

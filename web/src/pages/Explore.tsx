@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { CohortSwitcher } from '../components/CohortSwitcher'
-import { CrisisNote } from '../components/CrisisNote'
 import { DownloadPng } from '../components/DownloadPng'
 import { EstimateCard } from '../components/EstimateCard'
 import { Filters } from '../components/Filters'
@@ -96,11 +95,6 @@ function ExploreView({ catalog, state, notices }: ViewProps) {
         </div>
         <MeasurePicker catalog={catalog} cohort={cohort} indicator={indicator} hrefFor={(id) => explorePath(cohort, id, { compare: chosen })} shows={onExplore} />
       </Filters>
-      {isSuicideMeasure(indicator.id) ? (
-        <div className="mt-6">
-          <CrisisNote />
-        </div>
-      ) : null}
 
       {onExplore(indicator) ? (
         <Results catalog={catalog} state={state} />

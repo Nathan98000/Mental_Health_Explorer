@@ -395,7 +395,7 @@
    "label": "Major depressive episode in the past year",
    "phrase": "had a major depressive episode in the past year",
    "universe_phrase": null,
-   "definition": "Had a period of at least two weeks in the past 12 months with a depressed mood or loss of interest or pleasure in daily activities, plus most of the other symptoms of depression, based on DSM criteria.",
+   "definition": "Felt depressed or lost interest or pleasure in daily activities for at least two weeks in the past 12 months, along with other symptoms such as changes in sleep or appetite, low energy, feeling worthless, or trouble concentrating. Only people with at least five of the nine symptoms used to diagnose depression (DSM criteria) are counted.",
    "source": "YMDEYR",
    "years": [
     2021,
@@ -404,6 +404,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -414,7 +415,7 @@
    "label": "Major depressive episode at some point in life",
    "phrase": "have had a major depressive episode at some point in their life",
    "universe_phrase": null,
-   "definition": "Ever had a period of at least two weeks with a depressed mood or loss of interest or pleasure in daily activities, plus most of the other symptoms of depression, based on DSM criteria.",
+   "definition": "Ever felt depressed or lost interest or pleasure in daily activities for at least two weeks, along with other symptoms such as changes in sleep or appetite, low energy, feeling worthless, or trouble concentrating. Only people with at least five of the nine symptoms used to diagnose depression (DSM criteria) are counted.",
    "source": "YMDELT",
    "years": [
     2021,
@@ -423,6 +424,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -442,6 +444,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -460,11 +463,11 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates.",
+   "caveats": [],
+   "trend_notes": [
     "Beginning in 2022 the teen suicide questions were moved to a different section of the interview, which may affect comparisons with 2021."
    ],
-   "method_note": null,
+   "method_note": "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates.",
    "status": "launch"
   },
   {
@@ -482,11 +485,11 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates.",
+   "caveats": [],
+   "trend_notes": [
     "Beginning in 2022 the teen suicide questions were moved to a different section of the interview, which may affect comparisons with 2021."
    ],
-   "method_note": null,
+   "method_note": "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates.",
    "status": "launch"
   },
   {
@@ -505,6 +508,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -524,6 +528,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -542,7 +547,8 @@
     2023,
     2024
    ],
-   "caveats": [
+   "caveats": [],
+   "trend_notes": [
     "Percentages are out of teens with a past-year major depressive episode."
    ],
    "method_note": null,
@@ -563,7 +569,8 @@
     2023,
     2024
    ],
-   "caveats": [
+   "caveats": [],
+   "trend_notes": [
     "Percentages are out of teens with a past-year major depressive episode."
    ],
    "method_note": null,
@@ -584,7 +591,8 @@
     2023,
     2024
    ],
-   "caveats": [
+   "caveats": [],
+   "trend_notes": [
     "Percentages are out of teens with a past-year major depressive episode."
    ],
    "method_note": null,
@@ -606,6 +614,7 @@
    "caveats": [
     "The mental health treatment questions were redesigned in 2022; this summary measure is available only for 2022 and 2023 in the combined file."
    ],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -625,6 +634,7 @@
    "caveats": [
     "Available only for 2022 and 2023 in the combined file."
    ],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -643,6 +653,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
@@ -661,6 +672,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
@@ -679,6 +691,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
@@ -698,6 +711,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -717,6 +731,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -736,6 +751,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -755,6 +771,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -772,10 +789,9 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Nicotine vaping questions were added in 2022."
-   ],
-   "method_note": null,
+   "caveats": [],
+   "trend_notes": [],
+   "method_note": "Nicotine vaping questions were added in 2022.",
    "status": "launch"
   },
   {
@@ -792,10 +808,9 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Nicotine vaping questions were added in 2022."
-   ],
-   "method_note": null,
+   "caveats": [],
+   "trend_notes": [],
+   "method_note": "Nicotine vaping questions were added in 2022.",
    "status": "launch"
   },
   {
@@ -812,10 +827,9 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Nicotine vaping questions were added in 2022, so this combined measure starts in 2022."
-   ],
-   "method_note": null,
+   "caveats": [],
+   "trend_notes": [],
+   "method_note": "Nicotine vaping questions were added in 2022, so this combined measure starts in 2022.",
    "status": "launch"
   },
   {
@@ -834,6 +848,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -853,6 +868,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -871,7 +887,8 @@
     2023,
     2024
    ],
-   "caveats": [
+   "caveats": [],
+   "trend_notes": [
     "Asked only of teens who attended school in the past year."
    ],
    "method_note": null,
@@ -892,7 +909,8 @@
     2023,
     2024
    ],
-   "caveats": [
+   "caveats": [],
+   "trend_notes": [
     "Asked only of teens who attended school in the past year."
    ],
    "method_note": null,
@@ -913,7 +931,8 @@
     2023,
     2024
    ],
-   "caveats": [
+   "caveats": [],
+   "trend_notes": [
     "Asked only of teens who attended school in the past year."
    ],
    "method_note": null,
@@ -935,6 +954,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -953,7 +973,8 @@
     2023,
     2024
    ],
-   "caveats": [
+   "caveats": [],
+   "trend_notes": [
     "Asked only of teens who attended school in the past year."
    ],
    "method_note": null,
@@ -974,7 +995,8 @@
     2023,
     2024
    ],
-   "caveats": [
+   "caveats": [],
+   "trend_notes": [
     "Asked only of teens who attended school in the past year."
    ],
    "method_note": null,
@@ -996,6 +1018,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1015,6 +1038,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1034,6 +1058,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1053,6 +1078,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1072,6 +1098,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1091,6 +1118,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1112,6 +1140,7 @@
    "caveats": [
     "\"Some difficulty\" counts as no, following the Washington Group threshold for functional difficulty; people who skipped the question are left out."
    ],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1122,7 +1151,7 @@
    "label": "Major depressive episode in the past year",
    "phrase": "had a major depressive episode in the past year",
    "universe_phrase": null,
-   "definition": "Had a period of at least two weeks in the past 12 months with a depressed mood or loss of interest or pleasure in daily activities, plus most of the other symptoms of depression, based on DSM criteria.",
+   "definition": "Felt depressed or lost interest or pleasure in daily activities for at least two weeks in the past 12 months, along with other symptoms such as changes in sleep or appetite, low energy, feeling worthless, or trouble concentrating. Only people with at least five of the nine symptoms used to diagnose depression (DSM criteria) are counted.",
    "source": "AMDEYR",
    "years": [
     2021,
@@ -1131,6 +1160,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1150,6 +1180,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1169,6 +1200,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
@@ -1188,6 +1220,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
@@ -1207,6 +1240,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
    "status": "launch"
   },
@@ -1226,6 +1260,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1247,6 +1282,7 @@
    "caveats": [
     "Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis."
    ],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1268,6 +1304,7 @@
    "caveats": [
     "Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis."
    ],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1289,6 +1326,7 @@
    "caveats": [
     "Mental illness is estimated from survey answers with a statistical model developed using clinical interviews."
    ],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1307,7 +1345,8 @@
     2023,
     2024
    ],
-   "caveats": [
+   "caveats": [],
+   "trend_notes": [
     "Percentages are out of young adults with a past-year major depressive episode."
    ],
    "method_note": null,
@@ -1329,6 +1368,7 @@
    "caveats": [
     "The mental health treatment questions were redesigned in 2022; this summary measure is available only for 2022 and 2023 in the combined file."
    ],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1348,6 +1388,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1367,6 +1408,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1386,6 +1428,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1405,6 +1448,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1422,10 +1466,9 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Nicotine vaping questions were added in 2022."
-   ],
-   "method_note": null,
+   "caveats": [],
+   "trend_notes": [],
+   "method_note": "Nicotine vaping questions were added in 2022.",
    "status": "launch"
   },
   {
@@ -1442,10 +1485,9 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Nicotine vaping questions were added in 2022."
-   ],
-   "method_note": null,
+   "caveats": [],
+   "trend_notes": [],
+   "method_note": "Nicotine vaping questions were added in 2022.",
    "status": "launch"
   },
   {
@@ -1462,10 +1504,9 @@
     2023,
     2024
    ],
-   "caveats": [
-    "Nicotine vaping questions were added in 2022, so this combined measure starts in 2022."
-   ],
-   "method_note": null,
+   "caveats": [],
+   "trend_notes": [],
+   "method_note": "Nicotine vaping questions were added in 2022, so this combined measure starts in 2022.",
    "status": "launch"
   },
   {
@@ -1484,6 +1525,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1503,6 +1545,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   },
@@ -1522,6 +1565,7 @@
     2024
    ],
    "caveats": [],
+   "trend_notes": [],
    "method_note": null,
    "status": "launch"
   }

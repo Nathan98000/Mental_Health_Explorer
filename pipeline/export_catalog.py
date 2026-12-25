@@ -17,7 +17,7 @@ COHORTS = [
     {"id": "young_adult", "label": "Young adults", "phrase": catalog.COHORT_LABELS["young_adult"], "people": "young adults", "ages": "18–25"},
 ]
 
-INDICATOR_FIELDS = ["id", "cohort", "topic", "label", "phrase", "universe_phrase", "definition", "source", "years", "caveats", "method_note", "status"]
+INDICATOR_FIELDS = ["id", "cohort", "topic", "label", "phrase", "universe_phrase", "definition", "source", "years", "caveats", "trend_notes", "method_note", "status"]
 
 
 def topics() -> list[dict]:
@@ -40,8 +40,8 @@ def build() -> dict:
         "cohorts": COHORTS,
         "topics": topics(),
         "groups": [export_group(g) for g in catalog.groups()],
-        # universe_phrase (null = the whole cohort) and method_note are optional in the yaml; every other field is required there.
-        "indicators": [{k: ind.get(k) for k in INDICATOR_FIELDS} for ind in catalog.indicators() if ind["status"] == "launch"],
+        # universe_phrase (null = the whole cohort), trend_notes and method_note are optional in the yaml; every other field is required there.
+        "indicators": [{k: ind.get(k, [] if k == "trend_notes" else None) for k in INDICATOR_FIELDS} for ind in catalog.indicators() if ind["status"] == "launch"],
     }
 
 

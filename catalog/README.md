@@ -5,7 +5,8 @@ What the site measures, as data rather than code:
 - `indicators.yaml` — one entry per indicator and cohort: id, label, takeaway phrase, plain-language
   definition, source variable, the codes that count as yes and no, an optional universe (denominator
   restriction), the years the item was collected, caveats (shown with the
-  number), an optional method note (shown only on Methods) and launch status.
+  number), optional trend notes (shown on Trends and Methods, not Explore), an optional method note (shown
+  only on Methods) and launch status.
 - `groups.yaml` — breakdown groups (sex, race and ethnicity, income, ...) with their levels and codes.
 - `topics.yaml` — topics in display order; the only place topic wording lives.
 - `schema.json` — JSON Schema for both files; `python -m pytest pipeline/tests` validates them.

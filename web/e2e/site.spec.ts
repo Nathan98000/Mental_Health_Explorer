@@ -269,20 +269,21 @@ test('an unknown indicator redirects to the default one', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Major depressive episode in the past year')
 })
 
-test('the vaping trend starts in 2022 and says why', async ({ page }) => {
+test('the vaping trend starts in 2022 and says 2021 is not available', async ({ page }) => {
   await page.goto('trends/teen/nicotine_vape_py')
   await settled(page)
   await expect(page.getByText('Not available in 2021.')).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText('were added in 2022')
   const chart = page.getByRole('img', { name: 'Nicotine vaping in the past year: Teens ages 12–17, 2022–2024' })
   await expect(chart).toBeVisible()
   expect(await chart.locator('[data-year]').evaluateAll((els) => els.map((el) => el.getAttribute('data-year')))).toEqual(['2022', '2023', '2024'])
 })
 
-test('the suicide trend carries the 988 note above the chart', async ({ page }) => {
+test('the teen suicide trend says the questions moved in 2022, and not how unsure answers are counted', async ({ page }) => {
   await page.goto('trends/teen/suicide_thoughts?split=sex')
   await settled(page)
-  await expect(page.getByRole('complementary', { name: 'Support' })).toContainText('988')
   await expect(page.getByRole('listitem').filter({ hasText: 'Beginning in 2022' })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText('not sure')
 })
 
 test('Trends is the measure, its choices and the chart on the first screen, with one button in it', async ({ page }) => {
@@ -292,7 +293,7 @@ test('Trends is the measure, its choices and the chart on the first screen, with
     const chart = page.locator('[data-testid="trend-chart"] svg')
     expect(await chart.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(page.viewportSize()!.height)
     await expect(page.locator('figure').getByRole('button')).toHaveText(['Download chart (PNG)'])
-    await expect(page.getByRole('main')).not.toContainText(/Had a period of at least|fell from|fell in every|See the latest estimate|Shaded bands|Larger dots|compared with|Compare from/)
+    await expect(page.getByRole('main')).not.toContainText(/Felt depressed or lost interest|fell from|fell in every|See the latest estimate|Shaded bands|Larger dots|compared with|Compare from/)
     // The one table is the chart's own numbers, for screen readers.
     const table = page.getByRole('main').getByRole('table')
     await expect(table).toHaveCount(1)
@@ -425,7 +426,7 @@ test('Trends offers splits beside the chart, or above it on a phone', async ({ p
 test('988 can be called or texted with one tap', async ({ page }) => {
   await page.goto('explore/teen/suicide_thoughts')
   await settled(page)
-  const note = page.getByRole('complementary', { name: 'Support' })
+  const note = page.getByRole('contentinfo')
   await expect(note.locator('a[href="tel:988"]').first()).toBeVisible()
   await expect(note.locator('a[href="sms:988"]')).toBeVisible()
 })
@@ -545,7 +546,7 @@ test('the group comparison is compact: one heading per table and short rows', as
     expect(chart.width).toBeLessThan(main.width * 0.75)
     expect(choices.x + choices.width).toBeLessThan(chart.x)
     // The definition below lines up with the charts.
-    const definition = (await page.getByText(/^Had a period of at least two weeks/).boundingBox())!
+    const definition = (await page.getByText(/^Felt depressed or lost interest or pleasure/).boundingBox())!
     expect(Math.abs(definition.x - chart.x)).toBeLessThanOrEqual(2)
     expect(Math.abs(definition.width - chart.width)).toBeLessThanOrEqual(2)
     const label = (await page.locator('[data-comparison="sex"] [data-group-label]').first().boundingBox())!
