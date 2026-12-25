@@ -3,7 +3,7 @@ import { LINK_CARD, LINK_STRETCH } from '../lib/cards'
 import { shortLabel, SURVEY_YEARS, withUniverse, type CohortInfo, type Indicator } from '../lib/catalog'
 import { seriesByYear, type EstimateShard, type YearPoint } from '../lib/data'
 import { formatShare, formatSharePair } from '../lib/format'
-import { explorePath } from '../lib/routes'
+import { trendsPath } from '../lib/routes'
 import { tileChange, type ChangeKind } from '../lib/takeaways'
 import { Sparkline } from './Sparkline'
 
@@ -18,7 +18,7 @@ type Props = {
   trend: TileTrend
 }
 
-/** One overview tile: the latest value with the change since the first year beside it, and a small chart of the survey years. */
+/** One overview tile: the latest value with the change since the first year beside it, and a small chart of the survey years. It links to the full chart on Trends. */
 export function HeadlineTile({ indicator, shard, cohort, trend }: Props) {
   const series = seriesByYear(shard)
   const { first, latest, kind } = trend
@@ -30,7 +30,7 @@ export function HeadlineTile({ indicator, shard, cohort, trend }: Props) {
   return (
     <li className={LINK_CARD}>
       <h3 className="m-0 font-display text-h3 font-bold text-ink">
-        <Link to={explorePath(cohort.id, indicator.id)} className={LINK_STRETCH}>
+        <Link to={trendsPath(cohort.id, indicator.id)} className={LINK_STRETCH}>
           {shortLabel(indicator)}
           <span aria-hidden="true" className="ml-1 inline-block transition group-hover:translate-x-0.5">→</span>
         </Link>

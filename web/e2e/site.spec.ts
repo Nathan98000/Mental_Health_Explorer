@@ -131,6 +131,19 @@ for (const route of ROUTES) {
   })
 }
 
+test('every card on the overview opens its measure on Trends', async ({ page }) => {
+  for (const cohort of ['teen', 'young_adult']) {
+    await page.goto(`?cohort=${cohort}`)
+    const links = page.getByRole('listitem').filter({ has: page.getByTestId('tile-value') }).getByRole('link')
+    await expect(links).toHaveCount(6)
+    const hrefs = await links.evaluateAll((els) => els.map((el) => el.getAttribute('href')))
+    expect(hrefs.filter((href) => !href?.includes(`/trends/${cohort}/`))).toEqual([])
+    await links.last().click()
+    await expect(page).toHaveURL(new RegExp(`${hrefs[5]}$`))
+    await expect(page.getByTestId('trend-chart').locator('circle').first()).toBeVisible()
+  }
+})
+
 test('the overview shows the teen depression headline with a "fell" marker', async ({ page }) => {
   await page.goto('')
   await settled(page)
@@ -618,6 +631,25 @@ for (const route of ROUTES) {
     await expectTargetSize(page)
   })
 }
+
+test('Methods explains its terms with pictures, and the real ones match the trend chart', async ({ page }) => {
+  await page.goto('methods')
+  await settled(page)
+  await expect(page.getByRole('note', { name: 'In short' }).locator('svg')).toHaveCount(3)
+  // A drawing in every section that used to be only text.
+  for (const id of ['key-terms', 'data-source', 'how-computed', 'suppression', 'validation']) {
+    expect(await page.locator(`section[aria-labelledby="${id}"] svg`).count(), id).toBeGreaterThan(0)
+  }
+  // Teens' major depressive episodes: 2021 to 2022 is no clear change, 2021 to 2024 is a fall.
+  const figure = page.locator('figure', { hasText: 'Teens with a major depressive episode in the past year' })
+  await expect(figure).toContainText('About the same')
+  await expect(figure).toContainText('Fell')
+  await expect(figure).toContainText('p < 0.001')
+  await page.getByText('Show the table').click()
+  const table = page.getByRole('table', { name: 'Years each measure is available' })
+  await expect(table.getByRole('columnheader', { name: 'Age group' })).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: '2024' })).toBeInViewport({ ratio: 1 })
+})
 
 test('Methods sets "In short" apart with a background', async ({ page }) => {
   await page.goto('methods')

@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { formatShare } from '../lib/format'
 import { figuresOutOf100 } from '../lib/people'
+import { PersonMark } from './PersonMark'
 
 const COLUMNS = 20
 const ROWS = 5
@@ -52,13 +53,7 @@ export function PeopleChart({ p, population, withNumber = false, ref }: Props) {
         const column = i % COLUMNS
         const x = column * CELL.width + CELL.width / 2 + (column >= COLUMNS / 2 ? AISLE : 0)
         const y = top + Math.floor(i / COLUMNS) * CELL.height
-        const on = i < filled
-        return (
-          <g key={i} transform={`translate(${x} ${y})`} fill="var(--data)" fillOpacity={on ? 1 : 0.2} data-filled={on ? 'true' : undefined}>
-            <circle cx={0} cy={5.5} r={5.5} />
-            <path d="M-8 21a8 8 0 0 1 16 0v14a3 3 0 0 1-3 3h-10a3 3 0 0 1-3-3z" />
-          </g>
-        )
+        return <PersonMark key={i} x={x} y={y} filled={i < filled} />
       })}
     </svg>
   )

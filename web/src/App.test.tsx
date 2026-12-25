@@ -43,7 +43,7 @@ describe('App', () => {
     expect(mde).toHaveTextContent('15%')
     expect(mde).toHaveTextContent('of teens ages 12–17 in 2024')
     expect(mde.querySelector('[data-change="fell"]')).toHaveTextContent('↓ Down from 21% in 2021')
-    expect(within(mde).getByRole('link', { name: 'Major depressive episode in the past year' })).toHaveAttribute('href', '/explore/teen/mde_py')
+    expect(within(mde).getByRole('link', { name: 'Major depressive episode in the past year' })).toHaveAttribute('href', '/trends/teen/mde_py')
     expect(within(mde).getByRole('img').getAttribute('aria-label')).toMatch(/^2021: 21%, 2022: 19%, 2023: 18%, 2024: 15%$/)
     const same = screen.getByRole('link', { name: 'Alcohol use in the past month' }).closest('li')!
     expect(same.querySelector('[data-change="same"]')).toHaveTextContent(/^About the same as in 2021$/)
@@ -58,7 +58,7 @@ describe('App', () => {
   it('switches cohorts from the URL', async () => {
     mockData(allShards())
     renderAt('/?cohort=young_adult')
-    expect(await screen.findByRole('link', { name: 'Serious psychological distress in the past year' })).toHaveAttribute('href', '/explore/young_adult/spd_py')
+    expect(await screen.findByRole('link', { name: 'Serious psychological distress in the past year' })).toHaveAttribute('href', '/trends/young_adult/spd_py')
     expect(screen.getAllByText('of young adults ages 18–25 in 2024').length).toBe(6)
     expect(screen.getByRole('link', { name: 'Young adults ages 18–25' })).toHaveAttribute('aria-current', 'page')
   })
@@ -86,6 +86,38 @@ describe('App', () => {
     expect(document.getElementById('key-terms')).not.toBeNull()
     expect(document.getElementById('how-to-cite')).not.toBeNull()
     expect(screen.getByRole('navigation', { name: 'On this page' })).toHaveTextContent(/Key terms.*How to cite/)
+  })
+
+  it('defines the statistical terms on Methods correctly', async () => {
+    mockData({ 'catalog.json': catalog })
+    renderAt('/methods')
+    await screen.findByRole('heading', { level: 2, name: 'Key terms' })
+    const text = (screen.getByRole('main').textContent ?? '').replace(/\s+/g, ' ')
+    // A confidence level describes the method over many samples, not the odds for one interval.
+    expect(text).toContain('about 95% of the intervals calculated this way would contain the true value')
+    expect(text).not.toMatch(/most likely falls|95% (chance|sure|certain|likely|probability)/i)
+    // Significance is about samples when nothing differs; it proves no change real, large or caused.
+    expect(text).toContain('a gap at least this large would turn up in fewer than 5% of samples')
+    expect(text).toContain('not that there is none')
+    expect(text).not.toMatch(/due to chance|call a change real/i)
+    // All three of SAMHSA's reasons for leaving out a number.
+    for (const reason of ['Fewer than 50 respondents', 'above 0.175', 'exactly 0% or 100%']) expect(text).toContain(reason)
+    // Each year has a new sample, so no group is a cohort.
+    expect(text).not.toMatch(/cohort/i)
+  })
+
+  it('draws the figures on Methods from facts that add up', async () => {
+    mockData({ 'catalog.json': catalog })
+    renderAt('/methods')
+    await screen.findByRole('heading', { level: 2, name: 'Key terms' })
+    const intervals = screen.getByRole('img', { name: /20 samples each give an estimate with a 95% confidence interval/ })
+    expect(intervals.querySelectorAll('circle')).toHaveLength(20)
+    expect(intervals.querySelectorAll('[data-misses]')).toHaveLength(1)
+    const text = (screen.getByRole('main').textContent ?? '').replace(/\s+/g, ' ')
+    expect(text).toContain('has 232,441 respondents')
+    expect(text).toContain('Unweighted: 40%. 2 of the 5 respondents')
+    expect(text).toContain('Weighted: 20%. They stand for 3 of the 15 people')
+    expect(text).toContain('recalculated all 246 figures')
   })
 
   it('always shows the 988 crisis line', () => {
