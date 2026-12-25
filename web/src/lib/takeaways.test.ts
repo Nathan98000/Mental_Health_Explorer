@@ -65,26 +65,21 @@ describe('tileChange', () => {
 })
 
 describe('overviewSummary', () => {
-  const item = (id: string, name: string, kind: 'fell' | 'rose' | 'same' | null, firstYear = 2021, partOf?: string) => ({ id, name, kind, firstYear, latestYear: 2024, partOf })
-  it('names what fell and what stayed about the same, with the years', () => {
+  const item = (id: string, name: string, kind: 'fell' | 'rose' | 'same' | null, firstYear = 2021) => ({ id, name, kind, firstYear, latestYear: 2024 })
+  it('names what fell, what rose and what stayed about the same, with the years', () => {
     expect(
       overviewSummary([
         item('mde_py', 'depression', 'fell'),
-        item('mde_severe', 'depression with severe impairment', 'fell', 2021, 'mde_py'),
+        item('mde_any_treatment', 'the share of teens with depression who got treatment', 'rose'),
         item('suicide_thoughts', 'serious thoughts of suicide', 'fell'),
         item('nicotine_vape_py', 'nicotine vaping', 'fell', 2022),
         item('marijuana_py', 'marijuana use', 'same'),
         item('alcohol_pm', 'alcohol use', 'same'),
       ]),
-    ).toBe('Depression and serious thoughts of suicide fell from 2021 to 2024, and nicotine vaping fell from 2022 to 2024. Marijuana and alcohol use were about the same.')
-  })
-  it('names a part on its own when it changed differently from the whole', () => {
-    expect(overviewSummary([item('mde_py', 'depression', 'same'), item('mde_severe', 'depression with severe impairment', 'fell', 2021, 'mde_py')])).toBe(
-      'Depression with severe impairment fell from 2021 to 2024. Depression was about the same.',
-    )
+    ).toBe('Depression and serious thoughts of suicide fell from 2021 to 2024, and nicotine vaping fell from 2022 to 2024. The share of teens with depression who got treatment rose from 2021 to 2024. Marijuana and alcohol use were about the same.')
   })
   it('keeps falls and rises apart', () => {
-    expect(overviewSummary([item('a', 'binge drinking', 'rose'), item('b', 'depression', 'fell')])).toBe('Depression fell and binge drinking rose from 2021 to 2024.')
+    expect(overviewSummary([item('a', 'binge drinking', 'rose'), item('b', 'depression', 'fell')])).toBe('Depression fell from 2021 to 2024. Binge drinking rose from 2021 to 2024.')
   })
   it('says so when nothing changed, and names what could not be compared', () => {
     expect(overviewSummary([item('a', 'depression', 'same'), item('b', 'marijuana use', 'same')])).toBe('Depression and marijuana use were about the same in the latest year as in the first year asked.')

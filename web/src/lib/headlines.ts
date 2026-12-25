@@ -6,17 +6,15 @@ import type { Cohort } from './data'
  * keeps it in place.
  */
 export const HEADLINES: Record<Cohort, readonly string[]> = {
-  teen: ['mde_py', 'mde_severe', 'suicide_thoughts', 'nicotine_vape_py', 'marijuana_py', 'alcohol_pm'],
+  teen: ['mde_py', 'mde_any_treatment', 'suicide_thoughts', 'nicotine_vape_py', 'marijuana_py', 'alcohol_pm'],
   young_adult: ['mde_py', 'spd_py', 'suicide_thoughts', 'ami_py', 'marijuana_py', 'binge_pm'],
 }
-
-/** Headline measures that are part of another one on the same page: the tile says so, e.g. severe depression is part of all depression. */
-export const SUBSET_OF: Partial<Record<string, string>> = { mde_severe: 'mde_py' }
 
 /** Short names for the overview's summary sentence, as they read mid-sentence. The tiles below it carry the full measure names. */
 export const HEADLINE_NAMES: Record<string, string> = {
   mde_py: 'depression',
-  mde_severe: 'depression with severe impairment',
+  // Out of teens with depression only, so it is named as a share: the number of teens treated is a different question.
+  mde_any_treatment: 'the share of teens with depression who got treatment',
   suicide_thoughts: 'serious thoughts of suicide',
   nicotine_vape_py: 'nicotine vaping',
   marijuana_py: 'marijuana use',

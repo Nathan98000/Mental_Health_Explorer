@@ -90,8 +90,6 @@ export type OverviewItem = {
   kind: ChangeKind | null
   firstYear: number | null
   latestYear: number | null
-  /** The headline this one is part of: when both changed the same way over the same years, naming the whole is enough. */
-  partOf?: string
 }
 
 /** "a", "a and b", "a, b and c"; a shared last word is said once ("marijuana and alcohol use"). */
@@ -104,29 +102,24 @@ function joinNames(names: string[]): string {
 const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`
 
 /**
- * The overview's answer, naming what changed (by each tile's test) and what did not:
+ * The overview's answer, naming what fell, what rose (each by its tile's test) and what did not change, a sentence for each:
  * "Depression and serious thoughts of suicide fell from 2021 to 2024, and nicotine vaping fell from 2022 to 2024. Marijuana and alcohol use were about the same."
  * Null when no tile has a test.
  */
 export function overviewSummary(items: OverviewItem[]): string | null {
   const span = (d: OverviewItem) => `from ${d.firstYear} to ${d.latestYear}`
-  const named = items.filter((d) => {
-    const whole = items.find((w) => w.id === d.partOf)
-    return !(whole && whole.kind === d.kind && span(whole) === span(d))
-  })
   const names = (list: OverviewItem[]) => joinNames(list.map((d) => d.name))
-  const changed = named.filter((d) => d.kind === 'fell' || d.kind === 'rose')
-  const same = named.filter((d) => d.kind === 'same')
-  const untested = named.filter((d) => d.kind === null)
-  if (!changed.length && !same.length) return null
-  const spans = [...new Set(changed.map(span))]
-  const clauses = spans.map((s) => {
-    const kinds = (['fell', 'rose'] as const).map((kind) => ({ kind, list: changed.filter((d) => d.kind === kind && span(d) === s) })).filter((k) => k.list.length)
-    return `${kinds.map((k) => `${names(k.list)} ${k.kind}`).join(' and ')} ${s}`
-  })
+  const of = (kind: ChangeKind | null) => items.filter((d) => d.kind === kind)
+  if (items.every((d) => d.kind === null)) return null
   const sentences: string[] = []
-  if (clauses.length) sentences.push(sentence(clauses.length === 1 ? clauses[0] : `${clauses.slice(0, -1).join(', ')}, and ${clauses[clauses.length - 1]}`))
-  if (same.length) sentences.push(sentence(`${names(same)} ${same.length > 1 || same[0].id === 'suicide_thoughts' ? 'were' : 'was'} about the same${changed.length ? '' : ' in the latest year as in the first year asked'}`))
+  for (const kind of ['fell', 'rose'] as const) {
+    const list = of(kind)
+    const clauses = [...new Set(list.map(span))].map((s) => `${names(list.filter((d) => span(d) === s))} ${kind} ${s}`)
+    if (clauses.length) sentences.push(sentence(clauses.length === 1 ? clauses[0] : `${clauses.slice(0, -1).join(', ')}, and ${clauses[clauses.length - 1]}`))
+  }
+  const same = of('same')
+  if (same.length) sentences.push(sentence(`${names(same)} ${same.length > 1 || same[0].id === 'suicide_thoughts' ? 'were' : 'was'} about the same${sentences.length ? '' : ' in the latest year as in the first year asked'}`))
+  const untested = of(null)
   if (untested.length) sentences.push(sentence(`${names(untested)} could not be compared`))
   return sentences.join(' ')
 }

@@ -4,7 +4,7 @@ import { HeadlineTile, type TileTrend } from '../components/HeadlineTile'
 import { Loading, LoadError } from '../components/Status'
 import { cohortInfo, findIndicator, type Catalog } from '../lib/catalog'
 import { seriesByYear, trendTest, type Cohort, type EstimateShard } from '../lib/data'
-import { HEADLINE_NAMES, HEADLINES, SUBSET_OF } from '../lib/headlines'
+import { HEADLINE_NAMES, HEADLINES } from '../lib/headlines'
 import { DEFAULT_COHORT, explorePath, parseCohort, trendsPath } from '../lib/routes'
 import { changeKind, overviewSummary } from '../lib/takeaways'
 import { useCatalog } from '../lib/useCatalog'
@@ -16,12 +16,6 @@ const live = [
   { title: 'Trends', to: (c: Cohort) => trendsPath(c, 'mde_py') },
   { title: 'Methods', to: () => '/methods' },
 ] as const
-
-/** The latest reported overall value in a shard, or null when every year is suppressed. */
-function latestP(shard: EstimateShard | undefined): number | null {
-  const shown = shard ? seriesByYear(shard).filter((d) => !d.cell.suppressed && d.cell.p !== null) : []
-  return shown.length ? (shown[shown.length - 1].cell.p as number) : null
-}
 
 /** The tiles' one rule: the first reported year against the latest, by the overall trend test. */
 function tileTrend(shard: EstimateShard): TileTrend {
@@ -36,7 +30,7 @@ function Tiles({ catalog, cohort, shards }: { catalog: Catalog; cohort: Cohort; 
   const info = cohortInfo(catalog, cohort)
   const ids = HEADLINES[cohort].filter((id) => findIndicator(catalog, cohort, id) && shards[id])
   const trends = new Map(ids.map((id) => [id, tileTrend(shards[id])]))
-  const summary = overviewSummary([...trends].map(([id, t]) => ({ id, name: HEADLINE_NAMES[id], kind: t.kind, firstYear: t.first?.year ?? null, latestYear: t.latest?.year ?? null, partOf: SUBSET_OF[id] })))
+  const summary = overviewSummary([...trends].map(([id, t]) => ({ id, name: HEADLINE_NAMES[id], kind: t.kind, firstYear: t.first?.year ?? null, latestYear: t.latest?.year ?? null })))
   return (
     <>
       {summary ? (
@@ -49,11 +43,7 @@ function Tiles({ catalog, cohort, shards }: { catalog: Catalog; cohort: Cohort; 
         {ids.map((id) => {
           const indicator = findIndicator(catalog, cohort, id)
           const shard = shards[id]
-          const parentId = SUBSET_OF[id]
-          const parent = parentId && ids.includes(parentId) ? findIndicator(catalog, cohort, parentId) : undefined
-          const parentP = parent ? latestP(shards[parent.id]) : null
-          const partOf = parent && parentP !== null ? { p: parentP, phrase: parent.phrase } : null
-          return indicator ? <HeadlineTile key={id} indicator={indicator} shard={shard} cohort={info} trend={trends.get(id) as TileTrend} partOf={partOf} /> : null
+          return indicator ? <HeadlineTile key={id} indicator={indicator} shard={shard} cohort={info} trend={trends.get(id) as TileTrend} /> : null
         })}
       </ul>
     </>

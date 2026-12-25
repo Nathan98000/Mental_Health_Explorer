@@ -1,7 +1,7 @@
 /** Class names for the overview's link cards (the headline tiles). */
 
-/** The whole card is the link's target, with a hover and focus-visible ring. Its five rows (name, number, population, chart, note) line up with the cards beside it. */
-export const LINK_CARD = 'group relative row-span-5 mb-4 grid grid-rows-subgrid rounded-3xl bg-surface p-5 ring-1 ring-line transition hover:ring-2 hover:ring-primary has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary'
+/** The whole card is the link's target, with a hover and focus-visible ring. Its four rows (name, number, population, chart) line up with the cards beside it. */
+export const LINK_CARD = 'group relative row-span-4 mb-4 grid grid-rows-subgrid rounded-3xl bg-surface p-5 ring-1 ring-line transition hover:ring-2 hover:ring-primary has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary'
 /** The link itself stretches over the card through its ::after pseudo-element. */
 export const LINK_STRETCH = 'text-ink no-underline after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary-ink'
 

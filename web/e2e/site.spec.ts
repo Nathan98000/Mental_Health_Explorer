@@ -122,6 +122,16 @@ test('the overview shows the teen depression headline with a "fell" marker', asy
   await expect(page).toHaveTitle('Mental Health Explorer')
 })
 
+test('the overview shows treatment for depression rising, out of teens with depression', async ({ page }) => {
+  await page.goto('')
+  await settled(page)
+  await expect(page.getByTestId('overview-summary')).toContainText('The share of teens with depression who got treatment rose from 2021 to 2024.')
+  const tile = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Treatment or medication for depression' }) })
+  await expect(tile.getByTestId('tile-value')).toHaveText('52%')
+  await expect(tile.locator('[data-change="rose"]')).toContainText('Up from 42% in 2021')
+  await expect(tile).toContainText('who had a major depressive episode in the past year (2024)')
+})
+
 test('the overview shows a number high on a laptop screen, with the header on one row', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
   await page.goto('')

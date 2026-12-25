@@ -39,7 +39,7 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: SITE_NAME })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1, name: /how are young people/i })).toBeInTheDocument()
     const mde = (await screen.findByRole('link', { name: 'Major depressive episode in the past year' })).closest('li')!
-    expect(screen.getByTestId('overview-summary')).toHaveTextContent(/^Depression fell from 2021 to 2024\. Depression with severe impairment, serious thoughts of suicide, nicotine vaping, marijuana use and alcohol use were about the same\.$/)
+    expect(screen.getByTestId('overview-summary')).toHaveTextContent(/^Depression fell from 2021 to 2024\. The share of teens with depression who got treatment, serious thoughts of suicide, nicotine vaping, marijuana use and alcohol use were about the same\.$/)
     expect(screen.getByRole('heading', { level: 2, name: 'Teens at a glance' })).toBeInTheDocument()
     expect(mde).toHaveTextContent('15%')
     expect(mde).toHaveTextContent('of teens ages 12–17 in 2024')
@@ -48,9 +48,9 @@ describe('App', () => {
     expect(within(mde).getByRole('img').getAttribute('aria-label')).toMatch(/^2021: 21%, 2022: 19%, 2023: 18%, 2024: 15%$/)
     const same = screen.getByRole('link', { name: 'Alcohol use in the past month' }).closest('li')!
     expect(same.querySelector('[data-change="same"]')).toHaveTextContent(/^About the same as in 2021$/)
-    // Severe depression is part of all depression, which is also on the page.
-    const severe = screen.getByRole('link', { name: /with severe impairment/ }).closest('li')!
-    expect(within(severe).getByText('Part of the 15% who had a major depressive episode in the past year.')).toBeInTheDocument()
+    // This measure is out of teens with depression only; the line under the number says so, and the title doesn't repeat it.
+    const treatment = screen.getByRole('link', { name: 'Treatment or medication for depression' }).closest('li')!
+    expect(treatment).toHaveTextContent('of teens ages 12–17 who had a major depressive episode in the past year (2024)')
     const shardsRequested = requested.filter((u) => u.includes('/estimates/')).sort()
     expect(shardsRequested).toEqual(HEADLINES.teen.map((id) => `${import.meta.env.BASE_URL}data/estimates/teen/${id}.json`).sort())
     expect(document.title).toBe(SITE_NAME)
