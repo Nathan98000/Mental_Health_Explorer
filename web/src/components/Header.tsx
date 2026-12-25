@@ -25,27 +25,26 @@ export function Header() {
   const navId = useId()
   return (
     <header className="mx-auto w-full max-w-6xl px-4 py-5 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-6">
-      <div className="flex items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-3 text-ink no-underline">
-          <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/" className="flex items-center gap-2.5 text-ink no-underline sm:gap-3">
+          <svg className="shrink-0" width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
             <rect width="64" height="64" rx="18" fill="var(--primary)" />
             <path d="M18 43a14 14 0 0 1 28 0z" fill="var(--sun)" />
             <path d="M32 15v6M19 21l4 4M45 21l-4 4" stroke="var(--sun)" strokeWidth="4" strokeLinecap="round" />
             <path d="M12 43h40" stroke="var(--page)" strokeWidth="4" strokeLinecap="round" />
           </svg>
-          <span className="font-display text-xl font-extrabold tracking-tight">{SITE_NAME}</span>
+          {/* Smaller where there is less room, so the name stays on one line beside the menu. */}
+          <span className="font-display text-[clamp(0.9rem,4.1vw,1.125rem)] leading-tight font-extrabold tracking-tight sm:text-[0.95rem] md:text-lg lg:text-xl">{SITE_NAME}</span>
         </Link>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink sm:hidden"
-            aria-expanded={open}
-            aria-controls={navId}
-            onClick={() => setOpenedOn(open ? null : pathname)}
-          >
-            Menu
-          </button>
-        </div>
+        <button
+          type="button"
+          className="shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink sm:hidden"
+          aria-expanded={open}
+          aria-controls={navId}
+          onClick={() => setOpenedOn(open ? null : pathname)}
+        >
+          Menu
+        </button>
       </div>
       <nav id={navId} aria-label="Main" className={`${open ? 'block' : 'hidden'} mt-4 sm:mt-0 sm:block`}>
         <ul className="m-0 flex list-none flex-col gap-1 p-0 sm:flex-row sm:gap-0 md:gap-2">

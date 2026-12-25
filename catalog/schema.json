@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Nathan98000/Mental_Health_Explorer/catalog/schema.json",
-  "title": "Mental Health Explorer catalog",
+  "title": "Youth Mental Health Explorer catalog",
   "description": "Shape of catalog/indicators.yaml, catalog/groups.yaml and catalog/topics.yaml. Codes come from the combined 2021-2024 NSDUH PUF codebook.",
   "type": "object",
   "properties": {

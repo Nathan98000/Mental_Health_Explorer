@@ -61,7 +61,7 @@ describe('Explore page', () => {
     expect(picture.querySelectorAll('[data-filled="true"]')).toHaveLength(15)
     // History is on Trends.
     expect(screen.queryByText('Over time')).not.toBeInTheDocument()
-    expect(document.title).toBe('Major depressive episode in the past year · Teens · Mental Health Explorer')
+    expect(document.title).toBe('Major depressive episode in the past year · Teens · Youth Mental Health Explorer')
   })
   it('has no subtitle: the definition is only in "About this measure"', async () => {
     renderAt('/explore/teen/mde_py')

@@ -10,7 +10,7 @@ const dist = resolve(here, '../dist')
 const catalog = JSON.parse(readFileSync(resolve(here, '../../data/catalog.json'), 'utf8'))
 const shell = readFileSync(join(dist, 'index.html'), 'utf8')
 
-const SITE_NAME = 'Mental Health Explorer'
+const SITE_NAME = 'Youth Mental Health Explorer'
 const SITE_URL = 'https://nathan98000.github.io/Mental_Health_Explorer'
 const SITE_DESCRIPTION = 'Explore national survey data on depression, suicidal thoughts, substance use and getting help among U.S. teens and young adults.'
 

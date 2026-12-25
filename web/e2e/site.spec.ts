@@ -150,7 +150,7 @@ test('the overview shows the teen depression headline with a "fell" marker', asy
   const tile = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Major depressive episode in the past year' }) })
   await expect(tile).toContainText('15%')
   await expect(tile.locator('[data-change="fell"]')).toContainText('Down from')
-  await expect(page).toHaveTitle('Mental Health Explorer')
+  await expect(page).toHaveTitle('Youth Mental Health Explorer')
 })
 
 test('the overview shows treatment for depression rising, out of teens with depression', async ({ page }) => {
@@ -443,6 +443,17 @@ test('Trends ends with About this measure, lined up with the chart', async ({ pa
     await settled(page)
     await expect(about).toBeVisible()
     await expect(about.getByRole('listitem')).toHaveCount(0)
+  }
+})
+
+test('the site name stays on one line beside the menu', async ({ page }, testInfo) => {
+  await page.goto('')
+  await settled(page)
+  const name = page.getByRole('banner').getByText('Youth Mental Health Explorer')
+  for (const width of testInfo.project.name.startsWith('mobile') ? [360, 412] : [640, 768, 1024]) {
+    await page.setViewportSize({ width, height: 800 })
+    expect(await name.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), String(width)).toBeLessThan(1.5)
+    await expectNoHorizontalScroll(page)
   }
 })
 
