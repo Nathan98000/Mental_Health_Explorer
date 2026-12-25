@@ -1,26 +1,29 @@
 import type { Ref } from 'react'
-import type { ChartTheme } from '../lib/theme'
-import { BAR_WIDTH, DOT_RADIUS, TITLE_LINE, type TrendLayout, type TrendPoint } from '../lib/trendLayout'
+import { groupColors, type ChartTheme } from '../lib/theme'
+import { NAME_LINE, type TrendLayout, type TrendPoint } from '../lib/trendLayout'
 
 type Props = {
   layout: TrendLayout
   /** The chart's accessible name. */
   label: string
   theme: ChartTheme
-  /** The point under the pointer, drawn larger. */
+  /** The point under the pointer, drawn larger; the other groups step back. */
   active?: TrendPoint | null
   ref?: Ref<SVGSVGElement>
 }
 
-/** Text over lines and bars keeps a rim in the surface color, so it stays readable. */
+/** Text over lines keeps a rim in the surface color, so it stays readable. */
 const RIM = { paintOrder: 'stroke', strokeWidth: 4, strokeLinejoin: 'round' } as const
 
 /**
- * The drawing itself: every estimate as a dot with its value, on a rounded bar for its 95% interval, joined by a line. Used
- * on the page and, at a fixed size, for the downloaded image, so colors are values and not CSS variables.
+ * The drawing itself: every estimate as a dot, joined by a line in the group's color. Used on the page and, at a fixed size,
+ * for the downloaded image, so colors are values and not CSS variables.
  */
 export function TrendPlot({ layout, label, theme, active, ref }: Props) {
-  const { width, height, panels, ticks, axis, years, changes, changeLabelY } = layout
+  const { width, height, left, right, top, bottom, groups, ticks, axis, years, changes, changeLabelY, dot } = layout
+  const colors = groupColors(theme, groups.length)
+  const faded = (series: string) => (active && active.row.series !== series ? 0.2 : 1)
+  const empty = groups.every((g) => !g.points.length)
   return (
     <svg
       ref={ref}
@@ -34,50 +37,38 @@ export function TrendPlot({ layout, label, theme, active, ref }: Props) {
       fontFamily="Inter Variable, Inter, system-ui, sans-serif"
       fontSize={13}
     >
-      {panels.map((panel, i) => (
-        <g key={panel.series} data-panel={panel.series}>
-          {panel.title.map((text, n) => (
-            <text key={text} data-panel-title="" x={panel.left} y={panel.titleY + n * TITLE_LINE} fontSize={14} fontWeight={600} fill={theme.ink}>{text}</text>
-          ))}
-          {ticks.map((t) => (
-            <g key={t.label}>
-              <line x1={panel.left} x2={panel.right} y1={panel.bottom - t.up} y2={panel.bottom - t.up} stroke={theme.grid} />
-              {panel.showsScale ? <text x={panel.left - 8} y={panel.bottom - t.up} dy="0.35em" textAnchor="end" fill={theme.muted}>{t.label}</text> : null}
-            </g>
-          ))}
-          {changes.map((across) => (
-            <g key={across}>
-              <line data-survey-change="" x1={panel.left + across} x2={panel.left + across} y1={panel.top - 8} y2={panel.bottom} stroke={theme.muted} strokeDasharray="4 3" />
-              {i === 0 ? <text x={panel.left + across} y={changeLabelY} fontSize={12} textAnchor="middle" fill={theme.ink2}>Survey change</text> : null}
-            </g>
-          ))}
-          {panel.ghosts.map((d) => (
-            <path key={d} data-ghost="" d={d} fill="none" stroke={theme.muted} strokeOpacity={0.35} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
-          ))}
-          <g fill={theme.data} fillOpacity={0.28}>
-            {panel.points.map((p) => (
-              <rect key={p.row.year} data-interval="" x={p.x - BAR_WIDTH / 2} y={p.top} width={BAR_WIDTH} height={Math.max(p.bottom - p.top, 1)} rx={Math.min(5, (p.bottom - p.top) / 2)} />
+      {ticks.map((t) => (
+        <g key={t.label}>
+          <line x1={left} x2={right} y1={t.y} y2={t.y} stroke={theme.grid} />
+          <text x={left - 8} y={t.y} dy="0.35em" textAnchor="end" fill={theme.muted}>{t.label}</text>
+        </g>
+      ))}
+      {years.map(({ year, x }) => <text key={year} x={x} y={bottom + 20} textAnchor="middle" fill={theme.ink2}>{year}</text>)}
+      {changes.map((x) => (
+        <g key={x}>
+          <line data-survey-change="" x1={x} x2={x} y1={changeLabelY + 6} y2={bottom} stroke={theme.muted} strokeDasharray="4 3" />
+          <text x={x} y={changeLabelY} fontSize={12} textAnchor="middle" fill={theme.ink2}>Survey change</text>
+        </g>
+      ))}
+      {groups.map((g, i) => (
+        <g key={g.series} data-group={g.series} className="transition-opacity" opacity={faded(g.series)}>
+          <path data-line="" d={g.path} fill="none" stroke={colors[i].mark} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+          <g fill={colors[i].mark} stroke={theme.surface} strokeWidth={2}>
+            {g.points.map((p) => (
+              <circle key={p.row.year} data-year={p.row.year} cx={p.x} cy={p.y} r={p === active ? dot + 2 : dot} />
             ))}
           </g>
-          <path data-line="" d={panel.path} fill="none" stroke={theme.data} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-          <g fill={theme.data} stroke={theme.surface} strokeWidth={1.5}>
-            {panel.points.map((p) => (
-              <circle key={p.row.year} cx={p.x} cy={p.y} r={p === active ? DOT_RADIUS + 1.5 : DOT_RADIUS} />
-            ))}
+          <g fill={colors[i].text} stroke={theme.surface} fontSize={15} fontWeight={700} style={RIM}>
+            {g.values.map((v) => <text key={v.x} data-value="" x={v.x} y={v.y} dy="0.35em" textAnchor="middle">{v.value}</text>)}
+            {g.start ? <text data-value="" x={g.start.x} y={g.start.y} dy="0.35em" textAnchor="end">{g.start.value}</text> : null}
+            {g.end?.value ? <text data-value="" x={g.end.x} y={g.end.y} dy="0.35em">{g.end.value}</text> : null}
           </g>
-          <g fill={theme.data} stroke={theme.surface} fontSize={14} fontWeight={700} textAnchor="middle" style={RIM}>
-            {panel.points.map((p) => (
-              <text key={p.row.year} data-value={p.row.year} x={p.x} y={p.labelY}>{p.value}</text>
-            ))}
-          </g>
-          {panel.points.length ? null : (
-            <text x={(panel.left + panel.right) / 2} y={(panel.top + panel.bottom) / 2} textAnchor="middle" fill={theme.ink2} stroke={theme.surface} style={RIM}>Not shown</text>
-          )}
-          {years.map(({ year, across }) => (
-            <text key={year} x={panel.left + across} y={panel.bottom + 18} textAnchor="middle" fill={theme.ink2}>{year}</text>
+          {g.end?.name.map((line, n) => (
+            <text key={line} data-name="" x={g.end?.nameX} y={(g.end?.y ?? 0) + n * NAME_LINE} dy="0.35em" fontWeight={500} fill={theme.ink}>{line}</text>
           ))}
         </g>
       ))}
+      {empty ? <text x={(left + right) / 2} y={(top + bottom) / 2} textAnchor="middle" fill={theme.ink2} stroke={theme.surface} style={RIM}>Not shown</text> : null}
     </svg>
   )
 }

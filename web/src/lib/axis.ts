@@ -5,19 +5,20 @@ export type Axis = { min: number; max: number; ticks: number[] }
 const STEPS = [0.5, 1, 2, 4, 5, 10, 20, 25]
 /** Room kept between the data and each end, as a share of the axis. */
 const ROOM = 0.015
-/** The least an axis spans, as a share of the highest bound (or of its distance from 100%, when that is smaller), so a small change does not fill the chart. */
+/** The least an axis spans unless a chart asks for more, as a share of the highest bound (or of its distance from 100%, when that is smaller), so a small change does not fill the chart. */
 const MIN_SPAN = 0.25
 
 /**
  * An axis fitted to the data instead of starting at zero: the tightest one between two round numbers with no more than
  * `maxSteps` steps and, of equally tight ones, the one with the fewest labels. Bounds are shares: the ends of the 95%
- * intervals, so the axis is never zoomed in closer than the estimates' own uncertainty.
+ * intervals where they are drawn, so the axis is never zoomed in closer than the estimates' own uncertainty; otherwise the
+ * estimates themselves, with a larger `minSpan`.
  */
-export function fitAxis(lows: number[], highs: number[], maxSteps: number): Axis {
+export function fitAxis(lows: number[], highs: number[], maxSteps: number, minSpan = MIN_SPAN): Axis {
   if (!lows.length || !highs.length) return { min: 0, max: 4, ticks: [0, 1, 2, 3, 4] }
   const lo = Math.min(...lows) * 100
   const hi = Math.max(...highs) * 100
-  const span = Math.max((hi - lo) * (1 + 2 * ROOM), MIN_SPAN * Math.min(hi, 100 - lo))
+  const span = Math.max((hi - lo) * (1 + 2 * ROOM), minSpan * Math.min(hi, 100 - lo))
   const middle = (lo + hi) / 2
   const fits = STEPS.map((step) => {
     // Two steps at least, so there is always a label between the ends.

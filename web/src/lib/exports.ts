@@ -62,8 +62,6 @@ export type ExportFrame = {
   title: string
   /** What is measured and for whom, e.g. "Share of U.S. teens ages 12–17 who used marijuana in the past year, by sex". */
   subtitle?: string
-  /** How to read the chart, in smaller type under the subtitle, e.g. "Bars show 95% confidence intervals." */
-  hint?: string
   /** Sentences drawn between the chart and the source lines (survey changes, gaps). */
   notes?: string[]
   /** Suicide measures: the 988 note is the last note. */
@@ -169,12 +167,6 @@ export function framedSvg(svg: SVGSVGElement, background: string, frame?: Export
       balanceText(frame.subtitle, columns(size.subtitle, REGULAR_CHAR)).forEach((text, i) => {
         y += Math.round(size.subtitle * (i === 0 ? 1.65 : 1.35))
         root.append(svgEl('text', { x: PAD, y, fill: ink, 'font-size': size.subtitle, 'data-export-subtitle': '' }, text))
-      })
-    }
-    if (frame.hint) {
-      wrapText(frame.hint, columns(13, REGULAR_CHAR)).forEach((text, i) => {
-        y += i === 0 ? 22 : 17
-        root.append(svgEl('text', { x: PAD, y, fill: muted, 'font-size': 13, 'data-export-hint': '' }, text))
       })
     }
     chartTop = y + 12

@@ -9,6 +9,8 @@ describe('fitAxis', () => {
   it('does not let a small change fill the chart', () => {
     const { min, max } = fitAxis([0.47], [0.49], 5)
     expect(max - min).toBeGreaterThanOrEqual(12)
+    const wider = fitAxis([0.47], [0.49], 5, 0.4)
+    expect(wider.max - wider.min).toBeGreaterThanOrEqual(0.4 * 49)
   })
   it('holds every bound, never leaves 0 to 100, and has two to maxSteps even steps', () => {
     for (let lo = 0; lo < 100; lo += 1.7) {

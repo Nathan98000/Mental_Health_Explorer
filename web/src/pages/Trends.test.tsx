@@ -51,7 +51,7 @@ describe('Trends page', () => {
     expect(screen.getByRole('radio', { name: 'No split' })).toBeChecked()
     fireEvent.click(screen.getByRole('radio', { name: 'Sex' }))
     const chart = await screen.findByRole('img', { name: /Teens ages 12–17, by sex, 2021–2024/ })
-    expect([...chart.querySelectorAll('[data-panel]')].map((p) => p.getAttribute('data-panel'))).toEqual(['Male', 'Female'])
+    expect([...chart.querySelectorAll('[data-group]')].map((g) => g.getAttribute('data-group'))).toEqual(['Male', 'Female'])
     expect(screen.getByRole('radio', { name: 'Sex' })).toBeChecked()
     // Links to other measures keep the split.
     expect(screen.getByRole('link', { name: 'Made a suicide plan in the past year' })).toHaveAttribute('href', '/trends/teen/suicide_plan?split=sex')

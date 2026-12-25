@@ -42,18 +42,17 @@ describe('serializeSvg', () => {
     expect(out).toContain('stroke-width: 2px')
     expect(out).toContain('background:#fffdf8')
   })
-  it('frames the chart with a title, subtitle, reading hint and the source lines', () => {
+  it('frames the chart with a title, subtitle and the source lines', () => {
     const out = serializeSvg(
       chart(),
       '#fffdf8',
-      { title: 'Major depressive episode in the past year', subtitle: 'Share of U.S. teens ages 12–17', hint: 'Bars show 95% confidence intervals.' },
+      { title: 'Major depressive episode in the past year', subtitle: 'Share of U.S. teens ages 12–17' },
       lookup,
     )
     expect(out).not.toContain('var(')
     // A 240-px chart wraps the title; its lines read back as the whole title.
     expect(exportText(out, 'title')).toBe('Major depressive episode in the past year')
     expect(exportText(out, 'subtitle')).toBe('Share of U.S. teens ages 12–17')
-    expect(exportText(out, 'hint')).toBe('Bars show 95% confidence intervals.')
     expect(out).not.toContain('stroke-dasharray')
     for (const line of EXPORT_SOURCE) expect(exportText(out, 'source')).toContain(line)
     // The chart keeps its own size and sits below the header.
@@ -74,7 +73,7 @@ describe('export header', () => {
 })
 
 /** The text of an export's title, subtitle, notes or source lines, its wrapped lines joined back together. */
-function exportText(markup: string, kind: 'title' | 'subtitle' | 'hint' | 'note' | 'source'): string {
+function exportText(markup: string, kind: 'title' | 'subtitle' | 'note' | 'source'): string {
   return [...markup.matchAll(new RegExp(`<text[^>]*data-export-${kind}="[^"]*"[^>]*>([^<]*)</text>`, 'g'))].map((m) => m[1].replace(/&amp;/g, '&')).join(' ')
 }
 

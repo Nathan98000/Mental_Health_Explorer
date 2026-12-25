@@ -262,7 +262,7 @@ test('the vaping trend starts in 2022 and says why', async ({ page }) => {
   await expect(page.getByText('Not available in 2021.')).toBeVisible()
   const chart = page.getByRole('img', { name: 'Nicotine vaping in the past year: Teens ages 12–17, 2022–2024' })
   await expect(chart).toBeVisible()
-  expect(await chart.locator('[data-value]').evaluateAll((els) => els.map((el) => el.getAttribute('data-value')))).toEqual(['2022', '2023', '2024'])
+  expect(await chart.locator('[data-year]').evaluateAll((els) => els.map((el) => el.getAttribute('data-year')))).toEqual(['2022', '2023', '2024'])
 })
 
 test('the suicide trend carries the 988 note above the chart', async ({ page }) => {
@@ -287,21 +287,25 @@ test('Trends is the measure, its choices and the chart on the first screen, with
   }
 })
 
-test('Trends draws one chart per group on one scale, each value above its own interval', async ({ page }) => {
-  await page.goto('trends/teen/mde_py?split=family_income')
-  await settled(page)
-  const plots = page.locator('[data-testid="trend-chart"] svg [data-panel]')
-  await expect(plots).toHaveCount(4)
-  for (const plot of await plots.all()) {
-    await expect(plot.locator('[data-value]')).toHaveCount(4)
-    const [values, intervals] = await Promise.all(['[data-value]', '[data-interval]'].map((sel) => plot.locator(sel).evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom, height: r.height })))))
-    values.forEach((v, i) => expect(v.bottom).toBeLessThanOrEqual(intervals[i].top + 1))
-    for (const i of intervals) expect(i.height).toBeGreaterThan(3)
+test('Trends draws every group in one chart, and no label covers another', async ({ page }, testInfo) => {
+  for (const split of ['family_income', 'poverty', 'sex']) {
+    await page.goto(`trends/teen/mde_py?split=${split}`)
+    await settled(page)
+    const chart = page.locator('[data-testid="trend-chart"] svg')
+    await expect(chart).toHaveCount(1)
+    const labels = await chart.locator('text').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right, top: r.top + 2, bottom: r.bottom - 2 })))
+    expect(labels.length).toBeGreaterThan(7)
+    const touching = labels.filter((a, i) => labels.some((b, j) => i !== j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom))
+    expect(touching).toEqual([])
+    await expect(page.locator('figure')).not.toContainText(/95%|confidence/)
+    // Names stand beside the lines, or in the key on a phone.
+    const names = await (testInfo.project.name.startsWith('mobile') ? page.getByRole('list', { name: 'Key' }) : chart).textContent()
+    for (const name of { family_income: ['$50,000–$74,999', '$75,000 or more'], poverty: ['Below the poverty line'], sex: ['Male', 'Female'] }[split]!) expect(names!.replace(/\s/g, '')).toContain(name.replace(/\s/g, ''))
+    await expectNoHorizontalScroll(page)
   }
-  await expectNoHorizontalScroll(page)
 })
 
-test('pointing at a dot, or tapping it, gives the exact estimate and interval', async ({ page }, testInfo) => {
+test('pointing at a dot, or tapping it, gives the exact estimate', async ({ page }, testInfo) => {
   await page.goto('trends/teen/mde_py')
   await settled(page)
   const dot = page.locator('[data-testid="trend-chart"] svg circle').last()
@@ -309,7 +313,7 @@ test('pointing at a dot, or tapping it, gives the exact estimate and interval', 
   if (testInfo.project.name.startsWith('mobile')) await dot.tap()
   else await dot.hover()
   const tip = page.getByTestId('trend-tip')
-  await expect(tip).toHaveText(/^2024: 14\.8%95% CI \d+\.\d% to \d+\.\d%$/)
+  await expect(tip).toHaveText('2024: 14.8%')
   await expectNoHorizontalScroll(page)
   if (testInfo.project.name.startsWith('mobile')) await page.getByRole('heading', { level: 1 }).tap()
   else await page.getByRole('heading', { level: 1 }).hover()
@@ -365,7 +369,7 @@ test('a downloaded chart carries its notes, the 988 note, the source and the cre
   const { filename, texts, markup } = await downloadedChart(page)
   expect(filename).toBe('young-adult-suicide-thoughts-trend.png')
   expect(texts.join(' ')).toContain('988lifeline.org')
-  expect(texts.join(' ')).toContain('Bars show 95% confidence intervals.')
+  expect(texts.join(' ')).not.toMatch(/95%|confidence/)
   // The title is the finding, and the subtitle says what the percentages are of.
   expect(texts.join(' ')).toContain('No clear change in serious thoughts of suicide among young adults from 2021 to 2024')
   expect(texts.join(' ')).toContain('Share of U.S. young adults ages 18–25 who seriously thought about suicide in the past year')
@@ -400,7 +404,7 @@ test('Trends offers splits beside the chart, or above it on a phone', async ({ p
     expect(chart!.width).toBeLessThan(800)
   }
   await expect(page).toHaveURL(/\?split=metro$/)
-  await expect(figure.locator('[data-testid="trend-chart"] [data-panel]')).toHaveCount(3)
+  await expect(figure.locator('[data-testid="trend-chart"] [data-group]')).toHaveCount(3)
 })
 
 test('988 can be called or texted with one tap', async ({ page }) => {

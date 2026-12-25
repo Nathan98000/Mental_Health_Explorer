@@ -6,7 +6,7 @@ import { TITLE_SUBJECTS } from './headlines'
 import { changeKind, findingTitle } from './takeaways'
 
 /** One point per series and year the measure was asked; a null `p` is a gap in the line (`suppressed`: too few or too uneven answers to report). */
-export type TrendRow = { year: number; series: string; p: number | null; lo: number | null; hi: number | null; suppressed: boolean }
+export type TrendRow = { year: number; series: string; p: number | null; suppressed: boolean }
 
 /** A change to the survey taking effect in `year`, drawn as a rule just before that year. */
 export type Annotation = { year: number; label: string }
@@ -37,7 +37,7 @@ export function trendData(catalog: Catalog, shard: EstimateShard, state: TrendsS
     for (const year of indicator.years) {
       const cell = findCell(shard, String(year), s.group, s.level)
       const shown = cell && !cell.suppressed && cell.p !== null
-      rows.push({ year, series: s.label, p: shown ? cell.p : null, lo: shown ? cell.lo : null, hi: shown ? cell.hi : null, suppressed: !!cell && !shown })
+      rows.push({ year, series: s.label, p: shown ? cell.p : null, suppressed: !!cell && !shown })
       if (cell && !shown) suppressedBy.set(s.label, [...(suppressedBy.get(s.label) ?? []), year])
     }
   }

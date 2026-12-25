@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { ExportFrame } from '../lib/exports'
-import { formatPct, formatRange } from '../lib/format'
-import { useChartTheme } from '../lib/theme'
-import { trendLayout } from '../lib/trendLayout'
+import { formatPct } from '../lib/format'
+import { groupColors, useChartTheme } from '../lib/theme'
+import { NAME_LINE, trendLayout } from '../lib/trendLayout'
 import type { Annotation, TrendRow } from '../lib/trends'
 import { useElementWidth } from '../lib/useElementWidth'
 import { DownloadPng } from './DownloadPng'
@@ -28,9 +28,9 @@ type Props = {
 /** The downloaded image is always this wide, whatever screen it is saved from. */
 const EXPORT_WIDTH = 860
 /** Half the widest tooltip, which keeps it inside the chart. */
-const TIP_HALF = 112
+const TIP_HALF = 128
 
-/** The trend chart with its heading, key, notes and download. Pointing at a dot, or tapping it, gives the exact estimate and interval. */
+/** The trend chart with its heading, key, notes and download. Pointing at a dot, or tapping it, gives the exact estimate. */
 export function TrendChart({ title, measure, rows, series, years, annotations = [], notes = [], download }: Props) {
   const theme = useChartTheme()
   const box = useRef<HTMLDivElement>(null)
@@ -41,16 +41,22 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
   const layout = useMemo(() => trendLayout({ rows, series, years, width: Math.max(width, 260), changes }), [rows, series, years, width, changes])
   const forExport = useMemo(() => trendLayout({ rows, series, years, width: EXPORT_WIDTH, changes, tall: true }), [rows, series, years, changes])
   const [active, setActive] = useState<{ series: string; year: number } | null>(null)
-  const points = layout.panels.flatMap((p) => p.points)
+  const points = layout.groups.flatMap((g) => g.points)
   const tip = points.find((p) => p.row.series === active?.series && p.row.year === active.year) ?? null
 
-  const others = series.length > 2 ? 'Other groups' : 'Other group'
+  const split = series.length > 1
+  const colors = groupColors(theme, series.length)
   const label = `${measure}: ${title}`
 
   const point = (event: PointerEvent<HTMLDivElement>) => {
     const frame = event.currentTarget.getBoundingClientRect()
     const [x, y] = [event.clientX - frame.left, event.clientY - frame.top]
-    const near = points.map((p) => ({ p, d: Math.hypot(p.x - x, (p.y - y) / 2) })).sort((a, b) => a.d - b.d)[0]
+    // A label beside the lines stands for the last dot of its line.
+    const spots = layout.groups.flatMap((g) => [
+      ...g.points.map((p) => ({ p, d: Math.hypot(p.x - x, (p.y - y) / 2) })),
+      ...(g.end && x > layout.right ? [{ p: g.points[g.points.length - 1], d: Math.abs(g.end.y + ((Math.max(1, g.end.name.length) - 1) * NAME_LINE) / 2 - y) }] : []),
+    ])
+    const near = spots.sort((a, b) => a.d - b.d)[0]
     setActive(near && near.d < 60 ? near.p.row : null)
   }
   // A tap leaves its tooltip open until the next tap somewhere else.
@@ -66,32 +72,27 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
   const exportNotes = [...annotations.map((a) => `Survey change: ${a.label}`), ...notes]
   return (
     <figure className="m-0" aria-labelledby={ids.heading} aria-describedby={notes.length || annotations.length ? ids.notes : undefined}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 id={ids.heading} className="m-0 font-display text-h2 font-bold text-ink">{title.split(/(\d+–\d+)/).map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part))}</h2>
-        <ul className="m-0 flex list-none flex-wrap items-center gap-x-5 gap-y-1 p-0 text-sm text-ink" aria-label="Key">
-          <li className="flex items-center gap-2">
-            <span className="h-5 w-3.5 shrink-0 rounded-[5px] bg-data/28" aria-hidden="true" />
-            95% CI
-          </li>
-          {series.length > 1 ? (
-            <li className="flex items-center gap-2">
-              <span className="h-0.5 w-5 shrink-0 rounded-full bg-muted/40" aria-hidden="true" />
-              {others}
+      <h2 id={ids.heading} className="m-0 font-display text-h2 font-bold text-ink">{title.split(/(\d+–\d+)/).map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part))}</h2>
+      {split && !layout.named ? (
+        <ul className="mt-2 mb-0 flex list-none flex-wrap items-center gap-x-5 gap-y-1 p-0 text-sm text-ink" aria-label="Key">
+          {layout.groups.map((g, i) => (g.points.length ? (
+            <li key={g.series} className="flex items-baseline gap-2">
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: colors[i].mark }} aria-hidden="true" />
+              {g.series}
             </li>
-          ) : null}
+          ) : null))}
         </ul>
-      </div>
+      ) : null}
       <div ref={box} data-testid="trend-chart" className="relative mt-3" onPointerMove={point} onPointerDown={point} onPointerLeave={(e) => (e.pointerType === 'mouse' ? setActive(null) : undefined)}>
         <TrendPlot layout={layout} label={label} theme={theme} active={tip} />
         {tip ? (
           <div
             data-testid="trend-tip"
-            className="pointer-events-none absolute z-10 w-max max-w-56 -translate-x-1/2 -translate-y-full rounded-xl bg-ink px-3 py-2 text-sm leading-5 text-surface shadow-lg"
-            style={{ left: Math.min(Math.max(tip.x, TIP_HALF), Math.max(width - TIP_HALF, TIP_HALF)), top: tip.labelY - 20 }}
+            className="pointer-events-none absolute z-10 w-max max-w-64 -translate-x-1/2 -translate-y-full rounded-xl bg-ink px-3 py-2 text-sm leading-5 text-surface shadow-lg"
+            style={{ left: Math.min(Math.max(tip.x, TIP_HALF), Math.max(width - TIP_HALF, TIP_HALF)), top: tip.y - 14 }}
             aria-hidden="true"
           >
-            <span className="block font-semibold">{series.length > 1 ? `${tip.row.series}, ` : ''}{tip.row.year}: {formatPct(tip.row.p, 1)}</span>
-            <span className="block">95% CI {formatRange(tip.row.lo, tip.row.hi)}</span>
+            {split ? `${tip.row.series}, ` : ''}{tip.row.year}: <strong className="font-semibold">{formatPct(tip.row.p, 1)}</strong>
           </div>
         ) : null}
       </div>
@@ -111,7 +112,7 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
                 <th scope="row">{year}</th>
                 {series.map((s) => {
                   const row = rows.find((r) => r.year === year && r.series === s)
-                  return <td key={s}>{row && row.p !== null && row.lo !== null && row.hi !== null ? `${formatPct(row.p, 1)} (95% confidence interval ${formatRange(row.lo, row.hi)})` : row?.suppressed ? 'Not shown' : 'Not available'}</td>
+                  return <td key={s}>{row && row.p !== null ? formatPct(row.p, 1) : row?.suppressed ? 'Not shown' : 'Not available'}</td>
                 })}
               </tr>
             ))}
@@ -135,7 +136,6 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
           filename={download.filename}
           frame={{
             ...download.frame,
-            hint: `Bars show 95% confidence intervals.${series.length > 1 ? ` Gray lines show the ${others.toLowerCase()}.` : ''}`,
             notes: exportNotes,
           }}
         />

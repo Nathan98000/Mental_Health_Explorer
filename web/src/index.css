@@ -6,7 +6,8 @@
   Contrast checked: ink/page 14.7:1, ink-2/page 7.6:1, muted/surface 4.9:1,
   white on primary 5.2:1, primary-ink on page 5.4:1, data on surface 6.0:1, data-soft on surface 3.4:1.
   Color roles: teal (data) draws every chart and the picture of 100 people with its number, with
-  data-soft for interval bars; orange (primary) is for links, the active nav, toggles, focus and
+  data-soft for interval bars; group-1…4 tell the groups of a split trend apart (light to dark, all pairs
+  checked for color blindness, 3:1 or more on surface; the -text ones 4.5:1 or more, for numbers); orange (primary) is for links, the active nav, toggles, focus and
   the logo only; peach (surface-tint) is kept for the 988 note.
 */
 :root {
@@ -25,6 +26,14 @@
   --accent: #0e6e6d;
   --data: #0e6e6d;
   --data-soft: #4f9795;
+  --group-1: #dd6f0c;
+  --group-1-text: #a84f00;
+  --group-2: #109a86;
+  --group-2-text: #0b7466;
+  --group-3: #2f7fd6;
+  --group-3-text: #1f63b0;
+  --group-4: #6a3493;
+  --group-4-text: #6a3493;
   --sun: #ffc857;
   --grid: #ede6da;
 

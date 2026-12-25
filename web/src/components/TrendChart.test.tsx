@@ -5,10 +5,7 @@ import type { TrendRow } from '../lib/trends'
 import { TrendChart } from './TrendChart'
 
 function rowsOf(name: string, values: (number | null)[]): TrendRow[] {
-  return SURVEY_YEARS.map((year, i) => {
-    const p = values[i]
-    return p === null ? { year, series: name, p, lo: null, hi: null, suppressed: true } : { year, series: name, p, lo: p - 0.01, hi: p + 0.01, suppressed: false }
-  })
+  return SURVEY_YEARS.map((year, i) => ({ year, series: name, p: values[i], suppressed: values[i] === null }))
 }
 
 const all = rowsOf('All teens', [0.205, 0.19, null, 0.148])
@@ -20,11 +17,10 @@ function renderChart(props: Partial<ComponentProps<typeof TrendChart>> = {}) {
 }
 
 describe('TrendChart', () => {
-  it('draws a dot with its value and an interval for every year, with a gap where one is missing', () => {
+  it('draws a dot with its value for every year, with a gap where one is missing', () => {
     const svg = renderChart({ notes: ['All teens: not shown for 2023.'] })
-    expect([...svg.querySelectorAll('[data-value]')].map((t) => `${t.getAttribute('data-value')} ${t.textContent}`)).toEqual(['2021 21%', '2022 19%', '2024 15%'])
+    expect([...svg.querySelectorAll('[data-value]')].map((t) => t.textContent)).toEqual(['21%', '19%', '15%'])
     expect(svg.querySelectorAll('circle')).toHaveLength(3)
-    expect(svg.querySelectorAll('[data-interval]')).toHaveLength(3)
     expect(svg.querySelector('[data-line]')?.getAttribute('d')?.match(/M/g)).toHaveLength(2)
     expect(screen.getByText('All teens: not shown for 2023.')).toBeInTheDocument()
   })
@@ -32,33 +28,54 @@ describe('TrendChart', () => {
     renderChart()
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Download chart (PNG)'])
     expect(screen.queryByText(/Shaded bands|Larger dots|Share of/)).not.toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Key' })).toHaveTextContent(/^95% CI$/)
+    expect(screen.queryByRole('list', { name: 'Key' })).not.toBeInTheDocument()
   })
-  it('gives each group its own plot, with the others as pale lines', () => {
+  it('shows no confidence intervals, not even in the pop-up or the table', () => {
+    const svg = renderChart()
+    const dot = svg.querySelector('circle')!
+    fireEvent.pointerMove(svg, { clientX: Number(dot.getAttribute('cx')), clientY: Number(dot.getAttribute('cy')), pointerType: 'mouse' })
+    expect(screen.getByRole('figure')).not.toHaveTextContent(/95%|confidence|CI/)
+    expect(svg.querySelectorAll('rect')).toHaveLength(0)
+  })
+  it('draws every group in one plot, each in its own color and named beside its line', () => {
     const svg = renderChart({ title: 'By sex', rows: bySex, series: ['Male', 'Female'] })
-    const plots = [...svg.querySelectorAll('[data-panel]')]
-    expect(plots.map((p) => p.querySelector('[data-panel-title]')?.textContent)).toEqual(['Male', 'Female'])
-    expect(plots.map((p) => p.querySelectorAll('[data-ghost]').length)).toEqual([1, 1])
-    expect(plots.map((p) => p.querySelectorAll('[data-value]').length)).toEqual([4, 4])
-    expect(screen.getByRole('list', { name: 'Key' })).toHaveTextContent('Other group')
+    const groups = [...svg.querySelectorAll('[data-group]')]
+    expect(groups.map((g) => [...g.querySelectorAll('text')].map((t) => t.textContent))).toEqual([['12%', '8.2%', 'Male'], ['30%', '22%', 'Female']])
+    const colors = groups.map((g) => g.querySelector('[data-line]')?.getAttribute('stroke'))
+    expect(new Set(colors).size).toBe(2)
+    expect(svg.querySelectorAll('circle')).toHaveLength(8)
+    // The names are on the lines, so there is no key to repeat them.
+    expect(screen.queryByRole('list', { name: 'Key' })).not.toBeInTheDocument()
   })
-  it('says "Not shown" in the plot of a group without any estimate', () => {
-    const svg = renderChart({ title: 'By sex', rows: [...bySex.slice(0, 4), ...rowsOf('Female', [null, null, null, null])], series: ['Male', 'Female'] })
-    expect(svg.querySelector('[data-panel="Female"]')).toHaveTextContent('Not shown')
-    expect(svg.querySelector('[data-panel="Male"]')).not.toHaveTextContent('Not shown')
+  it('leaves out a group without any estimate, and says "Not shown" when there is nothing at all', () => {
+    const nothing = rowsOf('Female', [null, null, null, null])
+    const svg = renderChart({ title: 'By sex', rows: [...bySex.slice(0, 4), ...nothing], series: ['Male', 'Female'] })
+    expect(svg).toHaveTextContent('Male')
+    expect(svg).not.toHaveTextContent(/Female|Not shown/)
+    expect(renderChart({ title: 'Nothing', rows: nothing, series: ['Female'] })).toHaveTextContent('Not shown')
   })
-  it('draws a survey change as a dashed rule in every plot, named once and explained under the chart', () => {
+  it('draws a survey change as one dashed rule, named on the chart and explained under it', () => {
     const svg = renderChart({ title: 'By sex', rows: bySex, series: ['Male', 'Female'], annotations: [{ year: 2022, label: 'Questions moved in 2022.' }] })
-    expect(svg.querySelectorAll('[data-survey-change][stroke-dasharray="4 3"]')).toHaveLength(2)
+    expect(svg.querySelectorAll('[data-survey-change][stroke-dasharray="4 3"]')).toHaveLength(1)
     expect(svg.textContent?.match(/Survey change/g)).toHaveLength(1)
     expect(screen.getByText(/Questions moved in 2022\./)).toHaveTextContent(/^Survey change:/)
   })
-  it('gives the exact estimate and interval on pointing at a dot, until the pointer leaves', () => {
+  it('fades the other groups while one is pointed at, by its dot or its name', () => {
+    const svg = renderChart({ title: 'By sex', rows: bySex, series: ['Male', 'Female'] })
+    const strength = () => [...svg.querySelectorAll('[data-group]')].map((g) => Number(g.getAttribute('opacity')))
+    expect(strength()).toEqual([1, 1])
+    const name = svg.querySelector('[data-group="Female"] [data-name]')!
+    fireEvent.pointerMove(svg, { clientX: Number(name.getAttribute('x')) + 20, clientY: Number(name.getAttribute('y')), pointerType: 'mouse' })
+    expect(strength()[1]).toBe(1)
+    expect(strength()[0]).toBeLessThan(0.5)
+    expect(screen.getByTestId('trend-tip')).toHaveTextContent('Female, 2024: 22.0%')
+  })
+  it('gives the exact estimate on pointing at a dot, until the pointer leaves', () => {
     const svg = renderChart()
     const dot = svg.querySelector('circle')!
     const at = { clientX: Number(dot.getAttribute('cx')), clientY: Number(dot.getAttribute('cy')), pointerType: 'mouse' }
     fireEvent.pointerMove(svg, at)
-    expect(screen.getByTestId('trend-tip')).toHaveTextContent('2021: 20.5%95% CI 19.5% to 21.5%')
+    expect(screen.getByTestId('trend-tip')).toHaveTextContent('2021: 20.5%')
     fireEvent.pointerLeave(svg.parentElement!, { pointerType: 'mouse' })
     expect(screen.queryByTestId('trend-tip')).not.toBeInTheDocument()
   })
@@ -66,7 +83,7 @@ describe('TrendChart', () => {
     renderChart({ title: 'By sex', rows: [...bySex.slice(0, 4), ...rowsOf('Female', [0.3, null, 0.28, 0.22])], series: ['Male', 'Female'] })
     const table = screen.getByRole('table', { name: 'Depression: By sex' })
     expect(table.parentElement).toHaveClass('sr-only')
-    expect(within(table).getByRole('row', { name: /^2021/ })).toHaveTextContent('12.0% (95% confidence interval 11.0% to 13.0%)')
+    expect(within(table).getByRole('row', { name: /^2021/ })).toHaveTextContent('12.0%')
     expect(within(table).getByRole('row', { name: /^2022/ })).toHaveTextContent('Not shown')
   })
 })
