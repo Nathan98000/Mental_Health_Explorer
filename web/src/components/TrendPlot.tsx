@@ -1,5 +1,5 @@
 import type { Ref } from 'react'
-import { groupColors, type ChartTheme } from '../lib/theme'
+import { groupColors, SVG_FONT, type ChartTheme } from '../lib/theme'
 import { NAME_LINE, type TrendLayout, type TrendPoint } from '../lib/trendLayout'
 
 type Props = {
@@ -34,12 +34,12 @@ export function TrendPlot({ layout, label, theme, active, ref }: Props) {
       aria-label={label}
       data-axis={`${axis.min}-${axis.max}`}
       className="block"
-      fontFamily="Inter Variable, Inter, system-ui, sans-serif"
+      fontFamily={SVG_FONT}
       fontSize={13}
     >
       {ticks.map((t) => (
         <g key={t.label}>
-          <line x1={left} x2={right} y1={t.y} y2={t.y} stroke={theme.grid} />
+          <line x1={left} x2={right} y1={t.y} y2={t.y} stroke={theme.line} />
           <text x={left - 8} y={t.y} dy="0.35em" textAnchor="end" fill={theme.muted}>{t.label}</text>
         </g>
       ))}

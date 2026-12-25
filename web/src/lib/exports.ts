@@ -1,8 +1,9 @@
 /**
- * Chart exports: a PNG of a chart framed with a title, subtitle and source lines (every var(--token) resolved to a
- * color first), and a citation.
+ * Downloaded charts: a PNG of a chart framed with a title, subtitle, notes and source lines (every var(--token) resolved to
+ * a color first). Also the citation on Methods.
  */
 import { SITE_NAME } from './site'
+import { SVG_FONT, type ChartTheme } from './theme'
 
 export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob)
@@ -16,34 +17,15 @@ export function downloadBlob(filename: string, blob: Blob): void {
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
-const EXPORT_FONT = 'Inter Variable, Inter, system-ui, sans-serif'
 /** The lines under every exported image, for readers who see only the image: the data source, then who made the chart. */
 export const EXPORT_SOURCE = ['Source: SAMHSA, National Survey on Drug Use and Health (NSDUH)', 'Chart by Nathan Nguyen, X: @NathanDNguyen'] as const
 
-/** The tokens SVGs use, for when a computed style is unavailable (tests, detached documents). */
-export const TOKEN_FALLBACKS: Record<string, string> = {
-  '--page': '#fff8ee',
-  '--surface': '#fffdf8',
-  '--surface-tint': '#ffefe0',
-  '--surface-cool': '#eef0ff',
-  '--ink': '#1e2240',
-  '--ink-2': '#4b4f6b',
-  '--muted': '#6b6f86',
-  '--line': '#ede6da',
-  '--grid': '#ede6da',
-  '--primary': '#c2410c',
-  '--primary-ink': '#b83d0b',
-  '--accent': '#0e6e6d',
-  '--data': '#0e6e6d',
-  '--sun': '#ffc857',
-}
-
 export type CssVarLookup = (name: string) => string | undefined
 
-/** Look a token up on the document root, falling back to its light-mode value. */
-export function rootCssVarLookup(): CssVarLookup {
-  const css = typeof document !== 'undefined' && typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null
-  return (name) => css?.getPropertyValue(name).trim() || TOKEN_FALLBACKS[name]
+/** Look a token up on the document root. */
+function rootCssVarLookup(): CssVarLookup {
+  const css = getComputedStyle(document.documentElement)
+  return (name) => css.getPropertyValue(name).trim() || undefined
 }
 
 const CSS_VAR = /var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*(?:\([^()]*\)[^()]*)*))?\)/g
@@ -59,13 +41,10 @@ export function resolveCssVars(text: string, lookup: CssVarLookup): string {
 
 export type ExportFrame = {
   title: string
-  /** What is measured and for whom, e.g. "Share of U.S. teens ages 12–17 who used marijuana in the past year, by sex". */
+  /** Who and when, e.g. "Teens ages 12–17, by sex, 2021–2024". */
   subtitle?: string
   /** Sentences drawn between the chart and the source lines (survey changes, gaps). */
   notes?: string[]
-  /** Text colors; the light theme by default. */
-  ink?: string
-  muted?: string
 }
 
 function svgEl(name: string, attrs: Record<string, string | number>, text?: string): SVGElement {
@@ -108,19 +87,11 @@ export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** Break text into lines of at most `max` characters at spaces; a longer word (a URL) is split after a slash where it can be. */
+/** Break text at spaces into lines of at most `max` characters, or of one longer word. */
 export function wrapText(text: string, max: number): string[] {
   const lines: string[] = []
   let line = ''
-  for (let word of text.split(/\s+/).filter(Boolean)) {
-    while (word.length > max) {
-      if (line) lines.push(line)
-      const slash = word.lastIndexOf('/', max - 1)
-      const cut = slash > 0 ? slash + 1 : max
-      lines.push(word.slice(0, cut))
-      word = word.slice(cut)
-      line = ''
-    }
+  for (const word of text.split(/\s+/).filter(Boolean)) {
     if (!line) line = word
     else if (line.length + 1 + word.length <= max) line += ` ${word}`
     else {
@@ -132,10 +103,10 @@ export function wrapText(text: string, max: number): string[] {
   return lines
 }
 
-/** A stand-alone copy of the chart (var() resolved, explicit size), framed with a title, subtitle and source lines. */
-export function framedSvg(svg: SVGSVGElement, background: string, frame?: ExportFrame, lookup: CssVarLookup = rootCssVarLookup()): { markup: string; width: number; height: number } {
+/** A stand-alone copy of the chart (var() resolved, explicit size), framed with a title, subtitle, notes and source lines. */
+export function framedSvg(svg: SVGSVGElement, frame: ExportFrame, theme: ChartTheme, lookup: CssVarLookup = rootCssVarLookup()): { markup: string; width: number; height: number } {
   const { width: chartWidth, height } = chartSize(svg)
-  const width = frame ? chartWidth + 2 * CHART_PAD : chartWidth
+  const width = chartWidth + 2 * CHART_PAD
   const chart = svg.cloneNode(true) as SVGSVGElement
   for (const node of [chart, ...chart.querySelectorAll('*')]) {
     for (const attr of [...node.attributes]) if (attr.value.includes('var(')) node.setAttribute(attr.name, resolveCssVars(attr.value, lookup))
@@ -143,66 +114,52 @@ export function framedSvg(svg: SVGSVGElement, background: string, frame?: Export
   chart.removeAttribute('class')
   chart.setAttribute('width', String(chartWidth))
   chart.setAttribute('height', String(height))
-  chart.setAttribute('style', `background:${background};${resolveCssVars(svg.getAttribute('style') ?? '', lookup)}`)
 
-  const root = svgEl('svg', { xmlns: SVG_NS, 'xmlns:xlink': 'http://www.w3.org/1999/xlink', width, style: `background:${background};font-family:${EXPORT_FONT}` }) as SVGSVGElement
-  const backdrop = svgEl('rect', { width: '100%', height: '100%', fill: background })
-  root.append(backdrop)
-  let chartTop = 0
-  let total = height
-  if (frame) {
-    const ink = frame.ink ?? TOKEN_FALLBACKS['--ink']
-    const muted = frame.muted ?? TOKEN_FALLBACKS['--muted']
-    const size = headingSizes(width)
-    const columns = (fontSize: number, share: number) => Math.max(12, Math.floor((width - 2 * PAD) / (fontSize * share)))
-    let y = PAD
-    balanceText(frame.title, columns(size.title, BOLD_CHAR)).forEach((text, i) => {
-      y += Math.round(size.title * (i === 0 ? 1 : 1.25))
-      root.append(svgEl('text', { x: PAD, y, fill: ink, 'font-size': size.title, 'font-weight': 700, 'data-export-title': '' }, text))
+  const root = svgEl('svg', { xmlns: SVG_NS, width, style: `background:${theme.surface};font-family:${SVG_FONT}` })
+  root.append(svgEl('rect', { width: '100%', height: '100%', fill: theme.surface }))
+  const size = headingSizes(width)
+  const columns = (fontSize: number, share: number) => Math.max(12, Math.floor((width - 2 * PAD) / (fontSize * share)))
+  let y = PAD
+  balanceText(frame.title, columns(size.title, BOLD_CHAR)).forEach((text, i) => {
+    y += Math.round(size.title * (i === 0 ? 1 : 1.25))
+    root.append(svgEl('text', { x: PAD, y, fill: theme.ink, 'font-size': size.title, 'font-weight': 700, 'data-export-title': '' }, text))
+  })
+  if (frame.subtitle) {
+    balanceText(frame.subtitle, columns(size.subtitle, REGULAR_CHAR)).forEach((text, i) => {
+      y += Math.round(size.subtitle * (i === 0 ? 1.65 : 1.35))
+      root.append(svgEl('text', { x: PAD, y, fill: theme.ink, 'font-size': size.subtitle, 'data-export-subtitle': '' }, text))
     })
-    if (frame.subtitle) {
-      balanceText(frame.subtitle, columns(size.subtitle, REGULAR_CHAR)).forEach((text, i) => {
-        y += Math.round(size.subtitle * (i === 0 ? 1.65 : 1.35))
-        root.append(svgEl('text', { x: PAD, y, fill: ink, 'font-size': size.subtitle, 'data-export-subtitle': '' }, text))
-      })
-    }
-    chartTop = y + 12
-    chart.setAttribute('x', String(CHART_PAD))
-    chart.setAttribute('y', String(chartTop))
-    root.append(chart)
-    const line = TOKEN_FALLBACKS['--line']
-    let bottom = chartTop + height + 4
-    for (const note of frame.notes ?? []) {
-      for (const text of wrapText(note, columns(13, REGULAR_CHAR))) {
-        bottom += NOTE_LINE
-        root.append(svgEl('text', { x: PAD, y: bottom, fill: ink, 'font-size': 13, 'data-export-note': '' }, text))
-      }
-      bottom += 5
-    }
-    bottom += 8
-    root.append(svgEl('line', { x1: PAD, x2: width - PAD, y1: bottom, y2: bottom, stroke: line, 'stroke-width': 1 }))
-    bottom += 6
-    for (const text of EXPORT_SOURCE.flatMap((s) => wrapText(s, columns(12, REGULAR_CHAR)))) {
-      bottom += NOTE_LINE
-      root.append(svgEl('text', { x: PAD, y: bottom, fill: muted, 'font-size': 12, 'data-export-source': '' }, text))
-    }
-    total = bottom + PAD
-  } else {
-    root.append(chart)
   }
+  y += 12
+  chart.setAttribute('x', String(CHART_PAD))
+  chart.setAttribute('y', String(y))
+  root.append(chart)
+  y += height + 4
+  for (const note of frame.notes ?? []) {
+    for (const text of wrapText(note, columns(13, REGULAR_CHAR))) {
+      y += NOTE_LINE
+      root.append(svgEl('text', { x: PAD, y, fill: theme.ink, 'font-size': 13, 'data-export-note': '' }, text))
+    }
+    y += 5
+  }
+  y += 8
+  root.append(svgEl('line', { x1: PAD, x2: width - PAD, y1: y, y2: y, stroke: theme.line, 'stroke-width': 1 }))
+  y += 6
+  for (const text of EXPORT_SOURCE.flatMap((s) => wrapText(s, columns(12, REGULAR_CHAR)))) {
+    y += NOTE_LINE
+    root.append(svgEl('text', { x: PAD, y, fill: theme.muted, 'font-size': 12, 'data-export-source': '' }, text))
+  }
+  const total = y + PAD
   root.setAttribute('height', String(total))
   root.setAttribute('viewBox', `0 0 ${width} ${total}`)
   return { markup: new XMLSerializer().serializeToString(root), width, height: total }
 }
 
-/** Stand-alone SVG markup for a chart: namespaces, an explicit size, an opaque background and, with a frame, the title and source lines. */
-export function serializeSvg(svg: SVGSVGElement, background: string, frame?: ExportFrame, lookup?: CssVarLookup): string {
-  return framedSvg(svg, background, frame, lookup).markup
-}
-
-export function downloadPng(svg: SVGSVGElement, filename: string, background: string, frame: ExportFrame, scale = 2): Promise<void> {
+/** Save the framed chart as an image, twice as sharp as its size on screen. */
+export function downloadPng(svg: SVGSVGElement, filename: string, frame: ExportFrame, theme: ChartTheme): Promise<void> {
+  const scale = 2
   return new Promise((resolve, reject) => {
-    const { markup, width, height } = framedSvg(svg, background, frame)
+    const { markup, width, height } = framedSvg(svg, frame, theme)
     const image = new Image()
     image.onload = () => {
       const canvas = document.createElement('canvas')

@@ -1,8 +1,11 @@
-import { balanceText, EXPORT_SOURCE, resolveCssVars, serializeSvg, wrapText } from './exports'
+import { balanceText, EXPORT_SOURCE, framedSvg, resolveCssVars, wrapText, type ExportFrame } from './exports'
+import type { ChartTheme } from './theme'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const tokens: Record<string, string> = { '--primary': '#c2410c', '--line': '#ede6da', '--ink': '#1e2240' }
 const lookup = (name: string) => tokens[name]
+const theme = { surface: '#fffdf8', ink: '#1e2240', muted: '#6b6f86', line: '#ede6da' } as ChartTheme
+const exported = (svg: SVGSVGElement, frame: ExportFrame) => framedSvg(svg, frame, theme, lookup).markup
 
 /** A sparkline-like chart whose colors are all CSS variables. */
 function chart(): SVGSVGElement {
@@ -31,9 +34,9 @@ describe('resolveCssVars', () => {
   })
 })
 
-describe('serializeSvg', () => {
+describe('framedSvg', () => {
   it('leaves no var() in attributes or inline styles', () => {
-    const out = serializeSvg(chart(), '#fffdf8', undefined, lookup)
+    const out = exported(chart(), { title: 'T' })
     expect(out).not.toContain('var(')
     expect(out).toContain('stroke="#ede6da"')
     expect(out).toContain('fill="#c2410c"')
@@ -42,12 +45,7 @@ describe('serializeSvg', () => {
     expect(out).toContain('background:#fffdf8')
   })
   it('frames the chart with a title, subtitle and the source lines', () => {
-    const out = serializeSvg(
-      chart(),
-      '#fffdf8',
-      { title: 'Major depressive episode in the past year', subtitle: 'Share of U.S. teens ages 12–17' },
-      lookup,
-    )
+    const out = exported(chart(), { title: 'Major depressive episode in the past year', subtitle: 'Share of U.S. teens ages 12–17' })
     expect(out).not.toContain('var(')
     // A 240-px chart wraps the title; its lines read back as the whole title.
     expect(exportText(out, 'title')).toBe('Major depressive episode in the past year')
@@ -66,7 +64,7 @@ describe('export header', () => {
     narrow.setAttribute('width', '300')
     const title = 'Major depressive episode in the past year, by family income.'
     expect(title).toHaveLength(60)
-    const out = serializeSvg(narrow, '#fffdf8', { title }, lookup)
+    const out = exported(narrow, { title })
     expect(out.match(/data-export-title=""/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
   })
 })
@@ -79,13 +77,13 @@ function exportText(markup: string, kind: 'title' | 'subtitle' | 'note' | 'sourc
 describe('export notes', () => {
   const notes = ['Not available in 2021.', 'Survey change: Beginning in 2022, the questions were asked of every teen.']
   it('draws every note under the chart', () => {
-    const out = serializeSvg(chart(), '#fffdf8', { title: 'T', notes }, lookup)
+    const out = exported(chart(), { title: 'T', notes })
     for (const note of notes) expect(exportText(out, 'note')).toContain(note)
   })
   it('ends with the source and the credit, and no address or site name', () => {
     const wide = chart()
     wide.setAttribute('width', '600')
-    const out = serializeSvg(wide, '#fffdf8', { title: 'T' }, lookup)
+    const out = exported(wide, { title: 'T' })
     expect(exportText(out, 'source')).toBe('Source: SAMHSA, National Survey on Drug Use and Health (NSDUH) Chart by Nathan Nguyen, X: @NathanDNguyen')
     expect(out).not.toMatch(/github|Mental Health Explorer/i)
   })
@@ -93,8 +91,8 @@ describe('export notes', () => {
     expect(balanceText('one two three four five six', 22)).toEqual(['one two three', 'four five six'])
     expect(balanceText('short', 22)).toEqual(['short'])
   })
-  it('wraps at spaces and breaks a long URL after a slash', () => {
+  it('wraps at spaces only', () => {
     expect(wrapText('one two three four', 9)).toEqual(['one two', 'three', 'four'])
-    expect(wrapText('see https://example.org/trends/teen', 20)).toEqual(['see', 'https://example.org/', 'trends/teen'])
+    expect(wrapText('a considerable word', 5)).toEqual(['a', 'considerable', 'word'])
   })
 })

@@ -33,12 +33,12 @@ describe('exploreSummary', () => {
     expect(exploreSummary(catalog, shard, state)?.sentence).toBe('About 1 in 7 teens ages 12–17 had a major depressive episode in the past year.')
   })
   it('describes a suppressed cell with the suppression note only', () => {
-    const summary = exploreSummary(catalog, makeShard('teen', 'mde_py', [2021, 2024], [{ yearSet: '2024', p: null }]), state)
+    const summary = exploreSummary(catalog, makeShard('teen', 'mde_py', [2021, 2024], [{ year: 2024, p: null }]), state)
     expect(summary?.cell.suppressed).toBe(true)
     expect(summary?.sentence).toBe(SUPPRESSED_TAKEAWAY)
   })
   it('is null when there is no estimate for 2024', () => {
-    expect(exploreSummary(catalog, makeShard('teen', 'mde_py', [2021], [{ yearSet: '2021', p: 0.2 }]), state)).toBeNull()
+    expect(exploreSummary(catalog, makeShard('teen', 'mde_py', [2021], [{ year: 2021, p: 0.2 }]), state)).toBeNull()
   })
 })
 
@@ -76,7 +76,7 @@ describe('Explore page', () => {
       const indicator = catalog.indicators.find((i) => i.cohort === 'teen' && i.id === id)!
       expect(indicator.trend_notes.length + (indicator.method_note ? 1 : 0), id).toBeGreaterThan(0)
       clearCache()
-      mockData({ 'catalog.json': catalog, [`estimates/teen/${id}.json`]: makeShard('teen', id, indicator.years, [{ yearSet: '2024', p: 0.1 }]) })
+      mockData({ 'catalog.json': catalog, [`estimates/teen/${id}.json`]: makeShard('teen', id, indicator.years, [{ year: 2024, p: 0.1 }]) })
       const page = renderAt(`/explore/teen/${id}`)
       const about = within(await screen.findByRole('region', { name: 'About this measure' }))
       expect(about.getByText(indicator.definition)).toBeInTheDocument()
@@ -88,7 +88,7 @@ describe('Explore page', () => {
     const reasons = { 'estimate is 0% or 100%': "Everyone surveyed in this group gave the same answer, so this can't be estimated reliably.", 'estimate is too imprecise': 'This estimate is too imprecise to report reliably.' }
     for (const [reason, note] of Object.entries(reasons)) {
       clearCache()
-      mockData({ 'catalog.json': catalog, 'estimates/teen/mde_py.json': makeShard('teen', 'mde_py', [2021, 2022, 2023, 2024], [{ yearSet: '2024', p: null, reason }]) })
+      mockData({ 'catalog.json': catalog, 'estimates/teen/mde_py.json': makeShard('teen', 'mde_py', [2021, 2022, 2023, 2024], [{ year: 2024, p: null, reason }]) })
       const page = renderAt('/explore/teen/mde_py')
       const card = within(await screen.findByRole('article', { name: 'Estimate' }))
       expect(card.getByTestId('estimate-value')).toHaveTextContent('Not shown')
@@ -99,7 +99,7 @@ describe('Explore page', () => {
     }
   })
   it('flags a wide margin of error and gives the range instead of a ratio', async () => {
-    mockData({ 'catalog.json': catalog, 'estimates/teen/mde_py.json': makeShard('teen', 'mde_py', [2021, 2022, 2023, 2024], [{ yearSet: '2024', p: 0.061, lo: 0.021, hi: 0.152, n: 120 }]) })
+    mockData({ 'catalog.json': catalog, 'estimates/teen/mde_py.json': makeShard('teen', 'mde_py', [2021, 2022, 2023, 2024], [{ year: 2024, p: 0.061, lo: 0.021, hi: 0.152 }]) })
     renderAt('/explore/teen/mde_py')
     const card = within(await screen.findByRole('article', { name: 'Estimate' }))
     expect(card.getByTestId('wide-margin')).toHaveTextContent('Wide margin of error')
@@ -199,11 +199,11 @@ describe('group comparisons', () => {
   })
   it('gives one decimal when a row rounds to the same number as everyone but is Higher or Lower', async () => {
     const close = makeShard('teen', 'mde_py', [2021, 2022, 2023, 2024], [
-      { yearSet: '2024', p: 0.476, lo: 0.46, hi: 0.49 },
-      { yearSet: '2024', group: 'sex', level: 'female', p: 0.484, lo: 0.47, hi: 0.5 },
-      { yearSet: '2024', group: 'sex', level: 'male', p: 0.46, lo: 0.44, hi: 0.48 },
+      { year: 2024, p: 0.476, lo: 0.46, hi: 0.49 },
+      { year: 2024, group: 'sex', level: 'female', p: 0.484, lo: 0.47, hi: 0.5 },
+      { year: 2024, group: 'sex', level: 'male', p: 0.46, lo: 0.44, hi: 0.48 },
     ], [], [
-      { year_set: '2024', group: 'sex', levels: ['male', 'female'], tested: ['male', 'female'], f: 12, df: [1, 50], p_value: 0.001, overall_significant: true, vs_overall: { diff: [-0.016, 0.008], p_value: [0.2, 0.01] }, pairwise_p: [[null, 0.001], [0.001, null]] },
+      { year: 2024, group: 'sex', levels: ['male', 'female'], overall_significant: true, vs_overall: { diff: [-0.016, 0.008], p_value: [0.2, 0.01] } },
     ])
     mockData({ 'catalog.json': catalog, 'estimates/teen/mde_py.json': close })
     renderAt('/explore/teen/mde_py')
@@ -214,8 +214,8 @@ describe('group comparisons', () => {
   })
   it('names the restricted denominator everywhere a population is named', async () => {
     const treatment = makeShard('teen', 'mde_any_treatment', [2021, 2022, 2023, 2024], [
-      { yearSet: '2021', p: 0.41, lo: 0.37, hi: 0.45, n: 2000 },
-      { yearSet: '2024', p: 0.52, lo: 0.48, hi: 0.56, n: 1600 },
+      { year: 2021, p: 0.41, lo: 0.37, hi: 0.45 },
+      { year: 2024, p: 0.52, lo: 0.48, hi: 0.56 },
     ], [{ yearA: 2021, yearB: 2024, diff: 0.11, p: 0.001 }])
     mockData({ 'catalog.json': catalog, 'estimates/teen/mde_any_treatment.json': treatment })
     renderAt('/explore/teen/mde_any_treatment')

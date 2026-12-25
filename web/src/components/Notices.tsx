@@ -1,4 +1,4 @@
-/** Notices about what the page fell back to, e.g. "Not asked in 2021; showing 2024.", in one box above the page title. */
+/** What the page shows instead of something it could not find, e.g. "We couldn't find that measure; showing …", in one box above its title. */
 export function Notices({ items }: { items: string[] }) {
   if (!items.length) return null
   return (

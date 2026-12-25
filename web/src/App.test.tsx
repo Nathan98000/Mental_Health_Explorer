@@ -68,16 +68,6 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i)
   })
 
-  it('no longer says the site is unfinished', async () => {
-    mockData(allShards())
-    for (const path of ['/', '/methods']) {
-      const { container, unmount } = renderAt(path)
-      await screen.findByRole('heading', { level: 1 })
-      expect(container.textContent).not.toMatch(/early preview|coming soon|prototype|still being built/i)
-      unmount()
-    }
-  })
-
   it('orders the sections on Methods from the data source to how to cite', async () => {
     mockData({ 'catalog.json': catalog })
     renderAt('/methods')

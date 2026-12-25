@@ -1,4 +1,4 @@
-"""Phase 1 checks against the raw file and the combined codebook. Local only:
+"""Checks of the catalog against the raw file and the combined codebook. Local only:
 
     NSDUH_RAW=/path/to/NSDUH_2021_2024_Tab.txt python -m pytest validation -q
 

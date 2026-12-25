@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { seriesByYear, type EstimateShard, type YearPoint } from '../lib/data'
 import { formatCount, formatShare } from '../lib/format'
 import { CHECKED, FILES, RESPONDENTS, RESPONSE_RATES } from '../lib/methods'
+import { SVG_FONT } from '../lib/theme'
 import { PersonMark } from './PersonMark'
 
 /* ------------------------------------------------------------------ from a sample to an estimate */
@@ -53,7 +54,7 @@ function EstimateDrawing({ point }: { point: YearPoint }) {
   const to = Math.ceil(hi * 100) + 2
   const x = (v: number) => 12 + ((v * 100 - from) / (to - from)) * 248
   return (
-    <svg viewBox="0 0 272 100" className="block h-auto w-full max-w-[17rem]" aria-hidden="true" fontFamily="Inter Variable, Inter, system-ui, sans-serif">
+    <svg viewBox="0 0 272 100" className="block h-auto w-full max-w-[17rem]" aria-hidden="true" fontFamily={SVG_FONT}>
       <text x={x(p)} y={36} textAnchor="middle" fontSize={34} fontWeight={800} fill="var(--data)" fontFamily="Nunito Variable, Inter Variable, sans-serif">{formatShare(p)}</text>
       <line x1={12} x2={260} y1={76} y2={76} stroke="var(--ink)" strokeOpacity={0.25} strokeWidth={1.5} />
       {Array.from({ length: to - from + 1 }, (_, i) => (

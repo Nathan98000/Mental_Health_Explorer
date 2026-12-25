@@ -25,7 +25,6 @@ indicators:
     caveats: []
     codebook: YMDEYR
     status: launch
-    implies: [mde_lifetime, mde_or_sud]
 
   - id: mde_lifetime
     cohort: teen
@@ -61,7 +60,6 @@ indicators:
     caveats: []
     codebook: MDEIMPY
     status: launch
-    implies: [mde_py]
 
   - id: suicide_thoughts
     cohort: teen
@@ -128,7 +126,6 @@ indicators:
     caveats: []
     codebook: YMSUD5YANY
     status: launch
-    implies: [mde_py, sud_py]
 
   # ---- Care ----
   - id: mde_any_treatment
@@ -200,7 +197,7 @@ indicators:
     "no": [0]
     years: [2022, 2023]
     caveats:
-      - The mental health treatment questions were redesigned in 2022; this summary measure is available only for 2022 and 2023 in the combined file.
+      - The mental health treatment questions were redesigned in 2022.
     codebook: MHTRTPY
     status: launch
 
@@ -214,8 +211,7 @@ indicators:
     "yes": [1]
     "no": [0]
     years: [2022, 2023]
-    caveats:
-      - Available only for 2022 and 2023 in the combined file.
+    caveats: []
     codebook: IRMHTOUTSCHL
     status: launch
 
@@ -313,7 +309,6 @@ indicators:
     caveats: []
     codebook: BNGDRKMON
     status: launch
-    implies: [alcohol_pm]
 
   - id: marijuana_py
     cohort: teen
@@ -328,7 +323,6 @@ indicators:
     caveats: []
     codebook: MRJYR
     status: launch
-    implies: [illicit_py]
 
   - id: marijuana_pm
     cohort: teen
@@ -343,7 +337,6 @@ indicators:
     caveats: []
     codebook: MRJMON
     status: launch
-    implies: [marijuana_py]
 
   - id: nicotine_vape_py
     cohort: teen
@@ -358,7 +351,6 @@ indicators:
     caveats: []
     codebook: NICVAPYR
     status: launch
-    implies: [tobacco_or_vape_py]
 
   - id: nicotine_vape_pm
     cohort: teen
@@ -373,7 +365,6 @@ indicators:
     caveats: []
     codebook: NICVAPMON
     status: launch
-    implies: [nicotine_vape_py]
 
   - id: tobacco_or_vape_py
     cohort: teen
@@ -419,7 +410,6 @@ indicators:
     caveats: []
     codebook: UD5ILALANY
     status: launch
-    implies: [mde_or_sud]
 
   # ---- School, family, peers ----
   - id: liked_school
@@ -656,7 +646,6 @@ indicators:
     caveats: []
     codebook: AMDEIMP
     status: launch
-    implies: [mde_py]
 
   - id: suicide_thoughts
     cohort: young_adult
@@ -753,7 +742,6 @@ indicators:
     method_note: Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis.
     codebook: SMIPY
     status: launch
-    implies: [ami_py]
 
   - id: ami_and_sud
     cohort: young_adult
@@ -769,7 +757,6 @@ indicators:
     method_note: Mental illness is estimated from survey answers with a statistical model developed using clinical interviews.
     codebook: AMISUD5ANY
     status: launch
-    implies: [ami_py, sud_py]
 
   # ---- Care ----
   - id: mde_any_treatment
@@ -805,7 +792,7 @@ indicators:
     "no": [0]
     years: [2022, 2023]
     caveats:
-      - The mental health treatment questions were redesigned in 2022; this summary measure is available only for 2022 and 2023 in the combined file.
+      - The mental health treatment questions were redesigned in 2022.
     codebook: MHTRTPY
     status: launch
 
@@ -858,7 +845,6 @@ indicators:
     caveats: []
     codebook: BNGDRKMON
     status: launch
-    implies: [alcohol_pm]
 
   - id: marijuana_py
     cohort: young_adult
@@ -873,7 +859,6 @@ indicators:
     caveats: []
     codebook: MRJYR
     status: launch
-    implies: [illicit_py]
 
   - id: marijuana_pm
     cohort: young_adult
@@ -888,7 +873,6 @@ indicators:
     caveats: []
     codebook: MRJMON
     status: launch
-    implies: [marijuana_py]
 
   - id: nicotine_vape_py
     cohort: young_adult
@@ -903,7 +887,6 @@ indicators:
     caveats: []
     codebook: NICVAPYR
     status: launch
-    implies: [tobacco_or_vape_py]
 
   - id: nicotine_vape_pm
     cohort: young_adult
@@ -918,7 +901,6 @@ indicators:
     caveats: []
     codebook: NICVAPMON
     status: launch
-    implies: [nicotine_vape_py]
 
   - id: tobacco_or_vape_py
     cohort: young_adult

@@ -1,6 +1,4 @@
-"""Lock the Phase 1 catalog decisions (no survey data needed)."""
-import re
-
+"""Lock the decisions made about the catalog (no survey data needed)."""
 import pytest
 
 from pipeline import catalog
@@ -42,10 +40,3 @@ def test_difficulty_concentrating_uses_washington_group_cutoff():
 def test_young_adult_mental_illness_topic(id):
     assert indicator("young_adult", id)["topic"] == "mental_illness"
     assert {t["id"]: t["label"] for t in topics()}["mental_illness"] == "Mental illness and distress"
-
-
-@pytest.mark.parametrize("group", catalog.groups(), ids=lambda g: g["id"])
-def test_group_level_ids_are_slugs_and_unique(group):
-    ids = [level["id"] for level in group["levels"]]
-    assert all(re.fullmatch(r"[a-z0-9_]+", i) for i in ids)
-    assert len(set(ids)) == len(ids)

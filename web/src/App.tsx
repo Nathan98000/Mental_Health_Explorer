@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { Loading } from './components/Status'
 
-// Each page is its own chunk; the trends page carries the charting library.
+// Each page is its own chunk.
 const Home = lazy(() => import('./pages/Home'))
 const Explore = lazy(() => import('./pages/Explore'))
 const Trends = lazy(() => import('./pages/Trends'))

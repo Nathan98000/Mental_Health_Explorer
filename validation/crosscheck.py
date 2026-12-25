@@ -21,7 +21,6 @@ import subprocess
 import numpy as np
 
 from pipeline import catalog, config, cube
-from pipeline.associations import R_INSTALL_HINT
 from validation.data import load_harmonized
 
 CROSSCHECK_R = config.REPO_ROOT / "validation" / "crosscheck.R"
@@ -34,6 +33,8 @@ N_CELLS, N_GROUP_TESTS, N_YEAR_DIFFS = 100, 10, 10
 SEED = 20240923
 TOL_P_POINTS = 0.001        # percentage points
 TOL_RELATIVE = 0.005        # SE, W and difference SE
+R_INSTALL_HINT = """Rscript was not found. Install R (macOS: `brew install r`) and then run
+  Rscript -e 'install.packages(c("survey","jsonlite"), repos="https://cloud.r-project.org")'"""
 
 
 class Sampler:

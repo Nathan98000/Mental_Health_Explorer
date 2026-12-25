@@ -6,7 +6,6 @@
  */
 import {
   cohortInfo,
-  EXPLORE_YEAR,
   findIndicator,
   groupsFor,
   indicatorsFor,
@@ -45,7 +44,7 @@ export function resolveIndicator(catalog: Catalog, cohortParam: string | undefin
   return { cohort, indicator, notices }
 }
 
-/** Explore is always everyone in EXPLORE_YEAR; the visitor chooses which groups to compare, shown in catalog order. */
+/** Explore is always one year (EXPLORE_YEAR); the visitor chooses which groups to compare, shown in catalog order. */
 export type ExploreState = { cohort: Cohort; indicator: Indicator; compare: Group[] }
 /** Trends always shows every year the measure was asked. */
 export type TrendsState = { cohort: Cohort; indicator: Indicator; split: Group | null }
@@ -60,11 +59,7 @@ function withSearch(path: string, search: URLSearchParams): string {
 
 export function resolveExplore(catalog: Catalog, cohortParam: string | undefined, indicatorParam: string | undefined, search: URLSearchParams): Resolved<ExploreState> {
   const { cohort, indicator, notices } = resolveIndicator(catalog, cohortParam, indicatorParam)
-  // Links made when this page had a year picker still open here.
-  const yearParam = search.get('year')
-  if (yearParam !== null && yearParam !== String(EXPLORE_YEAR)) notices.push(`This page shows ${EXPLORE_YEAR} only; other years are on the Trends page.`)
-  // Links to a single group (?group=sex&level=female) open that group's comparison.
-  const asked = search.get('compare') ?? search.get('group')
+  const asked = search.get('compare')
   const named = asked === null ? DEFAULT_COMPARE : asked.split(',')
   let compare = groupsFor(catalog, cohort).filter((g) => named.includes(g.id))
   if (!compare.length && asked !== COMPARE_NONE) {
@@ -84,7 +79,7 @@ export function explorePath(cohort: Cohort, indicator: string, options: { compar
   return withSearch(`/explore/${cohort}/${indicator}`, search)
 }
 
-/** Groups a trend chart can be split by: standalone groups with few enough levels for the cohort. */
+/** Groups a trend chart can be split by: those with few enough levels for the cohort. */
 export function splitGroups(catalog: Catalog, cohort: Cohort): Group[] {
   return groupsFor(catalog, cohort).filter((g) => levelsFor(catalog, cohort, g).length <= MAX_SPLIT_LEVELS)
 }
@@ -94,7 +89,6 @@ export function resolveTrends(catalog: Catalog, cohortParam: string | undefined,
   const splitParam = search.get('split')
   const split = splitGroups(catalog, cohort).find((g) => g.id === splitParam) ?? null
   if (splitParam && !split) notices.push(`We can't split this chart that way; showing all ${cohortInfo(catalog, cohort).people}.`)
-  // Links made when this page compared two chosen years (?a=2022&b=2024) open the same chart, which has those years too.
   return { normalized: trendsPath(cohort, indicator.id, { split: split?.id }), notices, state: { cohort, indicator, split } }
 }
 

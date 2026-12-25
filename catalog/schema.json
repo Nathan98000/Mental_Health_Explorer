@@ -16,7 +16,6 @@
     "cohort": { "type": "string", "enum": ["teen", "young_adult"] },
     "codes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "integer" } },
     "year": { "type": "integer", "enum": [2021, 2022, 2023, 2024] },
-    "phrase_template": { "type": "string", "minLength": 1, "pattern": "^[^{}]*(\\{(cohort|people|level)\\}[^{}]*)*$", "description": "Text with {cohort} (e.g. 'teens ages 12–17'), {people} ('teens') and {level} (the level label) placeholders" },
     "topic_id": { "type": "string", "enum": ["depression_suicide", "mental_illness", "care", "substance_use", "school_family_peers", "health"] },
     "topic": {
       "type": "object",
@@ -52,8 +51,7 @@
         "trend_notes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "What only the chart over time needs, such as a change in the questions: shown under the Trends chart and in the Methods table. Explore shows a single year" },
         "method_note": { "type": "string", "minLength": 1, "description": "Shown only in the Methods table, such as how the answers were processed" },
         "codebook": { "$ref": "#/$defs/variable", "description": "Entry name in the PUF codebook (normally the source variable)" },
-        "status": { "type": "string", "enum": ["launch", "later"] },
-        "implies": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/slug" }, "description": "Indicator ids in the same cohort that a yes on this indicator implies by definition (directly; chains follow), e.g. mde_severe implies mde_py. Nested pairs are left out of the associations." }
+        "status": { "type": "string", "enum": ["launch", "later"] }
       },
       "required": ["id", "cohort", "topic", "label", "phrase", "definition", "source", "yes", "no", "years", "caveats", "codebook", "status"],
       "additionalProperties": false
@@ -72,7 +70,6 @@
         },
         "cohorts": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/cohort" } },
         "crosses_only": { "type": "boolean", "description": "True when the group is only for two-way crosses, not a standalone breakdown" },
-        "phrase": { "$ref": "#/$defs/phrase_template", "description": "Population wording template for takeaways, e.g. '{level} {cohort}' -> 'female teens ages 12–17'" },
         "levels": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/level" } }
       },
       "required": ["id", "label", "source", "cohorts", "levels"],
@@ -94,8 +91,7 @@
               { "type": "array", "minItems": 2, "items": { "type": "integer" } }
             ]
           }
-        },
-        "phrase": { "$ref": "#/$defs/phrase_template", "description": "Replaces the group's phrase template for this level, e.g. '{cohort} in families earning less than $20,000'" }
+        }
       },
       "required": ["id", "label", "codes"],
       "additionalProperties": false

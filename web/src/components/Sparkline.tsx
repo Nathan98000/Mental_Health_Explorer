@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react'
 import { formatShare } from '../lib/format'
 import { describeSparkline, sparklineGeometry, type SparkPoint } from '../lib/sparkline'
+import { SVG_FONT } from '../lib/theme'
 import { useElementWidth } from '../lib/useElementWidth'
 
 type Props = {
@@ -27,7 +28,7 @@ export function Sparkline({ points, years, ends }: Props) {
   return (
     // Zero width plus a 100% minimum: the chart fills its card without its own drawn width holding the card open when the window narrows.
     <div ref={box} className="w-0 min-w-full overflow-hidden">
-      <svg width={width} height={TILE_HEIGHT} viewBox={`0 0 ${width} ${TILE_HEIGHT}`} role="img" aria-label={describeSparkline(points, years)} className="block" fontFamily="Inter Variable, Inter, system-ui, sans-serif" fontSize={13}>
+      <svg width={width} height={TILE_HEIGHT} viewBox={`0 0 ${width} ${TILE_HEIGHT}`} role="img" aria-label={describeSparkline(points, years)} className="block" fontFamily={SVG_FONT} fontSize={13}>
         <defs>
           <linearGradient id={fade} gradientUnits="userSpaceOnUse" x1={0} y1={pad.top} x2={0} y2={baseline}>
             <stop offset="0" stopColor="var(--data)" stopOpacity={0.18} />

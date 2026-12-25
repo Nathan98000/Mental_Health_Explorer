@@ -5,6 +5,7 @@ import { formatPct, formatShare } from '../lib/format'
 import { fitAxis } from '../lib/axis'
 import { labelColumnRem, reported, roundsAlike } from '../lib/groups'
 import { vsOverallKind } from '../lib/takeaways'
+import { Choice } from './Choice'
 import { GroupDotPlot, type LevelRow } from './GroupDotPlot'
 
 type Props = {
@@ -24,8 +25,7 @@ type Props = {
  */
 export function GroupComparison({ catalog, cohort, indicator, shard, compare, onChange }: Props) {
   const info = cohortInfo(catalog, cohort)
-  const yearSet = String(EXPLORE_YEAR)
-  const overall = findCell(shard, yearSet)
+  const overall = findCell(shard, EXPLORE_YEAR)
   // A box changes the moment it is clicked; the charts follow once the address has changed.
   const [chosen, setChosen] = useOptimistic(compare.map((g) => g.id))
   const toggle = (id: string) =>
@@ -37,8 +37,8 @@ export function GroupComparison({ catalog, cohort, indicator, shard, compare, on
   const charts = compare.map((group) => ({
     group,
     rows: levelsFor(catalog, cohort, group).map((level): LevelRow => {
-      const test = vsOverall(shard, yearSet, group.id, level.id)
-      return { level, cell: findCell(shard, yearSet, group.id, level.id), kind: test ? vsOverallKind(test.overallSignificant, test.diff, test.pValue) : null }
+      const test = vsOverall(shard, EXPLORE_YEAR, group.id, level.id)
+      return { level, cell: findCell(shard, EXPLORE_YEAR, group.id, level.id), kind: test ? vsOverallKind(test.overallSignificant, test.diff, test.pValue) : null }
     }),
   }))
   const rows = charts.flatMap((c) => c.rows)
@@ -56,18 +56,9 @@ export function GroupComparison({ catalog, cohort, indicator, shard, compare, on
         <fieldset className="m-0 min-w-0 border-0 p-0 lg:sticky lg:top-6">
           <legend className="p-0 text-sm font-semibold text-ink-2">Choose one or more</legend>
           <div className="mt-2 flex flex-wrap gap-2 lg:flex-col">
-            {groupsFor(catalog, cohort).map((g) => {
-              const on = chosen.includes(g.id)
-              return (
-                <label
-                  key={g.id}
-                  className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold leading-5 ring-1 lg:rounded-xl has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${on ? 'bg-surface-cool text-ink ring-ink-2' : 'bg-surface text-ink-2 ring-line hover:text-ink hover:ring-ink-2'}`}
-                >
-                  <input type="checkbox" checked={on} onChange={() => toggle(g.id)} className="m-0 size-4 shrink-0 cursor-pointer accent-ink outline-none" />
-                  {g.label}
-                </label>
-              )
-            })}
+            {groupsFor(catalog, cohort).map((g) => (
+              <Choice key={g.id} type="checkbox" checked={chosen.includes(g.id)} onChange={() => toggle(g.id)} label={g.label} />
+            ))}
           </div>
         </fieldset>
         {charts.length ? (

@@ -28,13 +28,6 @@ export function formatCount(n: number): string {
   return n.toLocaleString('en-US')
 }
 
-/** A difference between two proportions in percentage points, e.g. -0.057 -> "−5.7 points". */
-export function formatPoints(diff: number, digits = 1): string {
-  const value = Math.abs(diff * 100).toFixed(digits)
-  const sign = diff < 0 ? '−' : diff > 0 ? '+' : ''
-  return `${sign}${value} points`
-}
-
 /** The one rounding rule for lay-facing values: whole percents from 10% up (9.95% and above), one decimal below, e.g. 0.148 -> "15%", 0.058 -> "5.8%". */
 export function formatShare(p: number): string {
   return p * 100 >= 9.95 ? formatPct(p, 0) : formatPct(p, 1)

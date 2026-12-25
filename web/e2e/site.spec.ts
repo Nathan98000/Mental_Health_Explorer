@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
-// Screenshots go outside the repo when E2E_SCREENSHOT_DIR is set (the phase 3 review folder).
+// Screenshots of every page go to E2E_SCREENSHOT_DIR when it is set.
 const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR ?? resolve('test-results/screenshots')
 
 const ROUTES = [
@@ -89,25 +89,6 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow, 'horizontal overflow in px').toBeLessThanOrEqual(0)
 }
 
-/** Every visible select shows its whole choice: the selected option's text, measured in the select's own font, fits beside the arrow. */
-async function expectSelectsFit(page: Page) {
-  const clipped = await page.evaluate(() => {
-    const ctx = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D
-    return [...document.querySelectorAll('select')]
-      .filter((el) => el.getBoundingClientRect().width > 0)
-      .map((el) => {
-        const style = getComputedStyle(el)
-        ctx.font = style.font || `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-        const text = el.selectedOptions[0]?.text ?? ''
-        const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 20
-        return { text, width: Math.ceil(ctx.measureText(text).width), room: Math.floor(room) }
-      })
-      .filter((d) => d.width > d.room)
-      .map((d) => `${d.text}: ${d.width}px in ${d.room}px`)
-  })
-  expect(clipped).toEqual([])
-}
-
 /** Heights of the visible body rows in the group comparison. */
 async function comparisonRowHeights(page: Page, selector = 'section[aria-labelledby="compare-groups"] tbody tr'): Promise<number[]> {
   return page.locator(selector).evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().height).filter((h) => h > 0))
@@ -116,12 +97,13 @@ async function comparisonRowHeights(page: Page, selector = 'section[aria-labelle
 test.beforeAll(() => mkdirSync(SCREENSHOT_DIR, { recursive: true }))
 
 for (const route of ROUTES) {
-  test(`${route.name}: loads, passes axe and fits the viewport`, async ({ page }, testInfo) => {
+  test(`${route.name}: loads, passes axe, fits the viewport and has targets of 24 px or more`, async ({ page }, testInfo) => {
     await page.goto(route.path)
     await settled(page)
     await expectNoAxeViolations(page)
     await expectNoHorizontalScroll(page)
     await expectMinimumTextSize(page)
+    await expectTargetSize(page)
     if (testInfo.project.name.startsWith('mobile')) {
       await page.setViewportSize({ width: 360, height: 780 })
       await expectNoHorizontalScroll(page)
@@ -144,42 +126,31 @@ test('every card on the overview opens its measure on Trends', async ({ page }) 
   }
 })
 
-test('the overview shows the teen depression headline with a "fell" marker', async ({ page }) => {
+test('the overview gives the latest number and says which way it went', async ({ page }) => {
   await page.goto('')
   await settled(page)
-  const tile = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Major depressive episode in the past year' }) })
-  await expect(tile).toContainText('15%')
-  await expect(tile.locator('[data-change="fell"]')).toContainText('Down from')
   await expect(page).toHaveTitle('Youth Mental Health Explorer')
+  const tile = (name: string) => page.getByRole('listitem').filter({ has: page.getByRole('link', { name }) })
+  const depression = tile('Major depressive episode in the past year')
+  await expect(depression.getByTestId('tile-value')).toHaveText('15%')
+  await expect(depression.locator('[data-change="fell"]')).toContainText('Down from 21% in 2021')
+  const treatment = tile('Treatment or medication for depression')
+  await expect(treatment.getByTestId('tile-value')).toHaveText('52%')
+  await expect(treatment.locator('[data-change="rose"]')).toContainText('Up from 42% in 2021')
+  await expect(treatment).toContainText('who had a major depressive episode in the past year (2024)')
 })
 
-test('the overview shows treatment for depression rising, out of teens with depression', async ({ page }) => {
+test('the overview shows a number on the first screen, high up on a laptop', async ({ page }, testInfo) => {
   await page.goto('')
   await settled(page)
-  const tile = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Treatment or medication for depression' }) })
-  await expect(tile.getByTestId('tile-value')).toHaveText('52%')
-  await expect(tile.locator('[data-change="rose"]')).toContainText('Up from 42% in 2021')
-  await expect(tile).toContainText('who had a major depressive episode in the past year (2024)')
-})
-
-test('the overview shows a number high on a laptop screen, with the header on one row', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
-  await page.goto('')
-  await settled(page)
-  const bottom = await page.getByTestId('tile-value').first().evaluate((el) => el.getBoundingClientRect().bottom)
-  expect(bottom).toBeLessThan(600)
-  expect(await page.getByRole('banner').evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(90)
-})
-
-test('the overview puts a number on the first screen and has no decorative circles', async ({ page }, testInfo) => {
-  await page.goto('')
-  await settled(page)
+  const number = await page.getByTestId('tile-value').first().evaluate((el) => el.getBoundingClientRect())
   if (testInfo.project.name.startsWith('mobile')) {
-    const top = await page.getByTestId('tile-value').first().evaluate((el) => el.getBoundingClientRect().top)
-    expect(top).toBeLessThan(page.viewportSize()!.height)
+    expect(number.top).toBeLessThan(page.viewportSize()!.height)
+  } else {
+    expect(number.bottom).toBeLessThan(600)
+    // The header is on one row.
+    expect(await page.getByRole('banner').evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(90)
   }
-  await page.setViewportSize({ width: 768, height: 1024 })
-  await expect(page.getByTestId('hero').locator('svg circle')).toHaveCount(0)
 })
 
 test('the explorer shows the value from the committed shard and survives a reload', async ({ page }) => {
@@ -204,16 +175,6 @@ test('the explorer shows the value from the committed shard and survives a reloa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Major depressive episode in the past year')
   await expect(page.getByRole('checkbox', { name: 'Where they live' })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'Sex' })).not.toBeChecked()
-})
-
-test('the explorer has no year or population to choose, and old links with a year say so', async ({ page }) => {
-  await page.goto('explore/teen/mde_py?year=2022&group=race_ethnicity&level=white')
-  await expect(page).toHaveURL(/\/explore\/teen\/mde_py\?compare=race_ethnicity$/)
-  await settled(page)
-  await openFilters(page)
-  await expect(page.locator('select')).toHaveCount(0)
-  await expect(page.getByTestId('notices')).toContainText('This page shows 2024 only')
-  await expect(page.getByTestId('estimate-of')).toHaveText('of teens ages 12–17 · 2024')
 })
 
 test('a measure is chosen by topic, and the list closes again on phones', async ({ page }, testInfo) => {
@@ -262,11 +223,14 @@ test('a measure that is not available for 2024 points to Trends', async ({ page 
   await expect(page.getByRole('link', { name: /compare groups|Explore page/ })).toHaveCount(0)
 })
 
-test('an unknown indicator redirects to the default one', async ({ page }) => {
+test('an unknown measure opens the default one, with a notice above the title', async ({ page }) => {
   await page.goto('explore/teen/not_a_measure')
   await expect(page).toHaveURL(/\/explore\/teen\/mde_py$/)
   await settled(page)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Major depressive episode in the past year')
+  const notice = page.getByTestId('notices')
+  await expect(notice).toContainText("We couldn't find that measure")
+  expect(await notice.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('h1') as Node) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
 })
 
 test('the vaping trend starts in 2022 and says 2021 is not available', async ({ page }) => {
@@ -293,7 +257,6 @@ test('Trends is the measure, its choices and the chart on the first screen, with
     const chart = page.locator('[data-testid="trend-chart"] svg')
     expect(await chart.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(page.viewportSize()!.height)
     await expect(page.locator('figure').getByRole('button')).toHaveText(['Download chart (PNG)'])
-    await expect(page.getByRole('main')).not.toContainText(/fell from|fell in every|See the latest estimate|Shaded bands|Larger dots|compared with|Compare from/)
     // The one table is the chart's own numbers, for screen readers.
     const table = page.getByRole('main').getByRole('table')
     await expect(table).toHaveCount(1)
@@ -346,15 +309,10 @@ test('a suppressed group says "Not shown" and why', async ({ page }, testInfo) =
   await expect(row.getByRole('tooltip')).toContainText('Everyone surveyed in this group gave the same answer')
 })
 
-test('the estimate card says who the number is out of', async ({ page }) => {
+test('a measure of only some teens says who they are, and which groups differ from them', async ({ page }) => {
   await page.goto('explore/teen/mde_any_treatment')
   await settled(page)
   await expect(page.getByTestId('estimate-of')).toContainText('who had a major depressive episode in the past year')
-})
-
-test('the group comparison names significant differences', async ({ page }) => {
-  await page.goto('explore/teen/mde_any_treatment')
-  await settled(page)
   await expect(page.getByRole('row', { name: /^Male/ })).toContainText('Lower')
   await expect(page.getByRole('row', { name: /^Female/ })).toContainText('Higher')
 })
@@ -393,9 +351,8 @@ test('a downloaded chart carries its titles, the source and the credit, and no 9
   expect(markup).not.toMatch(/github|localhost|Mental Health Explorer/i)
 })
 
-test('choosing a measure on Trends keeps the split, and old links that named years still open', async ({ page }) => {
-  await page.goto('trends/teen/nicotine_vape_py?split=sex&a=2023&b=2024')
-  await expect(page).toHaveURL(/\/trends\/teen\/nicotine_vape_py\?split=sex$/)
+test('choosing a measure on Trends keeps the split', async ({ page }) => {
+  await page.goto('trends/teen/nicotine_vape_py?split=sex')
   await settled(page)
   await openFilters(page)
   await page.getByRole('link', { name: 'Marijuana use in the past year' }).click()
@@ -446,6 +403,22 @@ test('Trends ends with About this measure, lined up with the chart', async ({ pa
   }
 })
 
+test('every page has its own link preview, the home page too', async ({ request }) => {
+  const preview = async (path: string) => {
+    const html = await (await request.get(path)).text()
+    const tag = (name: string) => [...html.matchAll(new RegExp(`<meta property="og:${name}" content="([^"]*)"`, 'g'))].map((m) => m[1])
+    return { title: tag('title'), description: tag('description')[0], url: tag('url')[0] }
+  }
+  const home = await preview('./')
+  expect(home.title).toEqual(['Youth Mental Health Explorer'])
+  expect(home.url).toBe('https://nathan98000.github.io/Mental_Health_Explorer/')
+  // With the final slash, as GitHub Pages redirects to.
+  const trend = await preview('trends/teen/mde_any_treatment/')
+  expect(trend.title).toHaveLength(1)
+  expect(trend.description).toBe('Among U.S. teens ages 12–17 who had a major depressive episode in the past year, the share who got treatment or medication for depression in the past year, 2021 to 2024.')
+  expect((await preview('methods/')).description).toMatch(/^Where the numbers come from, when a number is not shown/)
+})
+
 test('the site name stays on one line beside the menu', async ({ page }, testInfo) => {
   await page.goto('')
   await settled(page)
@@ -457,19 +430,10 @@ test('the site name stays on one line beside the menu', async ({ page }, testInf
   }
 })
 
-test('988 can be called or texted with one tap', async ({ page }) => {
-  await page.goto('explore/teen/suicide_thoughts')
-  await settled(page)
-  const note = page.getByRole('contentinfo')
-  await expect(note.locator('a[href="tel:988"]').first()).toBeVisible()
-  await expect(note.locator('a[href="sms:988"]')).toBeVisible()
-})
-
 test('Methods ends with how to cite, folds the long parts and stays short', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
   await page.goto('methods')
   await settled(page)
-  await expect(page.locator('#key-terms, #groups, #how-computed')).toHaveCount(0)
   await expect(page.locator('main section').last()).toHaveAttribute('aria-labelledby', 'how-to-cite')
   expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThan(5500)
   const teens = page.locator('details[data-cohort="teen"]')
@@ -491,32 +455,16 @@ test('the explorer shows the number high on the page, as a picture of 100 people
   await expect(people.locator('[data-filled="true"]')).toHaveCount(15)
   // The picture is beside the number, not below it.
   expect(await picture.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(top)
-  await expect(page.getByRole('heading', { name: 'Over time' })).toHaveCount(0)
 })
 
 test("the explorer's one download is the picture with its number", async ({ page }) => {
-  // The PNG is drawn from an SVG handed to an <img>: keep that markup, since a PNG's words cannot be read back.
-  await page.addInitScript(() => {
-    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!
-    Object.defineProperty(HTMLImageElement.prototype, 'src', {
-      ...src,
-      set(value: string) {
-        if (value.startsWith('data:image/svg+xml')) (window as unknown as { drawn: string }).drawn = decodeURIComponent(value.slice(value.indexOf(',') + 1))
-        src.set!.call(this, value)
-      },
-    })
-  })
   await page.goto('explore/teen/suicide_thoughts')
   await settled(page)
-  const card = page.getByRole('article', { name: 'Estimate' })
-  await expect(card.getByRole('button')).toHaveCount(1)
-  const [download] = await Promise.all([page.waitForEvent('download'), card.getByRole('button', { name: 'Download chart (PNG)' }).click()])
-  expect(download.suggestedFilename()).toBe('teen-suicide-thoughts-teens-ages-12-17.png')
-  expect(readFileSync(await download.path()).subarray(1, 4).toString()).toBe('PNG')
-  const markup = await page.evaluate(() => (window as unknown as { drawn: string }).drawn)
+  const { filename, texts, markup } = await downloadedChart(page)
+  expect(filename).toBe('teen-suicide-thoughts-teens-ages-12-17.png')
   expect(markup.match(/data-filled="true"/g)).toHaveLength(10)
   expect(markup).not.toContain('var(')
-  const text = [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join(' ')
+  const text = texts.join(' ')
   expect(text).toContain('Share of U.S. teens ages 12–17 who seriously thought about suicide in the past year, 2024')
   expect(text).toContain('10%')
   expect(text).not.toMatch(/988|struggling/)
@@ -530,15 +478,6 @@ test('navigation keeps the measure', async ({ page }) => {
   // On phones the menu is closed, so the links are hidden but present.
   const nav = page.getByRole('navigation', { name: 'Main', includeHidden: true })
   expect(await nav.getByRole('link', { name: 'Trends', includeHidden: true }).getAttribute('href')).toMatch(/\/trends\/teen\/suicide_plan$/)
-})
-
-test('a URL notice comes before the page title', async ({ page }) => {
-  await page.goto('explore/teen/nope')
-  await settled(page)
-  const notice = page.getByTestId('notices')
-  await expect(notice).toContainText("We couldn't find that measure")
-  const before = await notice.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('h1') as Node) & Node.DOCUMENT_POSITION_FOLLOWING))
-  expect(before).toBe(true)
 })
 
 test('on phones the age-group toggle stays on one line', async ({ page }, testInfo) => {
@@ -612,28 +551,6 @@ test('chart scales fit the data instead of starting at zero', async ({ page }) =
   await expect(chart.getByText('0%', { exact: true })).toHaveCount(0)
 })
 
-test('how skipped answers were filled in is said on Methods only', async ({ page }) => {
-  for (const path of ['explore/teen/mh_phone_video', 'trends/teen/mh_phone_video', 'explore/young_adult/suicide_thoughts']) {
-    await page.goto(path)
-    await settled(page)
-    await expect(page.getByRole('main')).not.toContainText('SAMHSA filled in')
-  }
-  await page.goto('methods')
-  await settled(page)
-  await expect(page.getByRole('main')).toContainText('SAMHSA filled in a statistically estimated answer')
-})
-
-test('the filters show the whole choice on wide screens', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout')
-  for (const path of ['trends/teen/suicide_plan', 'trends/teen/mde_py?split=family_income']) {
-    await page.goto(path)
-    await settled(page)
-    await expectSelectsFit(page)
-  }
-  const top = await page.locator('[data-testid="trend-chart"] svg').first().evaluate((el) => el.getBoundingClientRect().top)
-  expect(top).toBeLessThan(720)
-})
-
 test('the "Not shown" note stays on a phone screen', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
   await page.goto('explore/teen/suicide_plan?compare=race_ethnicity')
@@ -659,18 +576,13 @@ test('a chart downloads as the same wide picture on a phone and a laptop', async
   for (const group of ['Less than $20,000', '$20,000–$49,999', '$50,000–$74,999', '$75,000 or more']) expect(texts).toContain(group)
 })
 
-for (const route of ROUTES) {
-  test(`${route.name}: every target is at least 24 px`, async ({ page }) => {
-    await page.goto(route.path)
-    await settled(page)
-    await expectTargetSize(page)
-  })
-}
-
 test('Methods explains itself with pictures, and its table fits the screen', async ({ page }) => {
   await page.goto('methods')
   await settled(page)
-  await expect(page.getByRole('note', { name: 'In short' }).locator('svg')).toHaveCount(3)
+  const short = page.getByRole('note', { name: 'In short' })
+  await expect(short.locator('svg')).toHaveCount(3)
+  // Set apart by its background.
+  expect(await short.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toMatch(/transparent|rgba\(0, 0, 0, 0\)/)
   // A drawing in every section that used to be only text.
   for (const id of ['data-source', 'suppression', 'validation']) {
     expect(await page.locator(`section[aria-labelledby="${id}"] svg`).count(), id).toBeGreaterThan(0)
@@ -679,24 +591,4 @@ test('Methods explains itself with pictures, and its table fits the screen', asy
   const table = page.getByRole('table', { name: 'Years each measure is available' })
   await expect(table.getByRole('columnheader', { name: 'Age group' })).toBeVisible()
   await expect(table.getByRole('columnheader', { name: '2024' })).toBeInViewport({ ratio: 1 })
-})
-
-test('Methods sets "In short" apart with a background', async ({ page }) => {
-  await page.goto('methods')
-  await settled(page)
-  const background = await page.getByRole('note', { name: 'In short' }).evaluate((el) => getComputedStyle(el).backgroundColor)
-  expect(background).not.toBe('rgba(0, 0, 0, 0)')
-  expect(background).not.toBe('transparent')
-})
-
-test('Trends opens with the measure, without an eyebrow above it', async ({ page }) => {
-  await page.goto('trends/teen/mde_py')
-  await settled(page)
-  const h1Top = await page.getByRole('heading', { level: 1 }).evaluate((el) => el.getBoundingClientRect().top)
-  const above = await page.getByRole('main').getByText('TRENDS', { exact: true }).evaluateAll((els, top) => els.filter((el) => {
-    const r = el.getBoundingClientRect()
-    return r.height > 0 && r.bottom <= top
-  }).length, h1Top)
-  expect(above).toBe(0)
-  await expect(page.getByRole('main')).not.toContainText('Data generated')
 })

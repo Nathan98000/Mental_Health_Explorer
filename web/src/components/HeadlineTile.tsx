@@ -4,7 +4,7 @@ import { shortLabel, SURVEY_YEARS, withUniverse, type CohortInfo, type Indicator
 import { seriesByYear, type EstimateShard, type YearPoint } from '../lib/data'
 import { formatShare, formatSharePair } from '../lib/format'
 import { trendsPath } from '../lib/routes'
-import { tileChange, type ChangeKind } from '../lib/takeaways'
+import { SUPPRESSED_TAKEAWAY, tileChange, type ChangeKind } from '../lib/takeaways'
 import { Sparkline } from './Sparkline'
 
 /** A tile's first and latest reported years and, when they differ and were tested, the change between them. */
@@ -61,7 +61,7 @@ export function HeadlineTile({ indicator, shard, cohort, trend }: Props) {
           </div>
         </>
       ) : (
-        <p className="m-0 mt-3 text-ink-2">Not enough responses to report this reliably.</p>
+        <p className="m-0 mt-3 text-ink-2">{SUPPRESSED_TAKEAWAY}</p>
       )}
     </li>
   )

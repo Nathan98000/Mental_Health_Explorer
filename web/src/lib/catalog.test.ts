@@ -1,29 +1,13 @@
 import { readCatalog } from '../test/fixtures'
-import { findGroup, findIndicator, findLevel, indicatorsByTopic, levelsFor, populationPhrase, shortLabel, onExplore, withUniverse } from './catalog'
+import { findIndicator, indicatorsByTopic, levelsFor, onExplore, shortLabel, withUniverse } from './catalog'
 
 const catalog = readCatalog()
-
-describe('populationPhrase', () => {
-  it('is the cohort phrase for everyone', () => {
-    expect(populationPhrase(catalog, 'teen')).toBe('teens ages 12–17')
-    expect(populationPhrase(catalog, 'young_adult')).toBe('young adults ages 18–25')
-  })
-  it('fills the group and level templates', () => {
-    const sex = findGroup(catalog, 'teen', 'sex')!
-    expect(populationPhrase(catalog, 'teen', sex, findLevel(catalog, 'teen', sex, 'female'))).toBe('female teens ages 12–17')
-    const age = findGroup(catalog, 'teen', 'age_band')!
-    expect(populationPhrase(catalog, 'teen', age, findLevel(catalog, 'teen', age, 'age_14_15'))).toBe('teens ages 14–15')
-    const income = findGroup(catalog, 'young_adult', 'family_income')!
-    expect(populationPhrase(catalog, 'young_adult', income, findLevel(catalog, 'young_adult', income, 'under_20k'))).toBe('young adults in families earning less than $20,000')
-    expect(populationPhrase(catalog, 'young_adult', income, findLevel(catalog, 'young_adult', income, 'from_75k'))).toBe('young adults in families earning $75,000 or more')
-  })
-})
 
 describe('withUniverse', () => {
   it('appends the denominator clause of a restricted measure and leaves everyone alone', () => {
     const treatment = findIndicator(catalog, 'teen', 'mde_any_treatment')!
     expect(treatment.universe_phrase).toBe('who had a major depressive episode in the past year')
-    expect(withUniverse('female teens ages 12–17', treatment)).toBe('female teens ages 12–17 who had a major depressive episode in the past year')
+    expect(withUniverse('teens ages 12–17', treatment)).toBe('teens ages 12–17 who had a major depressive episode in the past year')
     expect(withUniverse('teens ages 12–17', findIndicator(catalog, 'teen', 'mde_py'))).toBe('teens ages 12–17')
     expect(findIndicator(catalog, 'teen', 'liked_school')?.universe_phrase).toBe('who attended school in the past year')
     expect(treatment.label).not.toMatch(/\bMDE\b/)

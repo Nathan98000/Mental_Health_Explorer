@@ -1,6 +1,5 @@
 """data/manifest.json: every committed output with its size and SHA-256, plus the catalog
-content hash, the pipeline git SHA and the generation date. Rewritten by every step that
-writes outputs (cube, associations)."""
+content hash, the pipeline git SHA and the generation date. Rewritten by python -m pipeline.cube."""
 from __future__ import annotations
 
 import datetime as dt
@@ -35,9 +34,8 @@ def git_sha() -> str | None:
 
 
 def output_files() -> list:
-    paths = sorted(config.OUTPUT_DIR.glob("estimates/*/*.json")) + sorted(config.OUTPUT_DIR.glob("associations/*.json"))
     availability = config.OUTPUT_DIR / "availability.json"
-    return ([availability] if availability.exists() else []) + paths
+    return ([availability] if availability.exists() else []) + sorted(config.OUTPUT_DIR.glob("estimates/*/*.json"))
 
 
 def build_manifest() -> dict:

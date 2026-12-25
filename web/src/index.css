@@ -23,7 +23,6 @@
   --primary: #c2410c;
   --primary-ink: #b83d0b;
   --on-primary: #ffffff;
-  --accent: #0e6e6d;
   --data: #0e6e6d;
   --data-soft: #4f9795;
   --group-1: #dd6f0c;
@@ -35,7 +34,6 @@
   --group-4: #6a3493;
   --group-4-text: #6a3493;
   --sun: #ffc857;
-  --grid: #ede6da;
 
   /* Type scale, phone sizes (see the media query below for desktop): size / line height. */
   --fs-display: 2rem;
@@ -83,11 +81,9 @@
   --color-primary: var(--primary);
   --color-primary-ink: var(--primary-ink);
   --color-on-primary: var(--on-primary);
-  --color-accent: var(--accent);
   --color-data: var(--data);
   --color-data-soft: var(--data-soft);
-  --color-sun: var(--sun);
-  /* Type tokens: display (overview hero), h1, number (the big estimate), lede, h2, h3, body, small, micro (the minimum anywhere). */
+  /* Type tokens: display (overview hero), h1, number (the big estimate), lede, h2, h3. Everything else is the body size or one of Tailwind's. */
   --text-display: var(--fs-display);
   --text-display--line-height: var(--lh-display);
   --text-h1: var(--fs-h1);
@@ -100,12 +96,6 @@
   --text-h2--line-height: var(--lh-h2);
   --text-h3: 1.125rem;
   --text-h3--line-height: 1.5rem;
-  --text-body: var(--fs-body);
-  --text-body--line-height: var(--lh-body);
-  --text-small: 0.875rem;
-  --text-small--line-height: 1.25rem;
-  --text-micro: 0.75rem;
-  --text-micro--line-height: 1rem;
 }
 
 html {

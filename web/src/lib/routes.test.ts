@@ -15,13 +15,6 @@ describe('resolveExplore', () => {
     expect(state.indicator.id).toBe('mde_py')
     expect(state.compare.map((g) => g.id)).toEqual(['age_band', 'sex'])
   })
-  it('is always for 2024, and says so when an old link asks for another year', () => {
-    const old = resolveExplore(catalog, 'teen', 'mde_py', q('year=2022'))
-    expect(old.normalized).toBe('/explore/teen/mde_py')
-    expect(old.notices).toEqual(['This page shows 2024 only; other years are on the Trends page.'])
-    expect(resolveExplore(catalog, 'teen', 'mde_py', q('year=all')).notices).toHaveLength(1)
-    expect(resolveExplore(catalog, 'teen', 'mde_py', q('year=2024'))).toMatchObject({ normalized: '/explore/teen/mde_py', notices: [] })
-  })
   it('normalizes an invalid cohort to the default cohort and indicator, keeping the query', () => {
     const { normalized, notices } = resolveExplore(catalog, 'adults', 'mde_py', q('compare=sex'))
     expect(normalized).toBe('/explore/teen/mde_py?compare=sex')
@@ -46,18 +39,13 @@ describe('resolveExplore', () => {
     // The default choice stays out of the URL.
     expect(resolveExplore(catalog, 'teen', 'mde_py', q('compare=sex,age_band')).normalized).toBe('/explore/teen/mde_py')
   })
-  it("drops unknown comparisons, a crosses-only group and the other cohort's groups", () => {
-    expect(compared('compare=sex,nope,race_ethnicity_5')).toEqual(['sex'])
+  it("drops unknown comparisons and the other cohort's groups", () => {
+    expect(compared('compare=sex,nope')).toEqual(['sex'])
     expect(compared('compare=education,sex')).toEqual(['sex'])
     expect(compared('compare=education', 'young_adult')).toEqual(['education'])
     const none = resolveExplore(catalog, 'teen', 'mde_py', q('compare=nope'))
     expect(none.normalized).toBe('/explore/teen/mde_py')
     expect(none.notices).toEqual(["We couldn't find that comparison; showing age and sex."])
-  })
-  it("opens a group's comparison from a link to one of its levels", () => {
-    const { normalized, notices } = resolveExplore(catalog, 'teen', 'mde_py', q('group=race_ethnicity&level=white'))
-    expect(normalized).toBe('/explore/teen/mde_py?compare=race_ethnicity')
-    expect(notices).toEqual([])
   })
 })
 
@@ -90,13 +78,7 @@ describe('resolveTrends', () => {
     expect(large.state.split).toBeNull()
     expect(large.normalized).toBe('/trends/teen/mde_py')
     expect(large.notices).toEqual(["We can't split this chart that way; showing all teens."])
-    expect(resolveTrends(catalog, 'teen', 'mde_py', q('split=race_ethnicity_5')).state.split).toBeNull()
     expect(resolveTrends(catalog, 'teen', 'mde_py', q('split=')).notices).toEqual([])
-  })
-  it('opens old links that compared two years on the whole chart, quietly', () => {
-    for (const years of ['a=2022&b=2023', 'a=2023&b=2022', 'a=1999']) {
-      expect(resolveTrends(catalog, 'teen', 'mde_py', q(`split=sex&${years}`))).toMatchObject({ normalized: '/trends/teen/mde_py?split=sex', notices: [] })
-    }
   })
 })
 
@@ -132,7 +114,7 @@ describe('cohort switching', () => {
 })
 
 describe('splitGroups', () => {
-  it('offers the small standalone groups for each cohort', () => {
+  it('offers the small groups for each cohort', () => {
     const teen = splitGroups(catalog, 'teen').map((g) => g.id)
     expect(teen).toEqual(expect.arrayContaining(['sex', 'age_band', 'poverty', 'family_income', 'insurance', 'metro', 'parents_in_home']))
     expect(teen).not.toContain('race_ethnicity')

@@ -1,14 +1,6 @@
 {
  "catalog_hash": "cd4876b869223e8de04ebe1b71ae1b773ccbdaf28414f1f1b4178ee3545f7c3a",
  "files": {
-  "associations/teen.json": {
-   "bytes": 224228,
-   "sha256": "83ead1ddc62357acefa5a619f5353ef16c01bd84a16697f8a713eb01e631dc8b"
-  },
-  "associations/young_adult.json": {
-   "bytes": 118227,
-   "sha256": "7c4079d3b5c3748394fa35df9609b42cdda97cea7c32a3dd1a37f50ccbf5c95b"
-  },
   "availability.json": {
    "bytes": 16581,
    "sha256": "0e499f3bea3c67878513b8d46728082343862c706d2681ddbfa50a639c6b63cb"

@@ -37,7 +37,6 @@ DECIMALS = 5                   # p, lo, hi, se, diff, p_value
 POP_UNIT = 1_000               # estimated numbers are rounded to the nearest thousand
 ALPHA = 0.05
 CROSS_RACE_GROUP = "race_ethnicity_5"   # used in two-way crosses instead of the 7-level group
-ONE_WAY_EXCLUDED = {CROSS_RACE_GROUP}   # crosses-only groups get no one-way cells or tests
 
 
 # --------------------------------------------------------------------------- estimator

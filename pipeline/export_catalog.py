@@ -1,5 +1,5 @@
 """Write data/catalog.json: the parts of the catalog the website needs (launch indicators,
-groups with their population phrases, topics and cohorts). Committed and validated in CI
+breakdown groups, topics and cohorts). Committed and validated in CI
 against data/schema/catalog.schema.json; python -m pipeline.export_catalog rewrites it."""
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ COHORTS = [
     {"id": "young_adult", "label": "Young adults", "phrase": catalog.COHORT_LABELS["young_adult"], "people": "young adults", "ages": "18–25"},
 ]
 
-INDICATOR_FIELDS = ["id", "cohort", "topic", "label", "phrase", "universe_phrase", "definition", "source", "years", "caveats", "trend_notes", "method_note", "status"]
+INDICATOR_FIELDS = ["id", "cohort", "topic", "label", "phrase", "universe_phrase", "definition", "source", "years", "caveats", "trend_notes", "method_note"]
 
 
 def topics() -> list[dict]:
@@ -29,9 +29,7 @@ def export_group(group: dict) -> dict:
         "id": group["id"],
         "label": group["label"],
         "cohorts": list(group["cohorts"]),
-        "crosses_only": bool(group.get("crosses_only", False)),
-        "phrase": group.get("phrase"),
-        "levels": [{"id": level["id"], "label": level["label"], "phrase": level.get("phrase")} for level in group["levels"]],
+        "levels": [{"id": level["id"], "label": level["label"]} for level in group["levels"]],
     }
 
 
@@ -39,7 +37,8 @@ def build() -> dict:
     return {
         "cohorts": COHORTS,
         "topics": topics(),
-        "groups": [export_group(g) for g in catalog.groups()],
+        # The site has no two-way breakdowns, so a group that exists only for them stays out.
+        "groups": [export_group(g) for g in catalog.groups() if not g.get("crosses_only")],
         # universe_phrase (null = the whole cohort), trend_notes and method_note are optional in the yaml; every other field is required there.
         "indicators": [{k: ind.get(k, [] if k == "trend_notes" else None) for k in INDICATOR_FIELDS} for ind in catalog.indicators() if ind["status"] == "launch"],
     }

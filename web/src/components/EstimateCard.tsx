@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { RAISED_CARD } from '../lib/cards'
 import type { Cell } from '../lib/data'
 import { formatPct, formatShare } from '../lib/format'
 import { isWideInterval } from '../lib/takeaways'
@@ -25,7 +26,7 @@ export function EstimateCard({ year, cell, population, sentence, children }: Pro
   // The picture shows one number, so it is left out when the card gives a range or nothing.
   const picture = !suppressed && !wide
   return (
-    <article className="overflow-hidden rounded-2xl bg-surface shadow-[0_2px_0_var(--line),0_12px_32px_-18px_rgba(30,34,64,0.35)] ring-1 ring-line" aria-label="Estimate">
+    <article className={`overflow-hidden ${RAISED_CARD}`} aria-label="Estimate">
       <div className={picture ? 'grid lg:grid-cols-2' : ''}>
         {/* A little above the middle, which keeps the number high on a laptop screen. */}
         <div className={`min-w-0 p-5 sm:p-8 ${picture ? 'lg:self-center lg:pt-5 lg:pb-11' : ''}`}>

@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { formatShare } from '../lib/format'
 import { figuresOutOf100 } from '../lib/people'
+import { SVG_FONT } from '../lib/theme'
 import { PersonMark } from './PersonMark'
 
 const COLUMNS = 20
@@ -42,7 +43,7 @@ export function PeopleChart({ p, population, withNumber = false, ref }: Props) {
       role="img"
       aria-label={`Picture of 100 ${population}, with ${filled} colored in.`}
       className="block h-auto w-full"
-      fontFamily="Inter Variable, Inter, system-ui, sans-serif"
+      fontFamily={SVG_FONT}
     >
       {withNumber ? (
         <text x={4} y={50} fill="var(--data)" fontSize={56} fontWeight={800}>

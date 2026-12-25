@@ -8,7 +8,7 @@ const EDGE = 8
  * A suppressed estimate: "Not shown", which gives the reason on hover, keyboard focus, or a click or tap; Escape closes it.
  * One in the right half of the screen anchors its note at its right edge, and the note never runs off screen.
  */
-export function SuppressedValue({ reason, className = '' }: { reason: string | null; className?: string }) {
+export function SuppressedValue({ reason }: { reason: string | null }) {
   const id = useId()
   // `open` is toggled by a click or tap; `dismissed` hides the note after Escape until the pointer or focus leaves.
   const [open, setOpen] = useState(false)
@@ -28,7 +28,7 @@ export function SuppressedValue({ reason, className = '' }: { reason: string | n
         aria-expanded={open && !dismissed}
         aria-describedby={id}
         data-suppressed="true"
-        className={`peer inline-flex min-h-6 min-w-6 cursor-help items-center whitespace-nowrap rounded font-normal text-ink-2 underline decoration-dotted underline-offset-4 ${className}`}
+        className="peer inline-flex min-h-6 min-w-6 cursor-help items-center whitespace-nowrap rounded font-normal text-ink-2 underline decoration-dotted underline-offset-4"
         onClick={(e) => {
           measure(e.currentTarget)
           setOpen((v) => !v)

@@ -6,13 +6,13 @@ const VARIANTS = {
   box: 'mt-5 rounded-2xl bg-surface p-6 ring-1 ring-line',
   /** The estimate card on Explore. */
   card: 'min-h-[28rem] rounded-2xl bg-surface p-5 ring-1 ring-line sm:min-h-[39rem] sm:p-8 lg:min-h-[19.5rem]',
-  /** The chart inside the trend card: heading, the 260 px plot and the download. */
+  /** The chart inside the trend card: heading, plot and download. */
   chart: 'min-h-[24rem]',
 } as const
 
-export function Loading({ what = 'the estimates', variant = 'box', className = '' }: { what?: string; variant?: keyof typeof VARIANTS; className?: string }) {
+export function Loading({ what = 'the estimates', variant = 'box' }: { what?: string; variant?: keyof typeof VARIANTS }) {
   return (
-    <p className={`m-0 text-ink-2 ${VARIANTS[variant]} ${className}`} role="status" data-variant={variant}>
+    <p className={`m-0 text-ink-2 ${VARIANTS[variant]}`} role="status" data-variant={variant}>
       Loading {what}…
     </p>
   )

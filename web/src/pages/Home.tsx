@@ -5,15 +5,15 @@ import { Loading, LoadError } from '../components/Status'
 import { cohortInfo, findIndicator, type Catalog } from '../lib/catalog'
 import { seriesByYear, trendTest, type Cohort, type EstimateShard } from '../lib/data'
 import { HEADLINES } from '../lib/headlines'
-import { DEFAULT_COHORT, explorePath, parseCohort, trendsPath } from '../lib/routes'
+import { DEFAULT_COHORT, DEFAULT_INDICATOR, explorePath, parseCohort, trendsPath } from '../lib/routes'
 import { changeKind } from '../lib/takeaways'
 import { useCatalog } from '../lib/useCatalog'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useEstimates } from '../lib/useEstimates'
 
 const live = [
-  { title: 'Explore any measure', to: (c: Cohort) => explorePath(c, 'mde_py') },
-  { title: 'Trends', to: (c: Cohort) => trendsPath(c, 'mde_py') },
+  { title: 'Explore any measure', to: (c: Cohort) => explorePath(c, DEFAULT_INDICATOR) },
+  { title: 'Trends', to: (c: Cohort) => trendsPath(c, DEFAULT_INDICATOR) },
   { title: 'Methods', to: () => '/methods' },
 ] as const
 
@@ -22,7 +22,7 @@ function tileTrend(shard: EstimateShard): TileTrend {
   const shown = seriesByYear(shard).filter((d) => !d.cell.suppressed)
   const latest = shown[shown.length - 1]
   const first = shown[0]
-  const test = latest && first && first.year !== latest.year ? trendTest(shard, null, null, first.year, latest.year) : null
+  const test = latest && first && first.year !== latest.year ? trendTest(shard, first.year, latest.year) : null
   return { first, latest, kind: test ? changeKind(test.diff, test.pValue) : null }
 }
 
@@ -48,7 +48,7 @@ export default function Home() {
   const estimates = useEstimates(cohort, HEADLINES[cohort])
   return (
     <>
-      <section className="sm:pt-4" data-testid="hero">
+      <section className="sm:pt-4">
         <h1 className="m-0 font-display text-display font-extrabold tracking-tight text-ink">How are young people in the U.S. doing?</h1>
         {catalog.status === 'ready' ? (
           <div className="mt-4">
@@ -64,7 +64,7 @@ export default function Home() {
         ) : catalog.status === 'loading' || estimates.status === 'loading' ? (
           <Loading />
         ) : (
-          <Tiles catalog={catalog.data} cohort={cohort} shards={estimates.shards} />
+          <Tiles catalog={catalog.data} cohort={cohort} shards={estimates.data} />
         )}
       </section>
 

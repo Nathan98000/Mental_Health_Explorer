@@ -8,7 +8,7 @@ type Props = {
   /** File name without extension. */
   filename: string
   /** What the image is framed with; the source lines are always added. */
-  frame: Omit<ExportFrame, 'ink' | 'muted'>
+  frame: ExportFrame
 }
 
 /** One button that saves a chart as an image. */
@@ -19,7 +19,7 @@ export function DownloadPng({ getSvg, filename, frame }: Props) {
     const svg = getSvg()
     if (!svg) return
     try {
-      await downloadPng(svg, `${filename}.png`, theme.surface, { ...frame, ink: theme.ink, muted: theme.muted })
+      await downloadPng(svg, `${filename}.png`, frame, theme)
       setMessage(null)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'The download failed.')

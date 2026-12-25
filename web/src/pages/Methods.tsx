@@ -11,14 +11,15 @@ import {
 } from '../components/MethodFigures'
 import { ScrollTable } from '../components/ScrollTable'
 import { Loading, LoadError } from '../components/Status'
-import { cohortInfo, onExplore, SURVEY_YEARS, type Catalog, type Indicator } from '../lib/catalog'
-import { loadAvailability, loadEstimates, type Availability, type Cohort } from '../lib/data'
+import { cohortInfo, COHORTS, onExplore, SURVEY_YEARS, type Catalog, type Indicator } from '../lib/catalog'
+import { loadAvailability, type Availability } from '../lib/data'
 import { citation } from '../lib/exports'
 import { formatCount } from '../lib/format'
 import { CHECKED_TOTAL, RESPONDENT_TOTAL } from '../lib/methods'
-import { explorePath, trendsPath } from '../lib/routes'
+import { DEFAULT_COHORT, DEFAULT_INDICATOR, explorePath, trendsPath } from '../lib/routes'
 import { useCatalog } from '../lib/useCatalog'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { useEstimate } from '../lib/useEstimates'
 import { useResource } from '../lib/useResource'
 
 const REPORT_URL = 'https://github.com/Nathan98000/Mental_Health_Explorer/blob/main/validation/REPORT.md'
@@ -107,7 +108,6 @@ function Dictionary({ catalog }: { catalog: Catalog }) {
       </Link>
     </>
   )
-  const cohorts: Cohort[] = ['teen', 'young_adult']
   return (
     <>
       <div className="max-w-md">
@@ -117,7 +117,7 @@ function Dictionary({ catalog }: { catalog: Catalog }) {
       <p className="m-0 text-sm text-ink-2" role="status">
         {rows.length ? `${rows.length} of ${catalog.indicators.length} measures shown.` : `No measures match “${query.trim()}”.`}
       </p>
-      {cohorts.map((cohort) => {
+      {COHORTS.map((cohort) => {
         const mine = rows.filter((i) => i.cohort === cohort)
         const info = cohortInfo(catalog, cohort)
         if (!mine.length) return null
@@ -177,7 +177,6 @@ function Dictionary({ catalog }: { catalog: Catalog }) {
 
 function AvailabilityMatrix({ catalog, availability }: { catalog: Catalog; availability: Availability }) {
   const th = 'border-b border-line py-2 pr-4 text-left font-semibold'
-  const cohorts: Cohort[] = ['teen', 'young_adult']
   const cell = (indicator: Indicator, year: number) => {
     const entry = availability[indicator.cohort]?.[indicator.id]?.[String(year)]
     const yes = !!entry?.collected
@@ -202,7 +201,7 @@ function AvailabilityMatrix({ catalog, availability }: { catalog: Catalog; avail
           </tr>
         </thead>
         <tbody>
-          {cohorts.flatMap((cohort) =>
+          {COHORTS.flatMap((cohort) =>
             catalog.indicators
               .filter((i) => i.cohort === cohort)
               .map((i) => (
@@ -226,14 +225,13 @@ export default function Methods() {
   const catalog = useCatalog()
   const availability = useResource('availability', loadAvailability)
   // The pictures use a real measure, so their numbers always match the rest of the site.
-  const example = useResource('estimates/teen/mde_py', () => loadEstimates('teen', 'mde_py'))
-  const shard = example.status === 'ready' ? example.data : null
+  const example = useEstimate(DEFAULT_COHORT, DEFAULT_INDICATOR)
   const cite = citation({ title: 'Methods and data dictionary', url: window.location.href })
   const link = 'text-primary-ink underline'
   return (
     <>
       <h1 className="m-0 font-display text-h1 font-extrabold tracking-tight text-ink">Methods and data dictionary</h1>
-      <InShort shard={shard} />
+      <InShort shard={example.data} />
       {/* From 1024 px the jump links sit in a sticky right column; on smaller screens they come first. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_12rem] lg:gap-x-12">
         <nav aria-label="On this page" className="mt-8 lg:col-start-2 lg:row-start-1 lg:mt-10">

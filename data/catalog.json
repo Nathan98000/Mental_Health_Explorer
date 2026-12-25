@@ -49,38 +49,30 @@
     "teen",
     "young_adult"
    ],
-   "crosses_only": false,
-   "phrase": "{people} ages {level}",
    "levels": [
     {
      "id": "age_12_13",
-     "label": "12–13",
-     "phrase": null
+     "label": "12–13"
     },
     {
      "id": "age_14_15",
-     "label": "14–15",
-     "phrase": null
+     "label": "14–15"
     },
     {
      "id": "age_16_17",
-     "label": "16–17",
-     "phrase": null
+     "label": "16–17"
     },
     {
      "id": "age_18_20",
-     "label": "18–20",
-     "phrase": null
+     "label": "18–20"
     },
     {
      "id": "age_21_23",
-     "label": "21–23",
-     "phrase": null
+     "label": "21–23"
     },
     {
      "id": "age_24_25",
-     "label": "24–25",
-     "phrase": null
+     "label": "24–25"
     }
    ]
   },
@@ -91,18 +83,14 @@
     "teen",
     "young_adult"
    ],
-   "crosses_only": false,
-   "phrase": "{level} {cohort}",
    "levels": [
     {
      "id": "male",
-     "label": "Male",
-     "phrase": "male {cohort}"
+     "label": "Male"
     },
     {
      "id": "female",
-     "label": "Female",
-     "phrase": "female {cohort}"
+     "label": "Female"
     }
    ]
   },
@@ -113,80 +101,34 @@
     "teen",
     "young_adult"
    ],
-   "crosses_only": false,
-   "phrase": "{level} {cohort}",
    "levels": [
     {
      "id": "white",
-     "label": "White (non-Hispanic)",
-     "phrase": "non-Hispanic white {cohort}"
+     "label": "White (non-Hispanic)"
     },
     {
      "id": "black",
-     "label": "Black (non-Hispanic)",
-     "phrase": "non-Hispanic Black {cohort}"
+     "label": "Black (non-Hispanic)"
     },
     {
      "id": "aian",
-     "label": "American Indian or Alaska Native (non-Hispanic)",
-     "phrase": "non-Hispanic American Indian or Alaska Native {cohort}"
+     "label": "American Indian or Alaska Native (non-Hispanic)"
     },
     {
      "id": "nhopi",
-     "label": "Native Hawaiian or Pacific Islander (non-Hispanic)",
-     "phrase": "non-Hispanic Native Hawaiian or Pacific Islander {cohort}"
+     "label": "Native Hawaiian or Pacific Islander (non-Hispanic)"
     },
     {
      "id": "asian",
-     "label": "Asian (non-Hispanic)",
-     "phrase": "non-Hispanic Asian {cohort}"
+     "label": "Asian (non-Hispanic)"
     },
     {
      "id": "multiracial",
-     "label": "Two or more races (non-Hispanic)",
-     "phrase": "non-Hispanic multiracial {cohort}"
+     "label": "Two or more races (non-Hispanic)"
     },
     {
      "id": "hispanic",
-     "label": "Hispanic or Latino",
-     "phrase": "Hispanic or Latino {cohort}"
-    }
-   ]
-  },
-  {
-   "id": "race_ethnicity_5",
-   "label": "Race and ethnicity (5 groups)",
-   "cohorts": [
-    "teen",
-    "young_adult"
-   ],
-   "crosses_only": true,
-   "phrase": "{level} {cohort}",
-   "levels": [
-    {
-     "id": "white",
-     "label": "White (non-Hispanic)",
-     "phrase": "non-Hispanic white {cohort}"
-    },
-    {
-     "id": "black",
-     "label": "Black (non-Hispanic)",
-     "phrase": "non-Hispanic Black {cohort}"
-    },
-    {
-     "id": "asian",
-     "label": "Asian (non-Hispanic)",
-     "phrase": "non-Hispanic Asian {cohort}"
-    },
-    {
-     "id": "hispanic",
-     "label": "Hispanic or Latino",
-     "phrase": "Hispanic or Latino {cohort}"
-    },
-    {
-     "id": "another_or_multiracial",
-     "label": "Another race or multiracial",
-     "phrase": "{people} of another race or who are multiracial"
+     "label": "Hispanic or Latino"
     }
    ]
   },
@@ -197,23 +139,18 @@
     "teen",
     "young_adult"
    ],
-   "crosses_only": false,
-   "phrase": "{people} in families {level}",
    "levels": [
     {
      "id": "below_poverty",
-     "label": "Below the poverty line",
-     "phrase": "{people} in families below the poverty line"
+     "label": "Below the poverty line"
     },
     {
      "id": "up_to_2x_poverty",
-     "label": "Up to twice the poverty line",
-     "phrase": "{people} in families earning up to twice the poverty line"
+     "label": "Up to twice the poverty line"
     },
     {
      "id": "above_2x_poverty",
-     "label": "More than twice the poverty line",
-     "phrase": "{people} in families earning more than twice the poverty line"
+     "label": "More than twice the poverty line"
     }
    ]
   },
@@ -224,28 +161,22 @@
     "teen",
     "young_adult"
    ],
-   "crosses_only": false,
-   "phrase": "{people} in families earning {level}",
    "levels": [
     {
      "id": "under_20k",
-     "label": "Less than $20,000",
-     "phrase": "{people} in families earning less than $20,000"
+     "label": "Less than $20,000"
     },
     {
      "id": "from_20k_to_49k",
-     "label": "$20,000–$49,999",
-     "phrase": null
+     "label": "$20,000–$49,999"
     },
     {
      "id": "from_50k_to_74k",
-     "label": "$50,000–$74,999",
-     "phrase": null
+     "label": "$50,000–$74,999"
     },
     {
      "id": "from_75k",
-     "label": "$75,000 or more",
-     "phrase": null
+     "label": "$75,000 or more"
     }
    ]
   },
@@ -256,18 +187,14 @@
     "teen",
     "young_adult"
    ],
-   "crosses_only": false,
-   "phrase": "{people} ({level})",
    "levels": [
     {
      "id": "insured",
-     "label": "Has health insurance",
-     "phrase": "{people} with health insurance"
+     "label": "Has health insurance"
     },
     {
      "id": "uninsured",
-     "label": "No health insurance",
-     "phrase": "{people} without health insurance"
+     "label": "No health insurance"
     }
    ]
   },
@@ -278,23 +205,18 @@
     "teen",
     "young_adult"
    ],
-   "crosses_only": false,
-   "phrase": "{people} ({level})",
    "levels": [
     {
      "id": "large_metro",
-     "label": "Large metro area",
-     "phrase": "{people} in large metro areas"
+     "label": "Large metro area"
     },
     {
      "id": "small_metro",
-     "label": "Small metro area",
-     "phrase": "{people} in small metro areas"
+     "label": "Small metro area"
     },
     {
      "id": "nonmetro",
-     "label": "Nonmetro (rural) area",
-     "phrase": "{people} in nonmetro (rural) areas"
+     "label": "Nonmetro (rural) area"
     }
    ]
   },
@@ -304,23 +226,18 @@
    "cohorts": [
     "teen"
    ],
-   "crosses_only": false,
-   "phrase": "{people} living with {level}",
    "levels": [
     {
      "id": "both_parents",
-     "label": "Both parents",
-     "phrase": "{people} living with both parents"
+     "label": "Both parents"
     },
     {
      "id": "one_parent",
-     "label": "One parent",
-     "phrase": "{people} living with one parent"
+     "label": "One parent"
     },
     {
      "id": "neither_parent",
-     "label": "Neither parent",
-     "phrase": "{people} living with neither parent"
+     "label": "Neither parent"
     }
    ]
   },
@@ -330,28 +247,22 @@
    "cohorts": [
     "young_adult"
    ],
-   "crosses_only": false,
-   "phrase": "{people} ({level})",
    "levels": [
     {
      "id": "less_than_high_school",
-     "label": "Less than high school",
-     "phrase": "{people} with less than a high school education"
+     "label": "Less than high school"
     },
     {
      "id": "high_school_graduate",
-     "label": "High school graduate",
-     "phrase": "{people} who finished high school but not college"
+     "label": "High school graduate"
     },
     {
      "id": "some_college",
-     "label": "Some college or associate degree",
-     "phrase": "{people} with some college or an associate degree"
+     "label": "Some college or associate degree"
     },
     {
      "id": "college_graduate",
-     "label": "College graduate",
-     "phrase": "{people} who graduated from college"
+     "label": "College graduate"
     }
    ]
   },
@@ -361,28 +272,22 @@
    "cohorts": [
     "young_adult"
    ],
-   "crosses_only": false,
-   "phrase": "{people} ({level})",
    "levels": [
     {
      "id": "full_time",
-     "label": "Employed full time",
-     "phrase": "{people} employed full time"
+     "label": "Employed full time"
     },
     {
      "id": "part_time",
-     "label": "Employed part time",
-     "phrase": "{people} employed part time"
+     "label": "Employed part time"
     },
     {
      "id": "unemployed",
-     "label": "Unemployed",
-     "phrase": "unemployed {cohort}"
+     "label": "Unemployed"
     },
     {
      "id": "not_in_labor_force",
-     "label": "Other (including students and not in the labor force)",
-     "phrase": "{people} who are students or otherwise not in the labor force"
+     "label": "Other (including students and not in the labor force)"
     }
    ]
   }
@@ -405,8 +310,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mde_lifetime",
@@ -425,8 +329,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mde_severe",
@@ -445,8 +348,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "suicide_thoughts",
@@ -467,8 +369,7 @@
    "trend_notes": [
     "Beginning in 2022 the teen suicide questions were moved to a different section of the interview, which may affect comparisons with 2021."
    ],
-   "method_note": "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates.",
-   "status": "launch"
+   "method_note": "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates."
   },
   {
    "id": "suicide_plan",
@@ -489,8 +390,7 @@
    "trend_notes": [
     "Beginning in 2022 the teen suicide questions were moved to a different section of the interview, which may affect comparisons with 2021."
    ],
-   "method_note": "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates.",
-   "status": "launch"
+   "method_note": "Teens who answered \"I'm not sure\" or \"I don't want to answer\" are counted as no, as in SAMHSA's published estimates."
   },
   {
    "id": "mde_or_sud",
@@ -509,8 +409,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mde_and_sud",
@@ -529,8 +428,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mde_any_treatment",
@@ -549,8 +447,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mde_saw_professional",
@@ -569,8 +466,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mde_rx",
@@ -589,8 +485,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mh_treatment",
@@ -606,11 +501,10 @@
     2023
    ],
    "caveats": [
-    "The mental health treatment questions were redesigned in 2022; this summary measure is available only for 2022 and 2023 in the combined file."
+    "The mental health treatment questions were redesigned in 2022."
    ],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mh_school_counseling",
@@ -625,12 +519,9 @@
     2022,
     2023
    ],
-   "caveats": [
-    "Available only for 2022 and 2023 in the combined file."
-   ],
+   "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mh_phone_video",
@@ -648,8 +539,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
-   "status": "launch"
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer."
   },
   {
    "id": "mh_er",
@@ -667,8 +557,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
-   "status": "launch"
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer."
   },
   {
    "id": "mh_rx",
@@ -686,8 +575,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
-   "status": "launch"
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer."
   },
   {
    "id": "alcohol_pm",
@@ -706,8 +594,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "binge_pm",
@@ -726,8 +613,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "marijuana_py",
@@ -746,8 +632,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "marijuana_pm",
@@ -766,8 +651,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "nicotine_vape_py",
@@ -785,8 +669,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "nicotine_vape_pm",
@@ -804,8 +687,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "tobacco_or_vape_py",
@@ -823,8 +705,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "illicit_py",
@@ -843,8 +724,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "sud_py",
@@ -863,8 +743,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "liked_school",
@@ -883,8 +762,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "Asked only of teens who attended school in the past year.",
-   "status": "launch"
+   "method_note": "Asked only of teens who attended school in the past year."
   },
   {
    "id": "grades_d_or_lower",
@@ -903,8 +781,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "Asked only of teens who attended school in the past year.",
-   "status": "launch"
+   "method_note": "Asked only of teens who attended school in the past year."
   },
   {
    "id": "teacher_praise",
@@ -923,8 +800,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "Asked only of teens who attended school in the past year.",
-   "status": "launch"
+   "method_note": "Asked only of teens who attended school in the past year."
   },
   {
    "id": "parents_proud",
@@ -943,8 +819,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "parents_check_homework",
@@ -963,8 +838,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "Asked only of teens who attended school in the past year.",
-   "status": "launch"
+   "method_note": "Asked only of teens who attended school in the past year."
   },
   {
    "id": "parents_help_homework",
@@ -983,8 +857,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "Asked only of teens who attended school in the past year.",
-   "status": "launch"
+   "method_note": "Asked only of teens who attended school in the past year."
   },
   {
    "id": "frequent_arguments_parent",
@@ -1003,8 +876,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "two_plus_activities",
@@ -1023,8 +895,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "religion_important",
@@ -1043,8 +914,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "serious_fight",
@@ -1063,8 +933,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "no_one_to_talk_to",
@@ -1083,8 +952,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "fair_poor_health",
@@ -1103,8 +971,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "difficulty_concentrating",
@@ -1123,8 +990,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "\"Some difficulty\" counts as no, following the Washington Group threshold for functional difficulty; people who skipped the question are left out.",
-   "status": "launch"
+   "method_note": "\"Some difficulty\" counts as no, following the Washington Group threshold for functional difficulty; people who skipped the question are left out."
   },
   {
    "id": "mde_py",
@@ -1143,8 +1009,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mde_severe",
@@ -1163,8 +1028,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "suicide_thoughts",
@@ -1183,8 +1047,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
-   "status": "launch"
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer."
   },
   {
    "id": "suicide_plan",
@@ -1203,8 +1066,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
-   "status": "launch"
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer."
   },
   {
    "id": "suicide_attempt",
@@ -1223,8 +1085,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer.",
-   "status": "launch"
+   "method_note": "When someone skipped the question, SAMHSA filled in a statistically estimated answer."
   },
   {
    "id": "spd_py",
@@ -1243,8 +1104,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "ami_py",
@@ -1263,8 +1123,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis.",
-   "status": "launch"
+   "method_note": "Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis."
   },
   {
    "id": "smi_py",
@@ -1283,8 +1142,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis.",
-   "status": "launch"
+   "method_note": "Estimated from survey answers with a statistical model developed using clinical interviews; it is not a diagnosis."
   },
   {
    "id": "ami_and_sud",
@@ -1303,8 +1161,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": "Mental illness is estimated from survey answers with a statistical model developed using clinical interviews.",
-   "status": "launch"
+   "method_note": "Mental illness is estimated from survey answers with a statistical model developed using clinical interviews."
   },
   {
    "id": "mde_any_treatment",
@@ -1323,8 +1180,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "mh_treatment",
@@ -1340,11 +1196,10 @@
     2023
    ],
    "caveats": [
-    "The mental health treatment questions were redesigned in 2022; this summary measure is available only for 2022 and 2023 in the combined file."
+    "The mental health treatment questions were redesigned in 2022."
    ],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "alcohol_pm",
@@ -1363,8 +1218,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "binge_pm",
@@ -1383,8 +1237,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "marijuana_py",
@@ -1403,8 +1256,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "marijuana_pm",
@@ -1423,8 +1275,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "nicotine_vape_py",
@@ -1442,8 +1293,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "nicotine_vape_pm",
@@ -1461,8 +1311,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "tobacco_or_vape_py",
@@ -1480,8 +1329,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "illicit_py",
@@ -1500,8 +1348,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "sud_py",
@@ -1520,8 +1367,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   },
   {
    "id": "fair_poor_health",
@@ -1540,8 +1386,7 @@
    ],
    "caveats": [],
    "trend_notes": [],
-   "method_note": null,
-   "status": "launch"
+   "method_note": null
   }
  ]
 }

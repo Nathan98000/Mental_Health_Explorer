@@ -10,7 +10,7 @@ export type ExploreSummary = { cell: Cell; population: string; sentence: string 
 export function exploreSummary(catalog: Catalog, shard: EstimateShard, state: Pick<ExploreState, 'cohort' | 'indicator'>): ExploreSummary | null {
   const { cohort, indicator } = state
   const population = withUniverse(cohortInfo(catalog, cohort).phrase, indicator)
-  const cell = findCell(shard, String(EXPLORE_YEAR))
+  const cell = findCell(shard, EXPLORE_YEAR)
   if (!cell) return null
   const level = cell.p === null ? null : { p: cell.p, lo: cell.lo, hi: cell.hi, population, phrase: indicator.phrase }
   return { cell, population, sentence: takeaway({ suppressed: cell.suppressed, reason: cell.reason, level }) }

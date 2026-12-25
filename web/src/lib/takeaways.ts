@@ -10,11 +10,20 @@ export const SUPPRESSED_TAKEAWAY = 'Not enough responses to report this reliably
 export const IMPRECISE_TAKEAWAY = 'This estimate is too imprecise to report reliably.'
 export const SAME_ANSWER_TAKEAWAY = "Everyone surveyed in this group gave the same answer, so this can't be estimated reliably."
 
-/** The suppression note for a cell's reason: too imprecise, an estimate of 0% or 100%, or (the default) too few responses. */
+export type SuppressionKind = 'few' | 'imprecise' | 'same answer'
+
+/** Why a cell is not shown, from the reason in the data: too imprecise, an estimate of 0% or 100%, or (the default) too few responses. */
+export function suppressionKind(reason: string | null | undefined): SuppressionKind {
+  if (reason && /imprecise/i.test(reason)) return 'imprecise'
+  if (reason && /0% or 100%/.test(reason)) return 'same answer'
+  return 'few'
+}
+
+const SUPPRESSION_NOTES: Record<SuppressionKind, string> = { few: SUPPRESSED_TAKEAWAY, imprecise: IMPRECISE_TAKEAWAY, 'same answer': SAME_ANSWER_TAKEAWAY }
+
+/** The note for a cell that is not shown. */
 export function suppressedTakeaway(reason: string | null | undefined): string {
-  if (reason && /imprecise/i.test(reason)) return IMPRECISE_TAKEAWAY
-  if (reason && /0% or 100%/.test(reason)) return SAME_ANSWER_TAKEAWAY
-  return SUPPRESSED_TAKEAWAY
+  return SUPPRESSION_NOTES[suppressionKind(reason)]
 }
 
 /** A 95% interval is "wide" when it spans at least this many points (10)... */

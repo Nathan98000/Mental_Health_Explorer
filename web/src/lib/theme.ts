@@ -5,9 +5,8 @@ export type ChartTheme = {
   ink: string
   ink2: string
   muted: string
-  grid: string
+  /** Gridlines and rules. */
   line: string
-  primary: string
   /** Teal, for every chart that does not compare groups by color. */
   data: string
   /** The groups of a split trend: a color for lines and dots, and a darker one for numbers. */
@@ -16,14 +15,16 @@ export type ChartTheme = {
 
 export type GroupColor = { mark: string; text: string }
 
+/** The font of every drawing, as an SVG attribute: a downloaded image has no stylesheet to take it from. */
+export const SVG_FONT = 'Inter Variable, Inter, system-ui, sans-serif'
+
+/** The values in index.css, for where there is no stylesheet (tests). */
 const FALLBACK: ChartTheme = {
   surface: '#fffdf8',
   ink: '#1e2240',
   ink2: '#4b4f6b',
   muted: '#6b6f86',
-  grid: '#ede6da',
   line: '#ede6da',
-  primary: '#c2410c',
   data: '#0e6e6d',
   groups: [
     { mark: '#dd6f0c', text: '#a84f00' },
@@ -42,9 +43,7 @@ function readTheme(): ChartTheme {
     ink: get('--ink', FALLBACK.ink),
     ink2: get('--ink-2', FALLBACK.ink2),
     muted: get('--muted', FALLBACK.muted),
-    grid: get('--grid', FALLBACK.grid),
     line: get('--line', FALLBACK.line),
-    primary: get('--primary', FALLBACK.primary),
     data: get('--data', FALLBACK.data),
     groups: FALLBACK.groups.map((c, i) => ({ mark: get(`--group-${i + 1}`, c.mark), text: get(`--group-${i + 1}-text`, c.text) })),
   }

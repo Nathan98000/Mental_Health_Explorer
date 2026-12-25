@@ -1,14 +1,13 @@
 /**
  * The web catalog (data/catalog.json, written by python -m pipeline.export_catalog): launch
- * indicators, groups with population phrases, topics and cohorts. Pure helpers only; loading
- * lives in data.ts.
+ * indicators, breakdown groups, topics and cohorts. Pure helpers only; loading lives in data.ts.
  */
 import type { Cohort } from './data'
 
 export type CohortInfo = { id: Cohort; label: string; phrase: string; people: string; ages: string }
 export type Topic = { id: string; label: string }
-export type Level = { id: string; label: string; phrase: string | null }
-export type Group = { id: string; label: string; cohorts: Cohort[]; crosses_only: boolean; phrase: string | null; levels: Level[] }
+export type Level = { id: string; label: string }
+export type Group = { id: string; label: string; cohorts: Cohort[]; levels: Level[] }
 export type Indicator = {
   id: string
   cohort: Cohort
@@ -26,7 +25,6 @@ export type Indicator = {
   trend_notes: string[]
   /** Shown only in the Methods table, such as how the answers were processed. */
   method_note: string | null
-  status: 'launch'
 }
 export type Catalog = { cohorts: CohortInfo[]; topics: Topic[]; groups: Group[]; indicators: Indicator[] }
 
@@ -36,7 +34,7 @@ export const SURVEY_YEARS: readonly number[] = [2021, 2022, 2023, 2024]
 /** The one year the Explore page shows: the survey's latest. */
 export const EXPLORE_YEAR = SURVEY_YEARS[SURVEY_YEARS.length - 1]
 export function isCohort(value: unknown): value is Cohort {
-  return value === 'teen' || value === 'young_adult'
+  return (COHORTS as readonly unknown[]).includes(value)
 }
 
 export function cohortInfo(catalog: Catalog, cohort: Cohort): CohortInfo {
@@ -92,33 +90,12 @@ export function levelsFor(catalog: Catalog, cohort: Cohort, group: Group): Level
   })
 }
 
-/** Standalone breakdown groups for a cohort (groups that exist only in two-way crosses are left out). */
+/** The breakdown groups a cohort has. */
 export function groupsFor(catalog: Catalog, cohort: Cohort): Group[] {
-  return catalog.groups.filter((g) => g.cohorts.includes(cohort) && !g.crosses_only)
+  return catalog.groups.filter((g) => g.cohorts.includes(cohort))
 }
 
-export function findGroup(catalog: Catalog, cohort: Cohort, id: string | null | undefined): Group | undefined {
-  return id ? groupsFor(catalog, cohort).find((g) => g.id === id) : undefined
-}
-
-export function findLevel(catalog: Catalog, cohort: Cohort, group: Group, id: string | null | undefined): Level | undefined {
-  return id ? levelsFor(catalog, cohort, group).find((l) => l.id === id) : undefined
-}
-
-/** Fill a phrase template: {cohort} "teens ages 12–17", {people} "teens", {level} the level label. */
-export function fillTemplate(template: string, values: { cohort: string; people: string; level: string }): string {
-  return template.replace(/\{(cohort|people|level)\}/g, (_, key: keyof typeof values) => values[key])
-}
-
-/** Population wording for takeaways: everyone in the cohort, or one group level. */
-export function populationPhrase(catalog: Catalog, cohort: Cohort, group?: Group | null, level?: Level | null): string {
-  const info = cohortInfo(catalog, cohort)
-  if (!group || !level) return info.phrase
-  const template = level.phrase ?? group.phrase ?? '{cohort} ({level})'
-  return fillTemplate(template, { cohort: info.phrase, people: info.people, level: level.label })
-}
-
-/** Append an indicator's denominator clause to a population phrase: "female teens ages 12–17" + "who had a major depressive episode in the past year". */
+/** Append an indicator's denominator clause to who a share is of: "teens ages 12–17" + "who had a major depressive episode in the past year". */
 export function withUniverse(population: string, indicator: Pick<Indicator, 'universe_phrase'> | null | undefined): string {
   return indicator?.universe_phrase ? `${population} ${indicator.universe_phrase}` : population
 }

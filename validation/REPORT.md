@@ -38,10 +38,9 @@ Result: **passed**.
 
 | Folder | Files | Total | Largest |
 | --- | ---: | ---: | ---: |
-| associations | 2 | 0.34 MB | 224 KB |
 | availability.json | 1 | 0.02 MB | 17 KB |
 | estimates | 58 | 14.85 MB | 334 KB |
-| **all** | 61 | **15.21 MB** | |
+| **all** | 59 | **14.86 MB** | |
 
 Manifest: generated 2026-09-23, pipeline `29bd4d09bf42`, catalog hash `cd4876b86922…`.
 

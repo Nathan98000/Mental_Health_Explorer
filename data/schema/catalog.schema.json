@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Nathan98000/Mental_Health_Explorer/data/schema/catalog.schema.json",
   "title": "Web catalog",
-  "description": "data/catalog.json: the launch indicators, groups (with population phrases), topics and cohorts the website reads. Written by python -m pipeline.export_catalog from catalog/*.yaml.",
+  "description": "data/catalog.json: the launch indicators, breakdown groups, topics and cohorts the website reads. Written by python -m pipeline.export_catalog from catalog/*.yaml.",
   "type": "object",
   "properties": {
     "cohorts": {
@@ -14,8 +14,8 @@
         "properties": {
           "id": { "$ref": "#/$defs/cohort" },
           "label": { "type": "string", "minLength": 1, "description": "Title case, e.g. 'Teens'" },
-          "phrase": { "type": "string", "minLength": 1, "description": "The {cohort} placeholder, e.g. 'teens ages 12–17'" },
-          "people": { "type": "string", "minLength": 1, "description": "The {people} placeholder, e.g. 'teens'" },
+          "phrase": { "type": "string", "minLength": 1, "description": "Who a share is of, e.g. 'teens ages 12–17'" },
+          "people": { "type": "string", "minLength": 1, "description": "The short form, e.g. 'teens'" },
           "ages": { "type": "string", "pattern": "^[0-9]{2}–[0-9]{2}$" }
         },
         "required": ["id", "label", "phrase", "people", "ages"],
@@ -42,8 +42,6 @@
           "id": { "$ref": "#/$defs/slug" },
           "label": { "type": "string", "minLength": 1 },
           "cohorts": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/cohort" } },
-          "crosses_only": { "type": "boolean", "description": "Only in two-way crosses; not a standalone breakdown, so not offered as a population" },
-          "phrase": { "$ref": "#/$defs/nullable_phrase", "description": "Population wording template with {cohort}, {people} and {level}" },
           "levels": {
             "type": "array",
             "minItems": 2,
@@ -51,15 +49,14 @@
               "type": "object",
               "properties": {
                 "id": { "$ref": "#/$defs/slug" },
-                "label": { "type": "string", "minLength": 1 },
-                "phrase": { "$ref": "#/$defs/nullable_phrase", "description": "Replaces the group template for this level" }
+                "label": { "type": "string", "minLength": 1 }
               },
-              "required": ["id", "label", "phrase"],
+              "required": ["id", "label"],
               "additionalProperties": false
             }
           }
         },
-        "required": ["id", "label", "cohorts", "crosses_only", "phrase", "levels"],
+        "required": ["id", "label", "cohorts", "levels"],
         "additionalProperties": false
       }
     },
@@ -76,17 +73,16 @@
           "phrase": { "type": "string", "minLength": 1, "description": "Completes 'About 1 in 7 teens ages 12–17 ...'" },
           "universe_phrase": {
             "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1, "pattern": "^who " }],
-            "description": "Suffix clause naming a restricted denominator, appended to every population phrase ('teens ages 12–17 who had a major depressive episode in the past year'); null when the denominator is the whole cohort"
+            "description": "Suffix clause naming a restricted denominator, appended to the cohort phrase ('teens ages 12–17 who had a major depressive episode in the past year'); null when the denominator is the whole cohort"
           },
           "definition": { "type": "string", "minLength": 1 },
           "source": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "description": "Source variable in the NSDUH public use file" },
           "years": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "integer", "enum": [2021, 2022, 2023, 2024] } },
           "caveats": { "type": "array", "items": { "type": "string", "minLength": 1 } },
           "trend_notes": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Notes for the Trends chart and the Methods table, not for Explore" },
-          "method_note": { "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }], "description": "For the Methods table only, such as how the answers were processed; null when there is nothing to say" },
-          "status": { "type": "string", "enum": ["launch"] }
+          "method_note": { "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }], "description": "For the Methods table only, such as how the answers were processed; null when there is nothing to say" }
         },
-        "required": ["id", "cohort", "topic", "label", "phrase", "universe_phrase", "definition", "source", "years", "caveats", "trend_notes", "method_note", "status"],
+        "required": ["id", "cohort", "topic", "label", "phrase", "universe_phrase", "definition", "source", "years", "caveats", "trend_notes", "method_note"],
         "additionalProperties": false
       }
     }
@@ -95,12 +91,6 @@
   "additionalProperties": false,
   "$defs": {
     "slug": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-    "cohort": { "type": "string", "enum": ["teen", "young_adult"] },
-    "nullable_phrase": {
-      "oneOf": [
-        { "type": "null" },
-        { "type": "string", "minLength": 1, "pattern": "^[^{}]*(\\{(cohort|people|level)\\}[^{}]*)*$" }
-      ]
-    }
+    "cohort": { "type": "string", "enum": ["teen", "young_adult"] }
   }
 }

@@ -1,6 +1,6 @@
 # Data outputs
 
-Small, reviewed outputs from `pipeline/` that the website reads. Generated locally and committed; the
+Small, reviewed outputs from `pipeline/`, for the website. Generated locally and committed; the
 raw NSDUH file is never stored here. Every file is deterministic: re-running the pipeline on the same
 commit produces no diff. `schema/` holds JSON Schemas that CI validates the files against.
 
@@ -19,18 +19,12 @@ commit produces no diff. `schema/` holds JSON Schemas that CI validates the file
   `overall_significant`. Shards stay under 500 KB (`crosses` lists the year sets that keep two-way
   cells if one had to be trimmed). Totals are point estimates only (NSDUH uses an alternative SE method
   for some domains).
-- `associations/{cohort}.json` — (`python -m pipeline.associations`, `schema/associations.schema.json`)
-  for every outcome (depression/suicide, mental illness) × exposure (substance use, school/family/peers,
-  health) in the latest and in all common collected years: the outcome rate among the exposed and the
-  unexposed, their difference with a t test, the unadjusted odds ratio and the odds ratio adjusted for
-  age band, sex, race/ethnicity (5 groups) and poverty, fitted with R `survey::svyglm`
-  (quasibinomial; CI = exp(b ± t50·SE)). Odds ratios are null with a reason when a rate is suppressed
-  or the model fails. `or_matrix`: unadjusted odds ratios for every unordered pair, latest common year.
 - `catalog.json` — (`python -m pipeline.export_catalog`, `schema/catalog.schema.json`) the launch indicators
-  (label, phrase, definition, source variable, years, caveats), groups with their population phrases, topics
-  and cohorts, for the website. CI checks that it matches `catalog/*.yaml`.
+  (label, phrase, definition, source variable, years, notes), breakdown groups, topics and cohorts, for the
+  website. CI checks that it matches `catalog/*.yaml`.
 - `manifest.json` — every file above with its size and SHA-256, the catalog content hash, the pipeline
   git SHA at generation time and the generation date.
 
-The site copies these into `web/public/data/` before `npm run dev` and `npm run build`
-(`web/scripts/sync-data.mjs`).
+Before `npm run dev` and `npm run build`, `web/scripts/sync-data.mjs` writes what the site serves to `web/public/data/`:
+`catalog.json` and `availability.json` as they are, and the estimates without what no page reads (pooled years, two-way
+crosses, standard errors, population totals, pairwise tests; see `web/scripts/trim-estimates.mjs`).
