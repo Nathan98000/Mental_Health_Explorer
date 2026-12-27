@@ -69,7 +69,6 @@ export default function Explore() {
       resolve={resolveExplore}
       cohortPath={exploreCohortPath}
       measurePath={({ cohort, compare }, id) => explorePath(cohort, id, { compare: compare.map((g) => g.id) })}
-      // The card says who the share is out of.
       shows={onExplore}
     >
       {(catalog, state) =>
