@@ -1,5 +1,5 @@
 import { readCatalog } from '../test/fixtures'
-import { findIndicator, indicatorsByTopic, levelsFor, onExplore, shortLabel, withUniverse } from './catalog'
+import { findIndicator, indicatorsByTopic, levelsFor, onExplore, shortLabel, universeClause, withUniverse } from './catalog'
 
 const catalog = readCatalog()
 
@@ -11,6 +11,15 @@ describe('withUniverse', () => {
     expect(withUniverse('teens ages 12–17', findIndicator(catalog, 'teen', 'mde_py'))).toBe('teens ages 12–17')
     expect(findIndicator(catalog, 'teen', 'liked_school')?.universe_phrase).toBe('who attended school in the past year')
     expect(treatment.label).not.toMatch(/\bMDE\b/)
+  })
+})
+
+describe('universeClause', () => {
+  it('says what everyone in a restricted measure has in common, ready to follow "Everyone in this measure"', () => {
+    expect(universeClause(findIndicator(catalog, 'teen', 'mde_any_treatment')!)).toBe('had a major depressive episode in the past year')
+    expect(universeClause(findIndicator(catalog, 'teen', 'mde_py')!)).toBeNull()
+    // The wording relies on every clause starting with "who".
+    for (const i of catalog.indicators) if (i.universe_phrase) expect(i.universe_phrase, i.id).toMatch(/^who (had|attended) /)
   })
 })
 

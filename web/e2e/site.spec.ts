@@ -305,22 +305,99 @@ test('pointing at a dot, or tapping it, gives the exact estimate', async ({ page
   await expect(tip).toHaveCount(0)
 })
 
+test('scrolling past a trend chart does not open or fade anything', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'touch')
+  for (const path of ['trends/teen/mde_py', 'trends/teen/mde_py?split=family_income']) {
+    await page.goto(path)
+    await settled(page)
+    const chart = page.getByTestId('trend-chart')
+    const box = (await chart.boundingBox())!
+    const finger = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: box.x + 150, y }] })
+    const from = box.y + 100
+    await touch('touchStart', from)
+    for (let i = 1; i <= 12; i++) await touch('touchMove', from - i * 18)
+    await touch('touchEnd')
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50)
+    await expect(page.getByTestId('trend-tip')).toHaveCount(0)
+    expect(await chart.locator('[data-group]').evaluateAll((els) => els.map((el) => el.getAttribute('opacity')))).not.toContain('0.2')
+  }
+})
+
+test('on phones choosing a year gives every group its number, and the years are big enough to tap', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
+  // The narrowest phones too, where the years once ran together.
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('trends/teen/mde_py?split=family_income')
+    await settled(page)
+    const key = page.getByRole('list', { name: 'Key' })
+    await expect(key.getByRole('listitem')).toHaveText([/^\$50,000–\$74,999\s*16\.5%$/, /^\$20,000–\$49,999\s*15\.0%$/, /^\$75,000 or more\s*14\.7%$/, /^Less than \$20,000\s*13\.3%$/])
+    const years = page.getByRole('group', { name: 'Year' }).locator('label')
+    const boxes = await years.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right, height: r.height, width: r.width })))
+    expect(boxes).toHaveLength(4)
+    for (const [i, box] of boxes.entries()) {
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+      if (i) expect(box.left).toBeGreaterThanOrEqual(boxes[i - 1].right - 0.5)
+    }
+    await years.filter({ hasText: '2022' }).tap()
+    await expect(page.getByTestId('key-year')).toHaveText('2022')
+    await expect(key).toContainText('23.2%')
+    // Anywhere above a year does the same.
+    await page.locator('[data-testid="trend-chart"] circle[data-year="2021"]').first().tap()
+    await expect(page.getByRole('radio', { name: '2021' })).toBeChecked()
+    await expect(page.getByTestId('trend-tip')).toHaveCount(0)
+    for (const target of [page.getByRole('button', { name: 'Download chart (PNG)' }), page.getByLabel('Split by')]) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await expectNoHorizontalScroll(page)
+    await expectNoAxeViolations(page)
+    await expectTargetSize(page)
+  }
+})
+
+test('a phone on its side keeps the menus folded, so the charts come soon', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
+  await page.setViewportSize({ width: 844, height: 390 })
+  const top = (selector: string) => page.locator(selector).first().evaluate((el) => (el.getBoundingClientRect().top + window.scrollY) / window.innerHeight)
+  await page.goto('trends/teen/mde_py?split=family_income')
+  await settled(page)
+  await expect(page.getByTestId('filters-summary')).toBeVisible()
+  expect(await top('[data-testid="trend-chart"]')).toBeLessThan(1)
+  await expectNoHorizontalScroll(page)
+  await page.goto('explore/teen/mde_py')
+  await settled(page)
+  await expect(page.getByTestId('groups-summary')).toBeVisible()
+  expect(await top('[data-comparison]')).toBeLessThan(2.2)
+  // The charts are as wide as the box above them, and still say that a row can be tapped.
+  const right = (selector: string) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().right)
+  expect(Math.abs((await right('[data-comparison]')) - (await right('details:has([data-testid="groups-summary"])')))).toBeLessThanOrEqual(1)
+  await expect(page.getByText('Tap a row for exact numbers.')).toBeVisible()
+  await expectNoHorizontalScroll(page)
+  await expectNoAxeViolations(page)
+})
+
 test('a suppressed group says "Not shown" and why', async ({ page }, testInfo) => {
   await page.goto('explore/teen/suicide_plan?compare=race_ethnicity')
   await settled(page)
   const row = page.locator('[data-level="nhopi"]')
   await expect(row).toContainText('Not shown')
   const button = row.getByRole('button', { name: 'Not shown' })
-  if (testInfo.project.name.startsWith('mobile')) await button.tap()
+  const mobile = testInfo.project.name.startsWith('mobile')
+  if (mobile) await button.tap()
   else await button.hover()
-  await expect(row.getByRole('tooltip')).toBeVisible()
-  await expect(row.getByRole('tooltip')).toContainText('Everyone surveyed in this group gave the same answer')
+  const note = mobile ? page.locator('[data-detail="nhopi"]') : row.getByRole('tooltip')
+  await expect(note).toBeVisible()
+  await expect(note).toContainText('Everyone surveyed in this group gave the same answer')
+  await expectNoAxeViolations(page)
 })
 
 test('a measure of only some teens says who they are, and which groups differ from them', async ({ page }) => {
   await page.goto('explore/teen/mde_any_treatment')
   await settled(page)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Treatment or medication for depression')
   await expect(page.getByTestId('estimate-of')).toContainText('who had a major depressive episode in the past year')
+  // The picture is seen without the page, so it names them in its title.
+  const { markup } = await downloadedChart(page)
+  expect(markup).toContain('past-year major depressive')
   await expect(page.getByRole('row', { name: /^Male/ })).toContainText('Lower')
   await expect(page.getByRole('row', { name: /^Female/ })).toContainText('Higher')
 })
@@ -351,9 +428,11 @@ test('a downloaded chart carries its titles, the source and the credit, and no 9
   expect(texts.join(' ')).not.toMatch(/988|struggling/)
   expect(texts.join(' ')).not.toMatch(/95%|confidence/)
   // The titles are the page's own: no wording about what went up or down.
-  expect(texts[0]).toBe('Seriously thought about suicide in the past year')
-  expect(texts[1]).toBe('Young adults ages 18–25, 2021–2024')
-  expect(texts.slice(0, 2)).toEqual([await page.getByRole('heading', { level: 1 }).textContent(), await page.locator('figure').getByRole('heading').textContent()])
+  // On a phone's narrower image they may take two lines.
+  const lines = (kind: string) => [...markup.matchAll(new RegExp(`<text[^>]*data-export-${kind}=""[^>]*>([^<]*)</text>`, 'g'))].map((m) => m[1]).join(' ')
+  expect(lines('title')).toBe('Seriously thought about suicide in the past year')
+  expect(lines('subtitle')).toBe('Young adults ages 18–25, 2021–2024')
+  expect([lines('title'), lines('subtitle')]).toEqual([await page.getByRole('heading', { level: 1 }).textContent(), await page.locator('figure').getByRole('heading').textContent()])
   expect(texts.join(' ')).not.toMatch(/\b(fell|rose|up from|down from|no clear change)\b/i)
   expect(texts.slice(-2)).toEqual(['Source: SAMHSA, National Survey on Drug Use and Health (NSDUH)', 'Chart by Nathan Nguyen, X: @NathanDNguyen'])
   expect(markup).not.toMatch(/github|localhost|Mental Health Explorer/i)
@@ -391,6 +470,7 @@ test('Trends offers splits beside the chart, or above it on a phone', async ({ p
 test('Trends ends with About this measure, lined up with the chart', async ({ page }, testInfo) => {
   await page.goto('trends/teen/mde_any_treatment')
   await settled(page)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Treatment or medication for depression')
   const about = page.getByRole('region', { name: 'About this measure' })
   const definition = about.getByText(/^Among teens who had a major depressive episode/)
   await expect(definition).toBeVisible()
@@ -398,6 +478,8 @@ test('Trends ends with About this measure, lined up with the chart', async ({ pa
   await expect(page.locator('figure').getByRole('heading')).toContainText('who had a major depressive episode in the past year')
   await expect(page.getByRole('main')).not.toContainText('Percentages are out of')
   await expect(page.locator('figure').getByRole('listitem')).toHaveCount(0)
+  // The picture is seen without the page, so it keeps the full title.
+  expect((await downloadedChart(page)).markup).toContain('past-year major depressive')
   if (!testInfo.project.name.startsWith('mobile')) {
     const card = (await page.locator('figure').locator('..').boundingBox())!
     expect(Math.abs((await definition.boundingBox())!.x - card.x)).toBeLessThanOrEqual(2)
@@ -630,8 +712,7 @@ test('choosing a row, by its bar or from the keyboard, gives its exact interval'
     await page.locator('tr[data-level="aian"]').getByRole('button').press('Enter')
   }
   await expect(detail).toHaveCount(1)
-  await expect(detail).toContainText('8.4%, 95% confidence interval 4.2% to 16.4%')
-  await expect(detail).toContainText('a direct test against all teens shows a difference')
+  await expect(detail).toHaveText('8.4%, 95% confidence interval 4.2% to 16.4%')
   await expectNoHorizontalScroll(page)
   await expectNoAxeViolations(page)
   await expectTargetSize(page)
@@ -649,28 +730,31 @@ test('chart scales fit the data instead of starting at zero', async ({ page }) =
   await expect(chart.getByText('0%', { exact: true })).toHaveCount(0)
 })
 
-test('the "Not shown" note stays on a phone screen', async ({ page }, testInfo) => {
-  test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
-  await page.goto('explore/teen/suicide_plan?compare=race_ethnicity')
-  await settled(page)
-  // The one to tap is at the right of the screen.
-  await page.locator('[data-level="nhopi"] [data-suppressed="true"]').first().tap()
-  const tooltip = page.getByRole('tooltip')
-  await expect(tooltip).toBeVisible()
-  const box = await tooltip.evaluate((el) => {
-    const r = el.getBoundingClientRect()
-    return { left: r.left, right: r.right, width: window.innerWidth }
-  })
-  expect(box.left).toBeGreaterThanOrEqual(0)
-  expect(box.right).toBeLessThanOrEqual(box.width)
-  await expectNoHorizontalScroll(page)
+test('on touch screens "Not shown" opens under its own row and covers no other', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'touch screen')
+  for (const size of [{ width: 390, height: 844 }, { width: 320, height: 640 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size)
+    await page.goto('explore/teen/suicide_plan?compare=race_ethnicity')
+    await settled(page)
+    // Anywhere in the row will do.
+    await page.locator('tr[data-level="nhopi"] th').tap()
+    const [row, note, next] = await Promise.all(['tr[data-level="nhopi"]', '[data-detail="nhopi"]', 'tr[data-level="asian"]'].map(async (s) => (await page.locator(s).boundingBox())!))
+    expect(note.y, `${size.width}px`).toBeGreaterThanOrEqual(row.y + row.height - 1)
+    expect(next.y, `${size.width}px`).toBeGreaterThanOrEqual(note.y + note.height - 1)
+    await expect(page.getByRole('tooltip')).toHaveCount(0)
+    await expectNoHorizontalScroll(page)
+    await expectTargetSize(page)
+    await page.getByRole('button', { name: 'Not shown' }).tap()
+    await expect(page.locator('[data-detail]')).toHaveCount(0)
+  }
 })
 
-test('a chart downloads as the same wide picture on a phone and a laptop', async ({ page }) => {
+test('a chart downloads as a wide picture on a laptop and a narrow one on a phone, with every group named', async ({ page }, testInfo) => {
   await page.goto('trends/teen/mde_py?split=family_income')
   await settled(page)
   const { width, texts } = await downloadedChart(page)
-  expect(width).toBe(2 * (860 + 24))
+  // Narrow enough to be read at the width of the phone that saved it.
+  expect(width).toBe(2 * ((testInfo.project.name.startsWith('mobile') ? 440 : 860) + 24))
   for (const group of ['Less than $20,000', '$20,000–$49,999', '$50,000–$74,999', '$75,000 or more']) expect(texts).toContain(group)
 })
 

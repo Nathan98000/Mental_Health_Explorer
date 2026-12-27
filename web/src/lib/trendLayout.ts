@@ -4,7 +4,7 @@ import { balanceText } from './exports'
 import { formatShare } from './format'
 import type { TrendRow } from './trends'
 
-/** From this width up, a split chart names each group beside the end of its line; a narrower one leaves the names to the key. */
+/** From this width up, a split chart names each group beside the end of its line; a narrower one leaves the names, and every value but the last, to the key. */
 const NAMES_FROM = 560
 export const NAME_LINE = 17
 
@@ -29,7 +29,7 @@ export type TrendGroup = {
   path: string
   /** Every value, without a split. */
   values: TrendLabel[]
-  /** With a split, only the first and last values are written out, beside the ends of the line. */
+  /** With a split, only the first and last values are written out, beside the ends of the line; on a narrow chart on the page only the last. */
   start: TrendLabel | null
   end: TrendEnd | null
 }
@@ -41,6 +41,9 @@ export type TrendLayout = {
   top: number
   bottom: number
   groups: TrendGroup[]
+  /** The groups with an estimate, as indexes into `groups`, from top to bottom as their lines end. */
+  order: number[]
+  wide: boolean
   /** Whether the group names stand beside the lines. */
   named: boolean
   dot: number
@@ -52,7 +55,7 @@ export type TrendLayout = {
   changeLabelY: number
 }
 
-type Options = { rows: TrendRow[]; series: string[]; years: readonly number[]; width: number; changes?: number[]; /** Taller, for the downloaded image. */ tall?: boolean }
+type Options = { rows: TrendRow[]; series: string[]; years: readonly number[]; width: number; changes?: number[]; /** For the downloaded image: taller, and with the first values on any width, because nothing in it can be tapped. */ image?: boolean }
 
 const YEARS_ROOM = 26
 const CHANGE_ROOM = 20
@@ -68,8 +71,13 @@ const STEEP = 9
 const VALUE_WIDTH = 45
 /** Characters on a line of a group's name, and the average width of one at 13 px. */
 const NAME = { columns: 22, char: 7.5 }
+/** The plot's height on the page: in step with its width, so a drop looks about as steep on a phone as on a computer. */
+const HEIGHT = { share: 0.6, min: 180, max: 280 }
+const IMAGE_HEIGHT = { wide: 320, narrow: 280 }
 /** The least the scale spans, as a share of the highest value, so a small change stays small. */
 const MIN_SPAN = 0.4
+
+const lastPoint = (g: TrendGroup) => g.points[g.points.length - 1]
 
 function drawn(row: TrendRow): row is TrendPoint['row'] {
   return row.p !== null
@@ -110,14 +118,15 @@ function valueY(run: TrendPoint[], i: number, bottom: number): number {
   return y - VALUE_OFF - Math.max(0, rise - STEEP)
 }
 
-export function trendLayout({ rows, series, years, width, changes = [], tall = false }: Options): TrendLayout {
+export function trendLayout({ rows, series, years, width, changes = [], image = false }: Options): TrendLayout {
   const shares = rows.filter(drawn).map((r) => r.p)
   const split = series.length > 1
   const wide = width >= NAMES_FROM
   const named = split && wide
   const dot = wide ? 6 : 5
   const labelGap = wide ? 16 : 12
-  const height = tall ? 320 : wide ? 280 : 230
+  const height = image ? IMAGE_HEIGHT[wide ? 'wide' : 'narrow'] : Math.round(Math.min(HEIGHT.max, Math.max(HEIGHT.min, width * HEIGHT.share)))
+  const starts = split && (wide || image)
   const axis = fitAxis(shares, shares, 6, MIN_SPAN)
   const perPoint = height / (axis.max - axis.min)
   const headroom = (axis.max - 100 * Math.max(0, ...shares)) * perPoint
@@ -131,7 +140,7 @@ export function trendLayout({ rows, series, years, width, changes = [], tall = f
   const left = 13 + 9 * Math.max(...ticks.map((t) => t.label.length))
   const right = width - (split ? labelGap + VALUE_WIDTH + nameWidth : 0)
   const side = Math.min(52, (right - left) * 0.12)
-  const [from, to] = split ? [left + VALUE_WIDTH + dot + 10, right - dot] : [left + side, right - side]
+  const [from, to] = split ? [left + (starts ? VALUE_WIDTH + 10 : 5) + dot, right - dot] : [left + side, right - side]
   const across = (year: number) => (years.length < 2 ? (from + to) / 2 : from + (years.indexOf(year) * (to - from)) / (years.length - 1))
 
   const groups: TrendGroup[] = series.map((name) => {
@@ -155,13 +164,15 @@ export function trendLayout({ rows, series, years, width, changes = [], tall = f
     }
   })
 
-  if (split) {
-    const shown = groups.map((g, i) => ({ g, name: names[i] })).filter(({ g }) => g.points.length)
-    const starts = shown.map(({ g }) => ({ g, p: g.points[0] })).filter(({ p }) => p.row.year === years[0]).sort((a, b) => a.p.y - b.p.y)
-    const startY = spread(starts.map(({ p }) => p.y), starts.map(() => NAME_LINE), top - 8, bottom + 8)
-    starts.forEach(({ g, p }, i) => (g.start = { x: p.x - dot - 7, y: startY[i], value: formatShare(p.row.p) }))
+  const order = groups.flatMap((g, i) => (g.points.length ? [i] : [])).sort((a, b) => lastPoint(groups[a]).y - lastPoint(groups[b]).y)
 
-    const ends = shown.map(({ g, name }) => ({ g, name, p: g.points[g.points.length - 1] })).sort((a, b) => a.p.y - b.p.y)
+  if (split) {
+    const shown = order.map((i) => ({ g: groups[i], name: names[i] }))
+    const firsts = starts ? shown.map(({ g }) => ({ g, p: g.points[0] })).filter(({ p }) => p.row.year === years[0]).sort((a, b) => a.p.y - b.p.y) : []
+    const startY = spread(firsts.map(({ p }) => p.y), firsts.map(() => NAME_LINE), top - 8, bottom + 8)
+    firsts.forEach(({ g, p }, i) => (g.start = { x: p.x - dot - 7, y: startY[i], value: formatShare(p.row.p) }))
+
+    const ends = shown.map(({ g, name }) => ({ g, name, p: lastPoint(g) }))
     const heights = ends.map(({ name }) => Math.max(1, name.length) * NAME_LINE + (named ? 5 : 1))
     const endY = spread(ends.map(({ p }) => p.y), heights, top - 8, bottom + 8)
     ends.forEach(({ g, name, p }, i) => {
@@ -180,6 +191,8 @@ export function trendLayout({ rows, series, years, width, changes = [], tall = f
     top,
     bottom,
     groups,
+    order,
+    wide,
     named,
     dot,
     ticks,

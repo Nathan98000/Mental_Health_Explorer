@@ -43,6 +43,8 @@ export type ExportFrame = {
   title: string
   /** Who and when, e.g. "Teens ages 12–17, by sex, 2021–2024". */
   subtitle?: string
+  /** The groups' colors and names, over a chart that does not name them itself. */
+  key?: { color: string; label: string }[]
   /** Sentences drawn between the chart and the source lines (survey changes, gaps). */
   notes?: string[]
 }
@@ -129,6 +131,16 @@ export function framedSvg(svg: SVGSVGElement, frame: ExportFrame, theme: ChartTh
       y += Math.round(size.subtitle * (i === 0 ? 1.65 : 1.35))
       root.append(svgEl('text', { x: PAD, y, fill: theme.ink, 'font-size': size.subtitle, 'data-export-subtitle': '' }, text))
     })
+  }
+  if (frame.key?.length) {
+    y += 8
+    for (const { color, label } of frame.key) {
+      wrapText(label, columns(13, REGULAR_CHAR) - 3).forEach((text, i) => {
+        y += i === 0 ? 20 : NOTE_LINE
+        if (i === 0) root.append(svgEl('circle', { cx: PAD + 5, cy: y - 4.5, r: 5, fill: color }))
+        root.append(svgEl('text', { x: PAD + 18, y, fill: theme.ink, 'font-size': 13, 'data-export-key': '' }, text))
+      })
+    }
   }
   y += 12
   chart.setAttribute('x', String(CHART_PAD))

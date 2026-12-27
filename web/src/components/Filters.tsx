@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useMediaQuery } from '../lib/useMediaQuery'
+import { ROOMY, useMediaQuery } from '../lib/useMediaQuery'
 import { PhoneDisclosure } from './PhoneDisclosure'
 
 type Props = {
@@ -10,15 +10,15 @@ type Props = {
   children: ReactNode
 }
 
-/** The page's controls: a card from the sm breakpoint up, a collapsed <details> naming the current choice on phones. */
+/** The page's controls: a card where there is room for one, a collapsed <details> naming the current choice on phones, held either way. */
 export function Filters({ summary, resetKey, children }: Props) {
-  const wide = useMediaQuery('(min-width: 640px)')
+  const roomy = useMediaQuery(ROOMY)
   const form = (
     <form className="grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start lg:gap-x-6" onSubmit={(e) => e.preventDefault()} aria-label="Choose what to show">
       {children}
     </form>
   )
-  if (wide) return <div className="mt-6 rounded-3xl bg-surface p-5 ring-1 ring-line">{form}</div>
+  if (roomy) return <div className="mt-6 rounded-3xl bg-surface p-5 ring-1 ring-line">{form}</div>
   return (
     <PhoneDisclosure key={resetKey} title="Change measure or age group" summary={summary} testId="filters-summary" className="mt-5">
       {form}

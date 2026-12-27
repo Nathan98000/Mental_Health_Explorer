@@ -70,9 +70,19 @@ describe('export header', () => {
 })
 
 /** The text of an export's title, subtitle, notes or source lines, its wrapped lines joined back together. */
-function exportText(markup: string, kind: 'title' | 'subtitle' | 'note' | 'source'): string {
+function exportText(markup: string, kind: 'title' | 'subtitle' | 'key' | 'note' | 'source'): string {
   return [...markup.matchAll(new RegExp(`<text[^>]*data-export-${kind}="[^"]*"[^>]*>([^<]*)</text>`, 'g'))].map((m) => m[1].replace(/&amp;/g, '&')).join(' ')
 }
+
+describe('export key', () => {
+  it('names the groups by color over a chart that does not, wrapping a long name', () => {
+    const key = [{ color: '#2f7fd6', label: 'Unemployed' }, { color: '#6a3493', label: 'Other (including students and not in the labor force)' }]
+    const out = exported(chart(), { title: 'T', key })
+    expect(exportText(out, 'key')).toBe('Unemployed Other (including students and not in the labor force)')
+    expect(out.match(/<circle[^>]*r="5"/g)).toHaveLength(2)
+    expect(exported(chart(), { title: 'T' })).not.toContain('data-export-key')
+  })
+})
 
 describe('export notes', () => {
   const notes = ['Not available in 2021.', 'Survey change: Beginning in 2022, the questions were asked of every teen.']

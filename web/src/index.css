@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A phone on its side: wide enough for two columns, with little height to spare. The controls fold up there too (ROOMY in lib/useMediaQuery.ts). */
+@custom-variant sideways (@media (min-width: 640px) and (max-height: 479.98px));
+
 /*
   Design tokens. Every color is defined once here and used by role; the site has a single light
   color scheme (no dark mode).

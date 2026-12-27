@@ -19,6 +19,7 @@ beforeEach(() => {
     'catalog.json': catalog,
     'estimates/teen/mde_py.json': teenMdeShard(),
     'estimates/teen/mh_treatment.json': flatShard('teen', 'mh_treatment', [2022, 2023]),
+    'estimates/teen/mde_any_treatment.json': flatShard('teen', 'mde_any_treatment', [2021, 2022, 2023, 2024]),
   })
 })
 
@@ -37,6 +38,14 @@ describe('Trends page', () => {
     // The definition is only in the section below the chart.
     const definition = main.getByText(catalog.indicators.find((i) => i.cohort === 'teen' && i.id === 'mde_py')!.definition)
     expect(definition.closest('section')).toBe(screen.getByRole('region', { name: 'About this measure' }))
+  })
+  it('says who a restricted measure is about over the chart, not in the page heading', async () => {
+    renderAt('/trends/teen/mde_any_treatment')
+    const figure = within(await screen.findByRole('figure'))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Treatment or medication for depression$/)
+    expect(figure.getByRole('heading', { level: 2 })).toHaveTextContent(/^Teens ages 12–17 who had a major depressive episode in the past year, 2021–2024$/)
+    // The tab is seen without the page, so its title is the full one.
+    expect(document.title).toMatch(/^Trends: Treatment or medication for depression \(teens with a past-year major depressive episode\)/)
   })
   it('offers measures by topic instead of one long list, those without 2024 included', async () => {
     renderAt('/trends/teen/mde_py')

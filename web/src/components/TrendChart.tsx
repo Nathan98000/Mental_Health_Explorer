@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { formatPct } from '../lib/format'
 import { groupColors, useChartTheme } from '../lib/theme'
 import { NAME_LINE, trendLayout } from '../lib/trendLayout'
@@ -6,6 +6,7 @@ import type { Annotation, TrendRow } from '../lib/trends'
 import { useElementWidth } from '../lib/useElementWidth'
 import { DownloadPng } from './DownloadPng'
 import { TrendPlot } from './TrendPlot'
+import { YearPicker } from './YearPicker'
 
 type Props = {
   /** The heading over the chart: who, by what, and when. */
@@ -24,12 +25,16 @@ type Props = {
   download: { filename: string; notes?: string[] }
 }
 
-/** The downloaded image is always this wide, whatever screen it is saved from. */
-const EXPORT_WIDTH = 860
+/** The downloaded image has the shape of the chart on the screen: wide, or narrow enough to read on the phone that saved it. */
+const IMAGE_WIDTH = { wide: 860, narrow: 440 }
 /** Half the widest tooltip, which keeps it inside the chart. */
 const TIP_HALF = 128
 
-/** The trend chart with its heading, key, notes and download. Pointing at a dot, or tapping it, gives the exact estimate. */
+/**
+ * The trend chart with its heading, key, notes and download. Pointing at a dot, or tapping it, gives the exact estimate. A
+ * phone has no room for the names of groups beside their lines, and its dots are too close together to tap: there a year is
+ * chosen, by its button or anywhere above it, and the key gives every group's exact estimate for it.
+ */
 export function TrendChart({ title, measure, rows, series, years, annotations = [], notes = [], download }: Props) {
   const theme = useChartTheme()
   const box = useRef<HTMLDivElement>(null)
@@ -38,18 +43,30 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
   const ids = { heading: useId(), notes: useId() }
   const changes = useMemo(() => [...new Set(annotations.map((a) => a.year))], [annotations])
   const layout = useMemo(() => trendLayout({ rows, series, years, width: Math.max(width, 260), changes }), [rows, series, years, width, changes])
-  const forExport = useMemo(() => trendLayout({ rows, series, years, width: EXPORT_WIDTH, changes, tall: true }), [rows, series, years, changes])
+  const forExport = useMemo(() => trendLayout({ rows, series, years, width: IMAGE_WIDTH[layout.wide ? 'wide' : 'narrow'], changes, image: true }), [rows, series, years, changes, layout.wide])
+  const [chosen, setChosen] = useState<number | null>(null)
   const [active, setActive] = useState<{ series: string; year: number } | null>(null)
   const points = layout.groups.flatMap((g) => g.points)
+  const split = series.length > 1
   const tip = points.find((p) => p.row.series === active?.series && p.row.year === active.year) ?? null
 
-  const split = series.length > 1
   const colors = groupColors(theme, series.length)
   const label = `${measure}: ${title}`
+  const byYear = split && !layout.wide && layout.order.length > 0
+  // The latest year until another is chosen; the choice carries over to the next split or measure that has the year.
+  const year = chosen !== null && years.includes(chosen) ? chosen : years[years.length - 1]
+  const valueOf = (y: number, name: string) => {
+    const row = rows.find((r) => r.year === y && r.series === name)
+    return row && row.p !== null ? formatPct(row.p, 1) : row?.suppressed ? 'Not shown' : 'Not available'
+  }
 
-  const point = (event: PointerEvent<HTMLDivElement>) => {
+  const point = (event: MouseEvent<HTMLDivElement>) => {
     const frame = event.currentTarget.getBoundingClientRect()
     const [x, y] = [event.clientX - frame.left, event.clientY - frame.top]
+    if (byYear) {
+      setChosen(layout.years.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).year)
+      return
+    }
     // A label beside the lines stands for the last dot of its line.
     const spots = layout.groups.flatMap((g) => [
       ...g.points.map((p) => ({ p, d: Math.hypot(p.x - x, (p.y - y) / 2) })),
@@ -68,22 +85,39 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
     return () => document.removeEventListener('pointerdown', close)
   }, [tip])
 
+  // The key goes along where the lines carry no names.
+  const exportKey = split && !forExport.named ? forExport.order.map((i) => ({ color: colors[i].mark, label: series[i] })) : []
   const exportNotes = [...annotations.map((a) => `Survey change: ${a.label}`), ...notes, ...(download.notes ?? [])]
   return (
     <figure className="m-0" aria-labelledby={ids.heading} aria-describedby={notes.length || annotations.length ? ids.notes : undefined}>
       <h2 id={ids.heading} className="m-0 font-display text-h2 font-bold text-ink">{title.split(/(\d+–\d+)/).map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part))}</h2>
-      {split && !layout.named ? (
-        <ul className="mt-2 mb-0 flex list-none flex-wrap items-center gap-x-5 gap-y-1 p-0 text-sm text-ink" aria-label="Key">
-          {layout.groups.map((g, i) => (g.points.length ? (
-            <li key={g.series} className="flex items-baseline gap-2">
-              <span className="size-2.5 shrink-0 rounded-full" style={{ background: colors[i].mark }} aria-hidden="true" />
-              {g.series}
-            </li>
-          ) : null))}
-        </ul>
+      {byYear ? (
+        <div className="mt-2 text-sm">
+          <p className="m-0 flex flex-wrap justify-between gap-x-4 text-ink-2"><strong className="font-semibold text-ink" data-testid="key-year">{year}</strong> Tap a year for its numbers</p>
+          {/* In the order of the lines' ends, so a name can be matched to its line by more than its color. */}
+          <ul className="mt-1 mb-0 grid list-none grid-cols-[minmax(0,1fr)_max-content] gap-x-4 gap-y-1 p-0 text-ink" aria-label="Key">
+            {layout.order.map((i) => (
+              <li key={series[i]} className="col-span-2 grid grid-cols-subgrid">
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: colors[i].mark }} aria-hidden="true" />
+                  {series[i]}
+                </span>
+                <strong className="tabular text-right font-bold" style={{ color: colors[i].text }}>{valueOf(year, series[i])}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
-      <div ref={box} data-testid="trend-chart" className="relative mt-3" onPointerMove={point} onPointerDown={point} onPointerLeave={(e) => (e.pointerType === 'mouse' ? setActive(null) : undefined)}>
-        <TrendPlot layout={layout} label={label} theme={theme} active={tip} />
+      {/* A tap is a click, which a finger that only scrolls past never makes. */}
+      <div
+        ref={box}
+        data-testid="trend-chart"
+        className="relative mt-3"
+        onClick={point}
+        onPointerMove={(e) => (e.pointerType === 'mouse' && !byYear ? point(e) : undefined)}
+        onPointerLeave={(e) => (e.pointerType === 'mouse' ? setActive(null) : undefined)}
+      >
+        <TrendPlot layout={layout} label={label} theme={theme} active={tip} picked={byYear ? year : undefined} />
         {tip ? (
           <div
             data-testid="trend-tip"
@@ -95,6 +129,8 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
           </div>
         ) : null}
       </div>
+      {/* Over the room the drawing leaves for its years. */}
+      {byYear ? <div className="-mt-5"><YearPicker years={layout.years} value={year} onChange={setChosen} /></div> : null}
       {/* The same numbers for screen readers. */}
       <div className="sr-only">
         <table>
@@ -106,13 +142,10 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
             </tr>
           </thead>
           <tbody>
-            {years.map((year) => (
-              <tr key={year}>
-                <th scope="row">{year}</th>
-                {series.map((s) => {
-                  const row = rows.find((r) => r.year === year && r.series === s)
-                  return <td key={s}>{row && row.p !== null ? formatPct(row.p, 1) : row?.suppressed ? 'Not shown' : 'Not available'}</td>
-                })}
+            {years.map((y) => (
+              <tr key={y}>
+                <th scope="row">{y}</th>
+                {series.map((s) => <td key={s}>{valueOf(y, s)}</td>)}
               </tr>
             ))}
           </tbody>
@@ -133,7 +166,7 @@ export function TrendChart({ title, measure, rows, series, years, annotations = 
         <DownloadPng
           getSvg={() => exportRef.current}
           filename={download.filename}
-          frame={{ title: measure, subtitle: title, notes: exportNotes }}
+          frame={{ title: measure, subtitle: title, key: exportKey, notes: exportNotes }}
         />
       </div>
     </figure>

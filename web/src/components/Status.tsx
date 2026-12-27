@@ -5,7 +5,7 @@ const VARIANTS = {
   /** A plain status box. */
   box: 'mt-5 rounded-2xl bg-surface p-6 ring-1 ring-line',
   /** The estimate card on Explore. */
-  card: 'min-h-[28rem] rounded-2xl bg-surface p-5 ring-1 ring-line sm:min-h-[39rem] sm:p-8 lg:min-h-[19.5rem]',
+  card: 'min-h-[28rem] rounded-2xl bg-surface p-5 ring-1 ring-line sm:min-h-[39rem] sm:p-8 sideways:min-h-[17rem] lg:min-h-[19.5rem]',
   /** The chart inside the trend card: heading, plot and download. */
   chart: 'min-h-[24rem]',
 } as const

@@ -27,9 +27,9 @@ export function EstimateCard({ year, cell, population, sentence, children }: Pro
   const picture = !suppressed && !wide
   return (
     <article className={`overflow-hidden ${RAISED_CARD}`} aria-label="Estimate">
-      <div className={picture ? 'grid lg:grid-cols-2' : ''}>
+      <div className={picture ? 'grid sideways:grid-cols-2 lg:grid-cols-2' : ''}>
         {/* A little above the middle, which keeps the number high on a laptop screen. */}
-        <div className={`min-w-0 p-5 sm:p-8 ${picture ? 'lg:self-center lg:pt-5 lg:pb-11' : ''}`}>
+        <div className={`min-w-0 p-5 sm:p-8 sideways:p-5 ${picture ? 'sideways:self-center lg:self-center lg:pt-5 lg:pb-11' : ''}`}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {/* The number has the color of the filled figures beside it. */}
             <p
@@ -51,7 +51,7 @@ export function EstimateCard({ year, cell, population, sentence, children }: Pro
           <p className="m-0 mt-3 text-lede text-ink">{sentence}</p>
         </div>
         {picture ? (
-          <div className="flex min-w-0 flex-col items-start justify-center gap-y-4 bg-data/8 p-5 sm:p-8 lg:py-6" data-testid="people-chart">
+          <div className="flex min-w-0 flex-col items-start justify-center gap-y-4 bg-data/8 p-5 sm:p-8 sideways:p-5 lg:py-6" data-testid="people-chart">
             <PeopleChart p={cell.p as number} population={population} />
             {children}
           </div>

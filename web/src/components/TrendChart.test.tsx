@@ -79,11 +79,72 @@ describe('TrendChart', () => {
     fireEvent.pointerLeave(svg.parentElement!, { pointerType: 'mouse' })
     expect(screen.queryByTestId('trend-tip')).not.toBeInTheDocument()
   })
+  it('opens on a tap, and not when a finger only scrolls past', () => {
+    const svg = renderChart()
+    const dot = svg.querySelector('circle')!
+    const at = { clientX: Number(dot.getAttribute('cx')), clientY: Number(dot.getAttribute('cy')), pointerType: 'touch' }
+    fireEvent.pointerDown(svg, at)
+    fireEvent.pointerMove(svg, at)
+    fireEvent.pointerCancel(svg, at)
+    expect(screen.queryByTestId('trend-tip')).not.toBeInTheDocument()
+    fireEvent.click(svg, at)
+    expect(screen.getByTestId('trend-tip')).toHaveTextContent('2021: 20.5%')
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByTestId('trend-tip')).not.toBeInTheDocument()
+  })
   it('has the same numbers as a table for screen readers', () => {
     renderChart({ title: 'By sex', rows: [...bySex.slice(0, 4), ...rowsOf('Female', [0.3, null, 0.28, 0.22])], series: ['Male', 'Female'] })
     const table = screen.getByRole('table', { name: 'Depression: By sex' })
     expect(table.parentElement).toHaveClass('sr-only')
     expect(within(table).getByRole('row', { name: /^2021/ })).toHaveTextContent('12.0%')
     expect(within(table).getByRole('row', { name: /^2022/ })).toHaveTextContent('Not shown')
+  })
+})
+
+describe('TrendChart on a phone', () => {
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', class {
+      callback: ResizeObserverCallback
+      constructor(callback: ResizeObserverCallback) {
+        this.callback = callback
+      }
+      observe() {
+        this.callback([{ contentRect: { width: 326 } } as ResizeObserverEntry], this as unknown as ResizeObserver)
+      }
+      disconnect() {}
+    })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const key = () => within(screen.getByRole('list', { name: 'Key' })).getAllByRole('listitem').map((li) => li.textContent)
+
+  it('gives every group of the latest year in the key, in the order of the lines', () => {
+    const svg = renderChart({ title: 'By sex', rows: bySex, series: ['Male', 'Female'] })
+    expect(svg.querySelector('[data-name]')).toBeNull()
+    expect(screen.getByRole('radio', { name: '2024' })).toBeChecked()
+    expect(screen.getByTestId('key-year')).toHaveTextContent('2024')
+    expect(key()).toEqual(['Female22.0%', 'Male8.2%'])
+  })
+  it('gives another year when it is chosen, by its button or by tapping above it, without a pop-up', () => {
+    const svg = renderChart({ title: 'By sex', rows: bySex, series: ['Male', 'Female'] })
+    fireEvent.click(screen.getByRole('radio', { name: '2021' }))
+    expect(key()).toEqual(['Female30.0%', 'Male12.0%'])
+    const second = svg.querySelector('circle[data-year="2022"]')!
+    fireEvent.click(svg, { clientX: Number(second.getAttribute('cx')) + 9, clientY: 20 })
+    expect(screen.getByRole('radio', { name: '2022' })).toBeChecked()
+    expect(screen.getByTestId('key-year')).toHaveTextContent('2022')
+    expect(key()).toEqual(['Female28.0%', 'Male11.0%'])
+    expect(svg.querySelector('[data-picked]')).toHaveAttribute('data-picked', '2022')
+    expect(screen.queryByTestId('trend-tip')).not.toBeInTheDocument()
+  })
+  it('says "Not shown" in the key for a year without an estimate', () => {
+    renderChart({ title: 'By sex', rows: [...bySex.slice(0, 4), ...rowsOf('Female', [0.3, null, 0.28, 0.22])], series: ['Male', 'Female'] })
+    fireEvent.click(screen.getByRole('radio', { name: '2022' }))
+    expect(key()).toEqual(['FemaleNot shown', 'Male11.0%'])
+  })
+  it('has no years to choose without a split, where every value is written', () => {
+    const svg = renderChart()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Key' })).not.toBeInTheDocument()
+    expect(svg).toHaveTextContent('2021')
   })
 })

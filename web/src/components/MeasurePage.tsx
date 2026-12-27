@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { cohortInfo, topicLabel, type Catalog, type Indicator } from '../lib/catalog'
+import { cohortInfo, shortLabel, topicLabel, type Catalog, type Indicator } from '../lib/catalog'
 import type { Cohort } from '../lib/data'
 import type { Resolved } from '../lib/routes'
 import { useCatalog } from '../lib/useCatalog'
@@ -48,12 +48,13 @@ export function MeasurePage<T extends { cohort: Cohort; indicator: Indicator }>(
   const { cohort, indicator } = state
   const info = cohortInfo(catalog.data, cohort)
   const carried = (location.state as { notices?: string[] } | null)?.notices ?? []
+  // The heading is the short name, since each page says who a measure covers beside its numbers. The tab's title is seen without the page, so it has the full one.
   // No keys: the measure picker stays in place, and keeps the keyboard's position, when the measure changes.
   return (
     <>
       <DocumentTitle title={`${titlePrefix}${indicator.label} · ${info.label}`} />
       <Notices items={resolved.notices.length ? resolved.notices : carried} />
-      <h1 className="m-0 font-display text-h1 font-extrabold tracking-tight text-ink">{indicator.label}</h1>
+      <h1 className="m-0 font-display text-h1 font-extrabold tracking-tight text-ink">{shortLabel(indicator)}</h1>
       <Filters summary={`${info.label} · ${topicLabel(catalog.data, indicator.topic)}`} resetKey={`${cohort}/${indicator.id}`}>
         <div className="min-w-0">
           <span className="mb-1 block text-sm font-semibold text-ink-2">Age group</span>

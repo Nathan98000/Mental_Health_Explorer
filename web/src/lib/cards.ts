@@ -8,5 +8,5 @@ export const LINK_STRETCH = 'text-ink no-underline after:absolute after:inset-0 
 /** The card a page's main chart stands on. */
 export const RAISED_CARD = 'rounded-2xl bg-surface shadow-[0_2px_0_var(--line),0_12px_32px_-18px_rgba(30,34,64,0.35)] ring-1 ring-line'
 
-/** The small rounded button under a chart. */
-export const SMALL_BUTTON = 'rounded-full border border-line bg-surface px-3 py-1 text-sm font-medium text-ink-2 hover:bg-surface-tint hover:text-ink'
+/** The small rounded button under a chart. Taller below the lg breakpoint, for fingers. */
+export const SMALL_BUTTON = 'rounded-full border border-line bg-surface px-3 py-1 max-lg:min-h-11 max-lg:px-4 text-sm font-medium text-ink-2 hover:bg-surface-tint hover:text-ink'

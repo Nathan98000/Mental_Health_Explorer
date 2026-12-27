@@ -52,7 +52,23 @@ describe('trendLayout', () => {
     expect(layoutAt(744).named).toBe(true)
     const phone = layoutAt(311)
     expect(phone.named).toBe(false)
-    expect(phone.groups.every((g) => g.end?.name.length === 0 && g.start && g.end.value)).toBe(true)
+    expect(phone.groups.every((g) => g.end?.name.length === 0 && g.end.value)).toBe(true)
+  })
+  it('gives most of a phone to the lines: no first values there, except in the image, where nothing can be tapped', () => {
+    for (const width of [326, 256]) {
+      const { groups, years, height, left } = layoutAt(width)
+      expect(groups.every((g) => g.start === null)).toBe(true)
+      expect(years[3].x - years[0].x).toBeGreaterThan(width * 0.55)
+      expect(years[1].x - years[0].x).toBeGreaterThanOrEqual(44)
+      expect(years[0].x).toBeGreaterThan(left)
+      expect(height).toBeLessThan(layoutAt(744).height)
+    }
+    const image = trendLayout({ rows: four, series: NAMES, years: YEARS, width: 440, image: true })
+    expect(image.groups.map((g) => g.start?.value)).toEqual(['20%', '22%', '24%', '26%'])
+  })
+  it('orders the groups as their lines end, without those that have no estimate', () => {
+    expect(layoutAt(326).order).toEqual([3, 2, 1, 0])
+    expect(layoutAt(326, ['Male', 'Female'], [...rowsOf('Male', [null, null, null, null]), ...apart.slice(4)]).order).toEqual([1])
   })
   it('keeps the labels beside the lines apart and in the order of the lines', () => {
     for (const width of [744, 311]) {

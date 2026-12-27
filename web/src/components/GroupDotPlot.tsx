@@ -4,7 +4,8 @@ import type { Cell } from '../lib/data'
 import { formatPct, formatRange, formatShare } from '../lib/format'
 import { axisLabel, type Axis } from '../lib/axis'
 import { reported, roundsAlike } from '../lib/groups'
-import { intervalNote, type VsOverallKind } from '../lib/takeaways'
+import { suppressedTakeaway, type VsOverallKind } from '../lib/takeaways'
+import { MOUSE, useMediaQuery } from '../lib/useMediaQuery'
 import { SuppressedValue } from './SuppressedValue'
 
 /** One level of a group: its estimate and how it differs from everyone (null when it was not tested). */
@@ -58,12 +59,13 @@ const OVER_LINES = 'max-sm:box-decoration-clone max-sm:bg-surface max-sm:py-0.5'
 /**
  * One group's chart. Every level is a row: its estimate as a dot, its 95% interval as a bar, the number, and whether it
  * differs from everyone (only when both tests say so). Everyone comes first and is also the line down the plot. Choosing a
- * row opens its exact numbers under it.
+ * row opens its exact numbers under it or, on a touch screen, why there are none.
  */
 export function GroupDotPlot({ group, rows, overall, everyone, versus, scale, precise, first }: Props) {
   const id = useId()
   const titleId = `${id}-title`
   const [open, setOpen] = useState<string | null>(null)
+  const mouse = useMediaQuery(MOUSE)
   const { min, max, ticks } = scale
   const at = (pct: number) => `${((pct - min) * 100) / (max - min)}%`
   const pos = (p: number) => at(p * 100)
@@ -90,12 +92,14 @@ export function GroupDotPlot({ group, rows, overall, everyone, versus, scale, pr
 
   const row = (key: string, label: ReactNode, cell: Cell | undefined, { bold = false, decimal, kind, className = '', ...attrs }: { bold?: boolean; decimal: boolean; kind: VsOverallKind | null; className?: string } & Record<`data-${string}`, string | undefined>) => {
     const shown = reported(cell)
-    const isOpen = shown && open === key
+    // With a mouse, "Not shown" has a note of its own instead (SuppressedValue).
+    const opens = shown || (!mouse && cell !== undefined)
+    const isOpen = opens && open === key
     const detailId = `${id}-${key}`
-    // The whole row can be tapped. The number in it is the button, so the keyboard and screen readers have one too; its clicks end up here.
-    const onClick = shown ? () => setOpen(isOpen ? null : key) : undefined
-    const tappable = shown ? 'group/row cursor-pointer' : ''
-    const why = shown && reported(overall) ? intervalNote(kind, cell.lo, cell.hi, overall.p, versus) : null
+    // The whole row can be tapped. The number in it, or "Not shown", is the button, so the keyboard and screen readers have one too; its clicks end up here.
+    const onClick = opens ? () => setOpen(isOpen ? null : key) : undefined
+    const tappable = opens ? 'group/row cursor-pointer' : ''
+    const expands = { type: 'button', 'aria-expanded': isOpen, 'aria-controls': isOpen ? detailId : undefined } as const
     return (
       <Fragment key={key}>
         <tr className={`${tappable} ${className}`} onClick={onClick} {...attrs}>
@@ -108,7 +112,7 @@ export function GroupDotPlot({ group, rows, overall, everyone, versus, scale, pr
           {shown ? (
             <>
               <td className={`tabular whitespace-nowrap py-1.5 pr-2 align-top max-sm:pb-0.5 max-sm:text-right sm:align-middle ${bold ? 'font-bold' : ''}`}>
-                <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? detailId : undefined} className="-my-0.5 inline-flex min-h-6 min-w-6 cursor-pointer items-center rounded decoration-dotted underline-offset-4 group-hover/row:underline max-sm:bg-surface max-sm:pl-1">
+                <button {...expands} className="-my-0.5 inline-flex min-h-6 min-w-6 cursor-pointer items-center rounded decoration-dotted underline-offset-4 group-hover/row:underline max-sm:bg-surface max-sm:pl-1">
                   {decimal ? formatPct(cell.p, 1) : formatShare(cell.p)}
                   <span className="sr-only"> (95% confidence interval {formatRange(cell.lo, cell.hi)})</span>
                 </button>
@@ -119,7 +123,15 @@ export function GroupDotPlot({ group, rows, overall, everyone, versus, scale, pr
             </>
           ) : (
             <td colSpan={2} className="py-1.5 align-top max-sm:text-right sm:align-middle">
-              <span className="-my-0.5 inline-flex max-sm:bg-surface max-sm:pl-1">{cell ? <SuppressedValue reason={cell.reason} /> : <span className="whitespace-nowrap text-muted">Not available</span>}</span>
+              <span className="-my-0.5 inline-flex max-sm:bg-surface max-sm:pl-1">
+                {!cell ? (
+                  <span className="whitespace-nowrap text-muted">Not available</span>
+                ) : mouse ? (
+                  <SuppressedValue reason={cell.reason} />
+                ) : (
+                  <button {...expands} className="inline-flex min-h-6 cursor-pointer items-center whitespace-nowrap rounded text-ink-2 underline decoration-dotted underline-offset-4">Not shown</button>
+                )}
+              </span>
             </td>
           )}
         </tr>
@@ -138,8 +150,11 @@ export function GroupDotPlot({ group, rows, overall, everyone, versus, scale, pr
             <td className="hidden sm:table-cell" />
             <td colSpan={3} className="pb-3 text-sm text-ink-2">
               <div className="rounded-xl bg-surface-cool px-3 py-2">
-                <strong className="font-semibold text-ink">{formatPct(cell.p, 1)}</strong>, 95% confidence interval <span className="whitespace-nowrap">{formatRange(cell.lo, cell.hi)}</span>
-                {why ? <span className="mt-1 block">{why}</span> : null}
+                {shown ? (
+                  <>
+                    <strong className="font-semibold text-ink">{formatPct(cell.p, 1)}</strong>, 95% confidence interval <span className="whitespace-nowrap">{formatRange(cell.lo, cell.hi)}</span>
+                  </>
+                ) : suppressedTakeaway(cell?.reason)}
               </div>
             </td>
           </tr>

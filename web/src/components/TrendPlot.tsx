@@ -9,6 +9,8 @@ type Props = {
   theme: ChartTheme
   /** The point under the pointer, drawn larger; the other groups step back. */
   active?: TrendPoint | null
+  /** The year chosen under the chart: a rule through its dots, which are drawn larger. The page writes the years itself then, as the controls. */
+  picked?: number
   ref?: Ref<SVGSVGElement>
 }
 
@@ -19,7 +21,7 @@ const RIM = { paintOrder: 'stroke', strokeWidth: 4, strokeLinejoin: 'round' } as
  * The drawing itself: every estimate as a dot, joined by a line in the group's color. Used on the page and, at a fixed size,
  * for the downloaded image, so colors are values and not CSS variables.
  */
-export function TrendPlot({ layout, label, theme, active, ref }: Props) {
+export function TrendPlot({ layout, label, theme, active, picked, ref }: Props) {
   const { width, height, left, right, top, bottom, groups, ticks, axis, years, changes, changeLabelY, dot } = layout
   const colors = groupColors(theme, groups.length)
   const faded = (series: string) => (active && active.row.series !== series ? 0.2 : 1)
@@ -43,7 +45,10 @@ export function TrendPlot({ layout, label, theme, active, ref }: Props) {
           <text x={left - 8} y={t.y} dy="0.35em" textAnchor="end" fill={theme.muted}>{t.label}</text>
         </g>
       ))}
-      {years.map(({ year, x }) => <text key={year} x={x} y={bottom + 20} textAnchor="middle" fill={theme.ink2}>{year}</text>)}
+      {years.map(({ year, x }) => {
+        if (picked === undefined) return <text key={year} x={x} y={bottom + 20} textAnchor="middle" fill={theme.ink2}>{year}</text>
+        return year === picked ? <line key={year} data-picked={year} x1={x} x2={x} y1={top} y2={bottom + 8} stroke={theme.muted} /> : null
+      })}
       {changes.map((x) => (
         <g key={x}>
           <line data-survey-change="" x1={x} x2={x} y1={changeLabelY + 6} y2={bottom} stroke={theme.muted} strokeDasharray="4 3" />
@@ -55,7 +60,7 @@ export function TrendPlot({ layout, label, theme, active, ref }: Props) {
           <path data-line="" d={g.path} fill="none" stroke={colors[i].mark} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
           <g fill={colors[i].mark} stroke={theme.surface} strokeWidth={2}>
             {g.points.map((p) => (
-              <circle key={p.row.year} data-year={p.row.year} cx={p.x} cy={p.y} r={p === active ? dot + 2 : dot} />
+              <circle key={p.row.year} data-year={p.row.year} cx={p.x} cy={p.y} r={p === active || p.row.year === picked ? dot + 2 : dot} />
             ))}
           </g>
           <g fill={colors[i].text} stroke={theme.surface} fontSize={15} fontWeight={700} style={RIM}>

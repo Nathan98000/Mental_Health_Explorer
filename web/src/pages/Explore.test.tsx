@@ -204,7 +204,7 @@ describe('group comparisons', () => {
     fireEvent.click(box('Race and ethnicity'))
     expect(screen.queryByRole('button', { name: /^Chart added below/ })).not.toBeInTheDocument()
   })
-  it('opens the exact numbers of one row at a time, and says why a bar and its label can disagree', async () => {
+  it('opens the exact numbers of one row at a time, and nothing else', async () => {
     const data = makeShard('teen', 'mde_py', [2021, 2022, 2023, 2024], [
       { year: 2024, p: 0.148, lo: 0.138, hi: 0.16 },
       { year: 2024, group: 'sex', level: 'male', p: 0.084, lo: 0.042, hi: 0.164 },
@@ -220,14 +220,40 @@ describe('group comparisons', () => {
     fireEvent.click(number(/^Male/))
     expect(number(/^Male/)).toHaveAttribute('aria-expanded', 'true')
     const detail = document.getElementById(number(/^Male/).getAttribute('aria-controls')!)!
-    expect(detail).toHaveTextContent('8.4%, 95% confidence interval 4.2% to 16.4%')
-    expect(detail).toHaveTextContent('The bar crosses the line, but a direct test against all teens shows a difference.')
+    // Male is Lower though its bar crosses the line; the row doesn't go into that.
+    expect(detail).toHaveTextContent(/^8\.4%, 95% confidence interval 4\.2% to 16\.4%$/)
     // Anywhere in the row will do, and the other row closes.
     fireEvent.click(sex.getByRole('rowheader', { name: 'Female' }))
     expect(number(/^Male/)).toHaveAttribute('aria-expanded', 'false')
     expect(document.querySelectorAll('[data-detail]')).toHaveLength(1)
     expect(document.querySelector('[data-detail="female"]')).toHaveTextContent(/^21\.6%, 95% confidence interval 20\.0% to 23\.0%$/)
     fireEvent.click(number(/^Female/))
+    expect(document.querySelectorAll('[data-detail]')).toHaveLength(0)
+  })
+  it('on a touch screen opens why a number is missing under its row, like the numbers', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query !== '(pointer: fine)', addEventListener: () => {}, removeEventListener: () => {} }))
+    const data = makeShard('teen', 'mde_py', [2021, 2022, 2023, 2024], [
+      { year: 2024, p: 0.148, lo: 0.138, hi: 0.16 },
+      { year: 2024, group: 'sex', level: 'male', p: null, reason: 'estimate is too imprecise' },
+      { year: 2024, group: 'sex', level: 'female', p: 0.216, lo: 0.2, hi: 0.23 },
+    ])
+    mockData({ 'catalog.json': catalog, 'estimates/teen/mde_py.json': data })
+    renderAt('/explore/teen/mde_py?compare=sex')
+    const sex = within(await screen.findByRole('table', { name: 'By sex' }))
+    const button = sex.getByRole('button', { name: 'Not shown' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(sex.queryByRole('tooltip', { hidden: true })).not.toBeInTheDocument()
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    const detail = document.getElementById(button.getAttribute('aria-controls')!)!
+    expect(detail).toHaveTextContent(/^This estimate is too imprecise to report reliably\.$/)
+    expect(sex.getByRole('row', { name: /^Male/ }).nextElementSibling).toBe(detail)
+    // One row at a time, whichever kind, and anywhere in the row will do.
+    fireEvent.click(sex.getByRole('rowheader', { name: 'Female' }))
+    expect(document.querySelectorAll('[data-detail]')).toHaveLength(1)
+    fireEvent.click(sex.getByRole('rowheader', { name: 'Male' }))
+    expect(document.querySelector('[data-detail="male"]')).toBeInTheDocument()
+    fireEvent.click(button)
     expect(document.querySelectorAll('[data-detail]')).toHaveLength(0)
   })
   it('offers nine groups for young adults', async () => {
@@ -252,7 +278,7 @@ describe('group comparisons', () => {
     expect(sex.getByRole('row', { name: /^Male/ })).toHaveTextContent(/46%.*Similar/)
     expect(sex.getByRole('row', { name: /^All teens/ })).toHaveTextContent('47.6%')
   })
-  it('names the restricted denominator everywhere a population is named', async () => {
+  it('says who a restricted measure is about in the card and above the charts, and not again in between', async () => {
     const treatment = makeShard('teen', 'mde_any_treatment', [2021, 2022, 2023, 2024], [
       { year: 2021, p: 0.41, lo: 0.37, hi: 0.45 },
       { year: 2024, p: 0.52, lo: 0.48, hi: 0.56 },
@@ -260,9 +286,13 @@ describe('group comparisons', () => {
     mockData({ 'catalog.json': catalog, 'estimates/teen/mde_any_treatment.json': treatment })
     renderAt('/explore/teen/mde_any_treatment')
     const card = within(await screen.findByRole('article', { name: 'Estimate' }))
-    expect(card.getByText('52% of teens ages 12–17 who had a major depressive episode in the past year got treatment or medication for depression in the past year.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Treatment or medication for depression$/)
+    // The tab is seen without the page, so its title is the full one.
+    expect(document.title).toMatch(/^Treatment or medication for depression \(teens with a past-year major depressive episode\)/)
+    expect(card.getByTestId('estimate-of')).toHaveTextContent('of teens ages 12–17 who had a major depressive episode in the past year · 2024')
+    expect(card.getByText('52% of these teens got treatment or medication for depression in the past year.')).toBeInTheDocument()
     // Above the charts the long phrase is said once; the row and the column use short names.
-    expect(screen.getByText('Everyone in this measure means teens ages 12–17 who had a major depressive episode in the past year.')).toBeInTheDocument()
+    expect(screen.getByText('Everyone in this measure had a major depressive episode in the past year.')).toBeInTheDocument()
     expect(screen.getAllByRole('row', { name: /^Everyone in this measure/ })[0]).toHaveTextContent('52%')
     expect(screen.getAllByRole('columnheader', { name: 'vs. everyone' }).length).toBeGreaterThan(0)
   })

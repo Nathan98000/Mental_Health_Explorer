@@ -1,11 +1,11 @@
 import { startTransition, useOptimistic, useRef, useState, type CSSProperties } from 'react'
-import { cohortInfo, EXPLORE_YEAR, groupsFor, levelsFor, withUniverse, type Catalog, type Group, type Indicator } from '../lib/catalog'
+import { cohortInfo, EXPLORE_YEAR, groupsFor, levelsFor, universeClause, type Catalog, type Group, type Indicator } from '../lib/catalog'
 import { findCell, vsOverall, type Cohort, type EstimateShard } from '../lib/data'
 import { formatPct, formatShare } from '../lib/format'
 import { fitAxis } from '../lib/axis'
 import { labelColumnRem, reported, roundsAlike } from '../lib/groups'
 import { vsOverallKind } from '../lib/takeaways'
-import { useMediaQuery } from '../lib/useMediaQuery'
+import { ROOMY, useMediaQuery } from '../lib/useMediaQuery'
 import { Choice } from './Choice'
 import { GroupDotPlot, type LevelRow } from './GroupDotPlot'
 import { PhoneDisclosure } from './PhoneDisclosure'
@@ -56,7 +56,8 @@ export function GroupComparison({ catalog, cohort, indicator, shard, compare, on
     chart?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
     chart?.querySelector('h3')?.focus({ preventScroll: true })
   }
-  const wide = useMediaQuery('(min-width: 640px)')
+  // Beside the charts, from the lg breakpoint up, the choices take no height from them.
+  const roomy = useMediaQuery(`${ROOMY}, (min-width: 1024px)`)
   const groups = groupsFor(catalog, cohort)
   const charts = compare.map((group) => ({
     group,
@@ -97,15 +98,15 @@ export function GroupComparison({ catalog, cohort, indicator, shard, compare, on
     <section className="mt-10 border-t border-line pt-8 sm:mt-12" aria-labelledby="compare-groups">
       <h2 id="compare-groups" className="m-0 font-display text-h2 font-bold text-ink">Compare groups · {EXPLORE_YEAR}</h2>
       <div className="mt-3 grid gap-x-10 gap-y-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
-        {wide ? <div className="min-w-0 lg:sticky lg:top-6">{choices}</div> : (
+        {roomy ? <div className="min-w-0 lg:sticky lg:top-6">{choices}</div> : (
           <PhoneDisclosure title="Choose groups" summary={chosenSummary(groups, chosen)} testId="groups-summary">
             {choices}
           </PhoneDisclosure>
         )}
         {charts.length ? (
-          <div ref={chartsRef} className="min-w-0 max-w-[46rem] lg:max-w-none" style={labelColumn}>
+          <div ref={chartsRef} className="min-w-0 max-w-[46rem] sideways:max-w-none lg:max-w-none" style={labelColumn}>
             {indicator.universe_phrase ? (
-              <p className="m-0 mb-3 text-ink">Everyone in this measure means {withUniverse(info.phrase, indicator)}.</p>
+              <p className="m-0 mb-3 text-ink">Everyone in this measure {universeClause(indicator)}.</p>
             ) : null}
             <ul className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0 text-sm text-ink max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:-mx-4 max-sm:border-b max-sm:border-line max-sm:bg-page max-sm:px-4 max-sm:py-2.5 sm:gap-x-7 sm:gap-y-2" aria-label="Key">
               <li className="flex items-center gap-1.5 sm:gap-2">
@@ -123,7 +124,8 @@ export function GroupComparison({ catalog, cohort, indicator, shard, compare, on
                 </li>
               ) : null}
             </ul>
-            <p className="m-0 mt-3 text-sm text-ink-2 sm:hidden">Higher, Lower and Similar compare each group with {versus}. Tap a row for exact numbers.</p>
+            {/* On phones, and wherever a finger does the choosing: a mouse finds the rows by itself. */}
+            <p className="m-0 mt-3 text-sm text-ink-2 sm:not-pointer-coarse:hidden">Higher, Lower and Similar compare each group with {versus}. Tap a row for exact numbers.</p>
             <div className="mt-4 space-y-4">
               {charts.map(({ group, rows: levels }, i) => (
                 <GroupDotPlot key={group.id} group={group} rows={levels} overall={overall} everyone={everyone} versus={versus} scale={scale} precise={precise} first={i === 0} />

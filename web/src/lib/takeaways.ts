@@ -42,7 +42,7 @@ export type LevelInput = {
   /** 95% interval; when it is wide the sentence gives the range instead of "1 in N". */
   lo?: number | null
   hi?: number | null
-  /** Population wording from the catalog, e.g. "teens ages 12–17" or "female teens ages 12–17". */
+  /** Who the share is out of: "teens ages 12–17" from the catalog, or "these teens" where the line above says who they are. */
   population: string
   /** Indicator phrase from the catalog, e.g. "had a major depressive episode in the past year". */
   phrase: string
@@ -51,12 +51,14 @@ export type LevelInput = {
 /**
  * "About 1 in 7 teens ages 12–17 had a major depressive episode in the past year." when "1 in N" is close to the
  * estimate (see oneInN), otherwise the percentage leads: "31% of young adults ages 18–25 …" The card gives the number and the year.
+ * "These teens" are a particular group, so they take an "of": "About 1 in 3 of these teens …"
  * A wide interval gives the range instead, both ends with one decimal like every interval: "Between 2.1% and 15.2% of …"
  */
 export function levelSentence({ p, lo, hi, population, phrase }: LevelInput): string {
   if (isWideInterval(lo, hi)) return `Between ${formatPct(lo as number, 1)} and ${formatPct(hi as number, 1)} of ${population} ${phrase}.`
   const ratio = oneInN(p)
-  return `${ratio ? `About ${ratio}` : `${formatShare(p)} of`} ${population} ${phrase}.`
+  const share = !ratio ? `${formatShare(p)} of` : population.startsWith('these ') ? `About ${ratio} of` : `About ${ratio}`
+  return `${share} ${population} ${phrase}.`
 }
 
 export type ChangeKind = 'fell' | 'rose' | 'same'
@@ -83,17 +85,6 @@ export function vsOverallKind(overallSignificant: boolean, diff: number | null |
   if (diff === null || diff === undefined || pValue === null || pValue === undefined) return null
   if (overallSignificant && pValue < SIGNIFICANCE) return diff > 0 ? 'higher' : 'lower'
   return 'similar'
-}
-
-/**
- * Why a label and the drawn 95% interval seem to disagree, or null when they do not. The interval is the group's own, and the
- * label comes from the tests against everyone, so a bar can cross the line and still be Higher or Lower, or miss it and be Similar.
- */
-export function intervalNote(kind: VsOverallKind | null, lo: number, hi: number, overall: number, versus: string): string | null {
-  if (!kind) return null
-  const crosses = lo <= overall && overall <= hi
-  if (kind === 'similar') return crosses ? null : `The bar misses the line, but taken together the statistical tests don't show a clear difference from ${versus}.`
-  return crosses ? `The bar crosses the line, but a direct test against ${versus} shows a difference.` : null
 }
 
 export type TakeawayInput = {

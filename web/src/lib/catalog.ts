@@ -100,6 +100,11 @@ export function withUniverse(population: string, indicator: Pick<Indicator, 'uni
   return indicator?.universe_phrase ? `${population} ${indicator.universe_phrase}` : population
 }
 
+/** What everyone in a restricted measure has in common: "had a major depressive episode in the past year"; null when everyone was asked. */
+export function universeClause(indicator: Pick<Indicator, 'universe_phrase'>): string | null {
+  return indicator.universe_phrase?.replace(/^who /, '') ?? null
+}
+
 export function latestYear(indicator: Pick<Indicator, 'years'>): number {
   return Math.max(...indicator.years)
 }
