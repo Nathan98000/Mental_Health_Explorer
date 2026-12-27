@@ -7,6 +7,7 @@ const EDGE = 8
 /**
  * A suppressed estimate: "Not shown", which gives the reason on hover, keyboard focus, or a click or tap; Escape closes it.
  * One in the right half of the screen anchors its note at its right edge, and the note never runs off screen.
+ * On phones it can be tapped 10 px above and below the words, which makes it 44 px high.
  */
 export function SuppressedValue({ reason }: { reason: string | null }) {
   const id = useId()
@@ -28,7 +29,7 @@ export function SuppressedValue({ reason }: { reason: string | null }) {
         aria-expanded={open && !dismissed}
         aria-describedby={id}
         data-suppressed="true"
-        className="peer inline-flex min-h-6 min-w-6 cursor-help items-center whitespace-nowrap rounded font-normal text-ink-2 underline decoration-dotted underline-offset-4"
+        className="peer relative inline-flex min-h-6 min-w-6 cursor-help items-center whitespace-nowrap rounded font-normal text-ink-2 underline decoration-dotted underline-offset-4 max-sm:before:absolute max-sm:before:-inset-x-3 max-sm:before:-inset-y-2.5 max-sm:before:content-['']"
         onClick={(e) => {
           measure(e.currentTarget)
           setOpen((v) => !v)

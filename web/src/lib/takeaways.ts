@@ -85,6 +85,17 @@ export function vsOverallKind(overallSignificant: boolean, diff: number | null |
   return 'similar'
 }
 
+/**
+ * Why a label and the drawn 95% interval seem to disagree, or null when they do not. The interval is the group's own, and the
+ * label comes from the tests against everyone, so a bar can cross the line and still be Higher or Lower, or miss it and be Similar.
+ */
+export function intervalNote(kind: VsOverallKind | null, lo: number, hi: number, overall: number, versus: string): string | null {
+  if (!kind) return null
+  const crosses = lo <= overall && overall <= hi
+  if (kind === 'similar') return crosses ? null : `The bar misses the line, but taken together the statistical tests don't show a clear difference from ${versus}.`
+  return crosses ? `The bar crosses the line, but a direct test against ${versus} shows a difference.` : null
+}
+
 export type TakeawayInput = {
   suppressed: boolean
   /** The cell's suppression reason, for the wording of the note. */

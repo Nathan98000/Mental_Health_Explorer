@@ -190,6 +190,46 @@ describe('group comparisons', () => {
     expect(screen.getByText('Choose a group to see how it compares.')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Key' })).not.toBeInTheDocument()
   })
+  it('leads to a chart that was just added, until it is taken away again', async () => {
+    renderAt('/explore/teen/mde_py')
+    await screen.findByRole('table', { name: 'By sex' })
+    expect(screen.queryByRole('button', { name: /^Chart added below/ })).not.toBeInTheDocument()
+    fireEvent.click(box('Race and ethnicity'))
+    const link = await screen.findByRole('button', { name: 'Chart added below: race and ethnicity' })
+    expect(link.closest('[role="status"]')).not.toBeNull()
+    Element.prototype.scrollIntoView = vi.fn()
+    fireEvent.click(link)
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'By race and ethnicity' })).toHaveFocus()
+    fireEvent.click(box('Race and ethnicity'))
+    expect(screen.queryByRole('button', { name: /^Chart added below/ })).not.toBeInTheDocument()
+  })
+  it('opens the exact numbers of one row at a time, and says why a bar and its label can disagree', async () => {
+    const data = makeShard('teen', 'mde_py', [2021, 2022, 2023, 2024], [
+      { year: 2024, p: 0.148, lo: 0.138, hi: 0.16 },
+      { year: 2024, group: 'sex', level: 'male', p: 0.084, lo: 0.042, hi: 0.164 },
+      { year: 2024, group: 'sex', level: 'female', p: 0.216, lo: 0.2, hi: 0.23 },
+    ], [], [
+      { year: 2024, group: 'sex', levels: ['male', 'female'], overall_significant: true, vs_overall: { diff: [-0.064, 0.068], p_value: [0.04, 0.001] } },
+    ])
+    mockData({ 'catalog.json': catalog, 'estimates/teen/mde_py.json': data })
+    renderAt('/explore/teen/mde_py?compare=sex')
+    const sex = within(await screen.findByRole('table', { name: 'By sex' }))
+    const number = (name: RegExp) => within(sex.getByRole('row', { name })).getByRole('button')
+    expect(number(/^Male/)).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(number(/^Male/))
+    expect(number(/^Male/)).toHaveAttribute('aria-expanded', 'true')
+    const detail = document.getElementById(number(/^Male/).getAttribute('aria-controls')!)!
+    expect(detail).toHaveTextContent('8.4%, 95% confidence interval 4.2% to 16.4%')
+    expect(detail).toHaveTextContent('The bar crosses the line, but a direct test against all teens shows a difference.')
+    // Anywhere in the row will do, and the other row closes.
+    fireEvent.click(sex.getByRole('rowheader', { name: 'Female' }))
+    expect(number(/^Male/)).toHaveAttribute('aria-expanded', 'false')
+    expect(document.querySelectorAll('[data-detail]')).toHaveLength(1)
+    expect(document.querySelector('[data-detail="female"]')).toHaveTextContent(/^21\.6%, 95% confidence interval 20\.0% to 23\.0%$/)
+    fireEvent.click(number(/^Female/))
+    expect(document.querySelectorAll('[data-detail]')).toHaveLength(0)
+  })
   it('offers nine groups for young adults', async () => {
     mockData({ 'catalog.json': catalog, 'estimates/young_adult/mde_py.json': flatShard('young_adult', 'mde_py') })
     renderAt('/explore/young_adult/mde_py?compare=education')

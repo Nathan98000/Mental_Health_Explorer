@@ -41,6 +41,12 @@ async function openFilters(page: Page) {
   if (await summary.isVisible()) await summary.click()
 }
 
+/** On phones the groups to compare sit in a collapsed <details> of their own. */
+async function openGroups(page: Page) {
+  const summary = page.getByTestId('groups-summary')
+  if (await summary.isVisible()) await summary.click()
+}
+
 /** Wait until every loading message has gone and the page has content. */
 async function settled(page: Page) {
   await expect(page.getByRole('main')).toBeVisible()
@@ -173,6 +179,7 @@ test('the explorer shows the value from the committed shard and survives a reloa
   await settled(page)
   await expect(page.getByTestId('estimate-value')).toHaveText(expected)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Major depressive episode in the past year')
+  await openGroups(page)
   await expect(page.getByRole('checkbox', { name: 'Where they live' })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'Sex' })).not.toBeChecked()
 })
@@ -205,6 +212,7 @@ test('ticking a group adds its chart and the URL, and Back leaves the page', asy
   await page.goto('explore/teen/mde_py')
   await settled(page)
   await expect(page.locator('[data-comparison]')).toHaveCount(2)
+  await openGroups(page)
   await page.getByRole('checkbox', { name: 'Health insurance' }).check()
   await expect(page).toHaveURL(/\?compare=age_band,sex,insurance$/)
   await expect(page.locator('[data-comparison]')).toHaveCount(3)
@@ -537,6 +545,96 @@ test('on phones the group tables put the bar under the label and fit', async ({ 
   expect(heights.length).toBeGreaterThan(0)
   expect(Math.max(...heights)).toBeLessThanOrEqual(96)
   await expectNoHorizontalScroll(page)
+})
+
+test('on phones the numbers stand at the right edge and never run into each other', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
+  for (const { width, text } of [{ width: 390, text: 100 }, { width: 360, text: 115 }, { width: 320, text: 100 }, { width: 390, text: 150 }]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('explore/teen/mde_any_treatment?compare=race_ethnicity,poverty')
+    await settled(page)
+    await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%` }, text)
+    const rows = await page.locator('[data-comparison="poverty"] tr[data-level]').evaluateAll((trs) =>
+      trs.map((tr) => {
+        const box = (el: Element) => {
+          // The text on screen: not what is only there for screen readers.
+          const rects = [...el.querySelectorAll('*'), el]
+            .filter((e) => !e.closest('.sr-only'))
+            .flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE))
+            .flatMap((n) => {
+              const range = document.createRange()
+              range.selectNode(n)
+              return [...range.getClientRects()]
+            })
+          return { left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)) }
+        }
+        const cells = [...tr.children].filter((c) => getComputedStyle(c).display !== 'none').map(box)
+        return { cells, edge: tr.closest('table')!.getBoundingClientRect().right }
+      }),
+    )
+    expect(rows).toHaveLength(3)
+    for (const { cells: [label, estimate, versus], edge } of rows) {
+      expect(label.right, `${width}px at ${text}%`).toBeLessThan(estimate.left)
+      expect(estimate.right, `${width}px at ${text}%`).toBeLessThan(versus.left)
+      expect(Math.abs(versus.right - edge)).toBeLessThanOrEqual(1)
+    }
+    await expectNoHorizontalScroll(page)
+  }
+})
+
+test('on phones one key stays in view, and everyone has a row in the first chart only', async ({ page }, testInfo) => {
+  await page.goto('explore/teen/mde_py?compare=age_band,sex,race_ethnicity')
+  await settled(page)
+  const mobile = testInfo.project.name.startsWith('mobile')
+  await expect(page.locator('tr[data-overall]:visible')).toHaveCount(mobile ? 1 : 3)
+  if (!mobile) return
+  await page.locator('[data-comparison="race_ethnicity"] tr[data-level="asian"]').scrollIntoViewIfNeeded()
+  await page.locator('[data-comparison="race_ethnicity"]').evaluate((el) => el.scrollIntoView())
+  const key = page.getByRole('list', { name: 'Key' })
+  await expect(key).toBeInViewport({ ratio: 1 })
+  await expect(key).toContainText('All teens, 15%')
+  // The chart scrolls to just below it.
+  const [keyBox, chart] = [(await key.boundingBox())!, (await page.locator('[data-comparison="race_ethnicity"]').boundingBox())!]
+  expect(chart.y).toBeGreaterThanOrEqual(keyBox.y + keyBox.height)
+  // "non-Hispanic" is said once.
+  await expect(page.getByText('All except Hispanic or Latino are non-Hispanic.')).toBeVisible()
+})
+
+test('on phones the group choices are big enough to tap and lead to the new chart', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'phone layout')
+  await page.goto('explore/teen/mde_py')
+  await settled(page)
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  await expect(page.getByTestId('groups-summary')).toContainText('Age, Sex')
+  await openGroups(page)
+  const heights = await page.getByRole('group', { name: 'Choose one or more' }).locator('label').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
+  expect(heights).toHaveLength(8)
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
+  await page.getByRole('checkbox', { name: 'Parents in the home' }).tap()
+  await expect(page.getByTestId('groups-summary')).toContainText('Age, Sex, Parents in the home')
+  await page.getByRole('button', { name: 'Chart added below: parents in the home' }).tap()
+  await expect(page.getByRole('heading', { name: 'By parents in the home' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('heading', { name: 'By parents in the home' })).toBeFocused()
+  await expectNoAxeViolations(page)
+})
+
+test('choosing a row, by its bar or from the keyboard, gives its exact interval', async ({ page }, testInfo) => {
+  await page.goto('explore/teen/mde_py?compare=race_ethnicity')
+  await settled(page)
+  const detail = page.locator('[data-detail]')
+  await expect(detail).toHaveCount(0)
+  if (testInfo.project.name.startsWith('mobile')) {
+    // The bar's own row, under the label.
+    await page.locator('tr[data-level="aian"] + tr').tap()
+  } else {
+    await page.locator('tr[data-level="aian"]').getByRole('button').press('Enter')
+  }
+  await expect(detail).toHaveCount(1)
+  await expect(detail).toContainText('8.4%, 95% confidence interval 4.2% to 16.4%')
+  await expect(detail).toContainText('a direct test against all teens shows a difference')
+  await expectNoHorizontalScroll(page)
+  await expectNoAxeViolations(page)
+  await expectTargetSize(page)
 })
 
 test('chart scales fit the data instead of starting at zero', async ({ page }) => {

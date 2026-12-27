@@ -1,4 +1,4 @@
-import { changeKind, IMPRECISE_TAKEAWAY, isWideInterval, levelSentence, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind } from './takeaways'
+import { changeKind, IMPRECISE_TAKEAWAY, intervalNote, isWideInterval, levelSentence, SAME_ANSWER_TAKEAWAY, SUPPRESSED_TAKEAWAY, suppressedTakeaway, takeaway, tileChange, vsOverallKind } from './takeaways'
 
 const level = { p: 0.14837, population: 'teens ages 12–17', phrase: 'had a major depressive episode in the past year' }
 
@@ -71,6 +71,19 @@ describe('takeaway', () => {
   })
 })
 
+describe('intervalNote', () => {
+  it('speaks up only when the label and the bar seem to disagree', () => {
+    // Higher or Lower with a bar clear of the line, and Similar with a bar across it, need no note.
+    expect(intervalNote('lower', 0.07, 0.11, 0.15, 'all teens')).toBeNull()
+    expect(intervalNote('higher', 0.17, 0.26, 0.15, 'all teens')).toBeNull()
+    expect(intervalNote('similar', 0.07, 0.18, 0.15, 'all teens')).toBeNull()
+    expect(intervalNote(null, 0.14, 0.16, 0.15, 'all teens')).toBeNull()
+    expect(intervalNote('lower', 0.042, 0.164, 0.148, 'all teens')).toBe('The bar crosses the line, but a direct test against all teens shows a difference.')
+    expect(intervalNote('higher', 0.147, 0.191, 0.148, 'everyone')).toBe('The bar crosses the line, but a direct test against everyone shows a difference.')
+    expect(intervalNote('similar', 0.055, 0.132, 0.046, 'all teens')).toBe("The bar misses the line, but taken together the statistical tests don't show a clear difference from all teens.")
+  })
+})
+
 describe('wording', () => {
   it('never uses causal or alarm words', () => {
     const banned = /\b(cause|caused|causes|because|due to|leads? to|drives?|crisis|alarming|epidemic|skyrocket|surge|plummet|soar)/i
@@ -83,6 +96,8 @@ describe('wording', () => {
       SUPPRESSED_TAKEAWAY,
       IMPRECISE_TAKEAWAY,
       SAME_ANSWER_TAKEAWAY,
+      intervalNote('lower', 0.04, 0.16, 0.15, 'all teens') ?? '',
+      intervalNote('similar', 0.05, 0.13, 0.04, 'all teens') ?? '',
     ]
     for (const text of outputs) expect(text).not.toMatch(banned)
   })
